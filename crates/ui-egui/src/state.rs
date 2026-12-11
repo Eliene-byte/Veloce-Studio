@@ -348,6 +348,11 @@ pub struct MonitorView {
     /// Snap in Program Monitor: graphic drags snap to guides, the frame edges and centre.
     pub snap: bool,
     pub guides: Vec<Guide>,
+    /// Player aspect (Veloce Studio / CapCut): 0 = Original (canvas da sequência), 1 = 9:16,
+    /// 2 = 16:9, 3 = 1:1. Escolhido na barra de transporte do Programa; muda o tamanho da
+    /// sequência com escala de movimento dos clipes.
+    #[serde(default)]
+    pub aspect: u8,
 }
 
 impl Default for MonitorView {
@@ -375,6 +380,7 @@ impl Default for MonitorView {
             lock_guides: false,
             snap: true,
             guides: Vec::new(),
+            aspect: 0,
         }
     }
 }

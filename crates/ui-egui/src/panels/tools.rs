@@ -1,8 +1,8 @@
 //! The Tools panel: the framework's tool rail over the app's tool groups. A grouped tool's slot shows
 //! one tool; a held press, a drag off the button or a right click opens the group to pick another.
 
-use craft::ui::buttons::ActiveLook;
-use craft::ui::contract::{Props as _, Tracked};
+use craft::ui::buttons::{ActiveLook, Button};
+use craft::ui::contract::{Props as _, Tracked, clicked};
 use craft::ui::docking::{DockGrid, DockSizes};
 use craft::ui::rails::{LastUsed, RailTool, ToolRail, ToolSlot};
 
@@ -52,6 +52,19 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
             .bar_at_rest()
             .show_rail(ui, |_, _| {});
     });
+    // Modo Ímã da timeline magnética (Veloce Studio): alterna o snap da timeline com um clique —
+    // Ímã ON (padrão CapCut: clipes se atraem e não deixam lacunas) / Ímã OFF (modo livre
+    // Premiere). O estado vive na sessão (`sequence.snap`).
+    let snap = app.session.state.snapping;
+    let mode = if snap { crate::capcut::MagnetMode::Magnetic } else { crate::capcut::MagnetMode::Free };
+    ui.add_space(4.0);
+    let magnet = Button::new(mode.label())
+        .tooltip(tl!("Magnet: snap clips to each other, to the playhead and to markers").to_string())
+        .automation_key("timeline.magnet")
+        .show(ui);
+    if clicked(&magnet) && let Err(error) = crate::menus::invoke(app, ui.ctx(), "sequence.snap", serde_json::json!({})) {
+        app.ui.status = error;
+    }
 }
 
 /// The room a rail of `cells` tools lays out in: the panel's, or a few points past its end where the rail's end padding

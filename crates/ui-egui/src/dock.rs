@@ -907,16 +907,22 @@ fn workspace_root(name: &str) -> Node<PanelKind> {
             ),
             hsplit(Ratio(0.26), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
         ),
-        // Editing (default), Learning, Review — Premiere 26 factory layout:
-        // top: Source group | Program | Properties; bottom: Project group | Tools | Timeline | Meters.
+        // Editing (default), Learning, Review — layout CapCut de 4 zonas (padrão do Veloce Studio):
+        // faixa superior 56 % da altura (a timeline fica com 44 %): gaveta de recursos 32 %,
+        // player 42 % e inspetor híbrido 26 % da largura; timeline magnética + tools + meters
+        // na metade inferior.
         _ => vsplit(
-            Ratio(0.54),
+            Ratio(0.56),
             hsplit(
-                Ratio(0.72),
-                hsplit(Ratio(0.5), tabs(&[Source, EffectControls, AudioClipMixer, Metadata], 0), tabs(&[Program], 0)),
-                tabs(&[Properties, EssentialGraphics, Text], 0),
+                Ratio(0.470588), // 32/68 da faixa superior
+                tabs(&[Project, MediaBrowser, Libraries, Effects, Text, EssentialGraphics, Info, Markers, History], 0),
+                hsplit(
+                    Ratio(0.617647), // 42/68 da faixa superior
+                    tabs(&[Program, LumetriScopes], 0),
+                    tabs(&[EffectControls, EssentialSound, LumetriColor, Properties], 0),
+                ),
             ),
-            hsplit(Ratio(0.29), tabs(&[Project, MediaBrowser, Libraries, Info, Effects, Markers, History], 0), bottom_editing()),
+            bottom_editing(),
         ),
     }
 }

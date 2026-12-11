@@ -47,8 +47,9 @@ impl FilmcraftApp {
         ctx.request_repaint_after(std::time::Duration::from_secs_f64(wait));
     }
 
-    /// The document's title: the held title of a capture first, else the project name, marked
-    /// "Edited" while it has unsaved changes. The header and the window title show the same text.
+    /// The document's title: the held title of a capture first, else the project name with its
+    /// save status ("· Salvo" / "· Alterado"), as Veloce Studio's header shows beside the name.
+    /// The header and the window title show the same text.
     pub fn document_title(&self) -> String {
         if let Some(title) = &self.holds.title_override {
             return title.clone();
@@ -57,7 +58,11 @@ impl FilmcraftApp {
         if !self.project_open() {
             return crate::os_window::name().into();
         }
-        if self.session.is_dirty() { tlf!("{name} - Edited", name = self.session.project.name) } else { self.session.project.name.clone() }
+        if self.session.is_dirty() {
+            tlf!("{name} · Alterado", name = self.session.project.name)
+        } else {
+            tlf!("{name} · Salvo", name = self.session.project.name)
+        }
     }
 
     /// Top-level UI pass: honor the injected panic test hook, then lay out the window on one

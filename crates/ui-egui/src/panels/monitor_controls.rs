@@ -219,6 +219,34 @@ fn choices(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, source_drag:
     {
         dispatch(app, ui.ctx(), which, &format!("playbackRes.{key}"));
     }
+    // Proporção do player (Veloce Studio, modo CapCut): Original mantém o canvas da sequência;
+    // 9:16, 16:9 e 1:1 ajustam a sequência para as proporções padrão, com escala de movimento
+    // dos clipes — cada mudança é um passo de desfazer do histórico.
+    if which == Which::Program {
+        let aspect = monitor_view::view(app, which).aspect;
+        let entries: Vec<_> =
+            [("Original", 0u8), ("9:16", 1), ("16:9", 2), ("1:1", 3)].into_iter().map(|(name, code)| Entry::new(code, crate::i18n::t(name).to_string())).collect();
+        if let Some(pick) = Select::new(tl!("Aspect"), Bind::given(aspect), &entries)
+            .automation_key(format!("{prefix}.aspect"))
+            .show(ui)
+            .value()
+            .copied()
+        {
+            monitor_view::view_mut(app, which).aspect = pick;
+            let size = match pick {
+                1 => Some((1080u32, 1920u32)),
+                2 => Some((1920, 1080)),
+                3 => Some((1080, 1080)),
+                _ => None,
+            };
+            if let Some((w, h)) = size
+                && let Err(error) = crate::menus::invoke(app, ui.ctx(), "sequence.settings", json!({"width": w, "height": h, "scaleMotion": true}))
+            {
+                app.ui.status = error;
+            }
+            app.request_repaint();
+        }
+    }
     settings(app, ui, which);
 }
 

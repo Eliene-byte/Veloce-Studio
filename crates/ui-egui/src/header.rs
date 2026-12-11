@@ -67,6 +67,15 @@ fn discord_pill(tokens: &Tokens) -> VariantLook {
     VariantLook::of(Emphasis::Solid, Tone::Accent, tokens).radius(RadiusStep::Full)
 }
 
+/// O botão Exportar do Veloce Studio: sólido em Ciano CapCut (#00E5FF pela cor de destaque do
+/// tema), texto escuro (#0A0A0C), cantos de 6 px (a curva padrão do tema), no canto superior
+/// direito da barra.
+const EXPORT_PILL: CustomVariant = CustomVariant::new::<ButtonStyleKey>("veloce.export-pill", export_pill);
+
+fn export_pill(tokens: &Tokens) -> VariantLook {
+    VariantLook::of(Emphasis::Solid, Tone::Accent, tokens)
+}
+
 /// Draws the header in the title slot: Home, the mode tabs and the menus at the start, the
 /// document title in the gap, then Discord, the workspace switcher with its commands (Reset to
 /// Saved Layout, Save Changes to this Workspace, Save as New Workspace…, Edit Workspaces…) and the
@@ -190,6 +199,17 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
                 craft::ui::menu::Menu::context(tl!("Appearance Mode"), &appearance).show(ui, |ui, _| crate::panels::settings::appearance_context_menu(app, ui));
             if clicked(&appearance) {
                 crate::panels::settings::cycle_appearance(app, &ctx);
+            }
+            // Exportar (Veloce Studio): botão sólido em Ciano CapCut (#00E5FF), texto escuro, o
+            // destaque do canto superior direito da barra; abre a página de Exportação.
+            let export = Button::new(tl!("Export"))
+                .icon(IconId::new("export"))
+                .variant(Variant::Custom(EXPORT_PILL))
+                .tooltip(tl!("Export").to_string())
+                .automation_key("header.export")
+                .show(ui);
+            if clicked(&export) {
+                app.set_mode(Mode::Export);
             }
             quick_actions(app, ui, project_open);
             let full = IconButton::new(IconId::new("maximize_2"))

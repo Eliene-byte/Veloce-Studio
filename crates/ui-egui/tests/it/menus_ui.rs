@@ -585,7 +585,7 @@ fn the_menus_follow_the_mode_tabs_and_the_title_sits_between_them_and_the_end() 
     assert!(file.left() >= export.right(), "File {file:?} comes after Export {export:?}");
     assert!(file.left() - export.right() < file.width(), "File {file:?} follows Export {export:?} with no room between");
     let name = d.app().session.project.name.clone();
-    let shown = if d.app().session.is_dirty() { format!("{name} - Edited") } else { name };
+        let shown = if d.app().session.is_dirty() { format!("{name} · Alterado") } else { format!("{name} · Salvo") };
     use egui_kittest::kittest::Queryable as _;
     // The bar itself is named with the title too; the title's text is the narrower node.
     let title = d
