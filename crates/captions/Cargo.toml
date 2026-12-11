@@ -1,0 +1,18 @@
+[package]
+name = "veloce-captions"
+description = "Veloce Studio captions: SRT, WebVTT, SCC, MCC, EBU STL and TTML/IMSC1/DFXP import/export, caption layout and burn-in rasterisation"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+veloce-time = { workspace = true }
+veloce-color = { workspace = true }
+veloce-project = { workspace = true }
+veloce-text = { workspace = true }
+craft-captions = { workspace = true }
+

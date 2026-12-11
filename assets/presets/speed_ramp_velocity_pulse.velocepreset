@@ -1,0 +1,67 @@
+{
+  "format": "veloce.effect-presets",
+  "version": 1,
+  "presets": [
+    {
+      "name": "Veloce ▸ Speed ▸ Velocity Pulse",
+      "description": "Speed ramp: 100 % → 220 % → 60 % → 100 % (velocity)",
+      "keyframes": "AnchorToIn",
+      "source_duration": 508032000000,
+      "source_size": [
+        1920,
+        1080
+      ],
+      "effects": [
+        {
+          "effect": "time_remap",
+          "enabled": true,
+          "params": {
+            "speed": {
+              "value": {
+                "Float": 100.0
+              },
+              "keyframes": [
+                {
+                  "time": 0,
+                  "value": {
+                    "Float": 100.0
+                  },
+                  "interp": "EaseIn",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 203212800000,
+                  "value": {
+                    "Float": 220.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 355622400000,
+                  "value": {
+                    "Float": 60.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 508032000000,
+                  "value": {
+                    "Float": 100.0
+                  },
+                  "interp": "EaseOut",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

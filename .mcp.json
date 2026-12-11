@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "veloce": {
+      "command": "target/release/veloce-cli",
+      "args": ["mcp", "--bridge", "127.0.0.1:9886"]
+    },
+    "veloce-headless": {
+      "command": "target/release/veloce-cli",
+      "args": ["mcp", "--demo"]
+    }
+  }
+}

@@ -1,0 +1,40 @@
+[package]
+name = "veloce-cli"
+description = "Veloce Studio headless CLI and MCP server"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[[bin]]
+name = "veloce-cli"
+path = "src/main.rs"
+
+[features]
+# Speech-to-text is on in release builds, as in the desktop app (G19).
+default = ["whisper"]
+# Speech-to-text (Text panel ▸ Transcribe) with Whisper on the CPU, and model downloads.
+whisper = ["veloce-engine/whisper", "veloce-engine/speech-download"]
+
+[dependencies]
+veloce-engine = { workspace = true }
+veloce-export = { workspace = true }
+veloce-project = { workspace = true }
+veloce-render = { workspace = true }
+veloce-time = { workspace = true }
+veloce-gpu = { workspace = true }
+veloce-media = { workspace = true }
+veloce-codecs = { workspace = true }
+veloce-platform = { workspace = true }
+craft-media = { workspace = true, features = ["mpegts", "mxf", "ogg"] }
+veloce-automation = { workspace = true }
+serde_json = { workspace = true }
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }
+# tells two paths to one lock file apart from two lock files (device and inode, volume and file index)
+same-file = "1.0.6"
+
+[dev-dependencies]
+veloce-testkit = { workspace = true }
+tempfile = "3"
