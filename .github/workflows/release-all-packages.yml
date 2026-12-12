@@ -41,7 +41,16 @@ jobs:
         env:
           # Static C runtime for this target only, as packaging/windows/package.ps1 does: no VC++ redistributable needed.
           CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
-        run: cargo build --release -p veloce-studio
+        run: |
+          set -o pipefail
+          cargo build --release -p veloce-studio 2>&1 | tee build.log || {
+            # Publish the first compiler errors as an annotation, readable through the Checks API.
+            first=$(grep -m1 -n '^error' build.log | cut -d: -f1 || true)
+            if [ -n "$first" ]; then snip=$(tail -n +"$first" build.log | head -n 60 | head -c 3500); else snip=$(tail -n 60 build.log | head -c 3500); fi
+            esc=$(printf '%s' "$snip" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk 'BEGIN{ORS=""} {print sep $0; sep="%0A"}')
+            echo "::error title=cargo build failed::$esc"
+            exit 1
+          }
 
       - name: Montar pasta de stage, zip portátil e Setup.exe (Inno Setup)
         shell: pwsh
@@ -192,7 +201,16 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Compilar veloce-studio (release)
-        run: cargo build --release -p veloce-studio
+        run: |
+          set -o pipefail
+          cargo build --release -p veloce-studio 2>&1 | tee build.log || {
+            # Publish the first compiler errors as an annotation, readable through the Checks API.
+            first=$(grep -m1 -n '^error' build.log | cut -d: -f1 || true)
+            if [ -n "$first" ]; then snip=$(tail -n +"$first" build.log | head -n 60 | head -c 3500); else snip=$(tail -n 60 build.log | head -c 3500); fi
+            esc=$(printf '%s' "$snip" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk 'BEGIN{ORS=""} {print sep $0; sep="%0A"}')
+            echo "::error title=cargo build failed::$esc"
+            exit 1
+          }
 
       - name: Empacotar tar.gz portátil e .deb
         shell: bash
@@ -280,7 +298,16 @@ jobs:
         uses: Swatinem/rust-cache@v2
 
       - name: Compilar veloce-studio (release)
-        run: cargo build --release -p veloce-studio
+        run: |
+          set -o pipefail
+          cargo build --release -p veloce-studio 2>&1 | tee build.log || {
+            # Publish the first compiler errors as an annotation, readable through the Checks API.
+            first=$(grep -m1 -n '^error' build.log | cut -d: -f1 || true)
+            if [ -n "$first" ]; then snip=$(tail -n +"$first" build.log | head -n 60 | head -c 3500); else snip=$(tail -n 60 build.log | head -c 3500); fi
+            esc=$(printf '%s' "$snip" | sed -e 's/%/%25/g' -e 's/\r/%0D/g' | awk 'BEGIN{ORS=""} {print sep $0; sep="%0A"}')
+            echo "::error title=cargo build failed::$esc"
+            exit 1
+          }
 
       - name: Montar Veloce Studio.app, zip portátil e DMG
         shell: bash
