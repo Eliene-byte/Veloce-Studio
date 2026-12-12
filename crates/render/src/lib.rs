@@ -9,6 +9,8 @@
 
 #![cfg_attr(not(test), deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable))]
 
+pub mod adaptive_scale;
+pub mod ai_tiles;
 pub mod audio;
 pub mod audio_fx;
 pub mod blend;
@@ -31,6 +33,7 @@ pub mod plan;
 pub mod preview;
 pub mod remix;
 pub mod scene;
+pub mod stack_collapser;
 mod stretch;
 pub mod track;
 pub mod transitions;
