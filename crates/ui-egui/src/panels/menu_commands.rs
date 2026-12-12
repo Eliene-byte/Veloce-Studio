@@ -6,7 +6,7 @@ use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use std::path::PathBuf;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Menu choices kept with the UI state.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -23,12 +23,12 @@ impl Default for Extras {
 }
 
 /// Check whether an engine command can run in the current session.
-pub(crate) fn enabled(app: &FilmcraftApp, id: &str) -> Result<(), String> {
+pub(crate) fn enabled(app: &VeloceApp, id: &str) -> Result<(), String> {
     veloce_engine::find_command(id).map_or(Ok(()), |c| (c.enabled)(&app.session))
 }
 
 /// The check mark of a menu command, when it has one.
-pub(crate) fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
+pub(crate) fn checked(app: &VeloceApp, id: &str) -> Option<bool> {
     match id {
         "view.dynamicAudioWaveforms" => Some(app.ui.extras.dynamic_waveforms),
         "mixer.meterInputOnly" => Some(app.ui.mixer_meter_input_only),
@@ -37,19 +37,19 @@ pub(crate) fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
 }
 
 /// Whether the software renderer is in use.
-pub fn software_renderer(app: &FilmcraftApp) -> bool {
+pub fn software_renderer(app: &VeloceApp) -> bool {
     app.session.project.settings.renderer == veloce_engine::project_tools::RENDERER_SOFTWARE
 }
 
 /// The folder containing session logs.
-pub fn logs_dir(app: &FilmcraftApp) -> Result<PathBuf, String> {
+pub fn logs_dir(app: &VeloceApp) -> Result<PathBuf, String> {
     match app.session.prefs_path.as_ref().and_then(|p| p.parent()) {
         Some(d) => Ok(d.join("Logs")),
         None => veloce_engine::private_temp_dir().map(|d| d.join("Logs")).map_err(|e| format!("no private temporary folder: {e}")),
     }
 }
 
-fn write_session_log(app: &FilmcraftApp) -> Result<PathBuf, String> {
+fn write_session_log(app: &VeloceApp) -> Result<PathBuf, String> {
     let dir = logs_dir(app)?;
     std::fs::create_dir_all(&dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let path = dir.join(format!("session-{}.log", std::process::id()));
@@ -62,7 +62,7 @@ fn write_session_log(app: &FilmcraftApp) -> Result<PathBuf, String> {
 }
 
 /// The engine's compatibility report, including the GPU adapter.
-pub fn system_report(app: &FilmcraftApp) -> Value {
+pub fn system_report(app: &VeloceApp) -> Value {
     let mut r = veloce_engine::project_tools::system_report();
     let gpu = app.gpu.as_ref().map(|g| {
         let i = g.render_state.adapter.get_info();
@@ -87,7 +87,7 @@ fn picked_path(picked: Picked) -> Option<PathBuf> {
 }
 
 /// Route a menu command; with `dialogs` false no picker opens.
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value, dialogs: bool) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value, dialogs: bool) -> Option<Result<Value, String>> {
     match id {
         "colors.addCustomColor" => Some(crate::panels::custom_colors::open_add(app, ctx, crate::panels::custom_colors::ColorFor::Label(params.clone()))),
         "colors.manageColors" => {

@@ -13,7 +13,7 @@ use veloce_time::{TICKS_PER_SECOND, Tick};
 
 use super::lines::{LineData, clip_line, track_line};
 use super::preview::shift_track;
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::labels;
 use crate::panels::voiceover::{self, TrackActionData};
 
@@ -66,7 +66,7 @@ fn byte(v: f32) -> u8 {
 
 impl Storage {
     /// Gathers the per-pass data of `seq` from `app`.
-    pub(super) fn new(app: &FilmcraftApp, seq: &Sequence) -> Self {
+    pub(super) fn new(app: &VeloceApp, seq: &Sequence) -> Self {
         let state = &app.session.state;
         let selection = state.selection.iter().chain(&state.caption_selection).map(|c| ct::ClipId(c.0)).collect();
         let prefs = &app.session.prefs.labels;
@@ -143,7 +143,7 @@ impl Storage {
 /// The text of the clips whose label is not their name: a multi-camera clip leads with its angle (`[MC2]`) and names
 /// that angle's camera, and a hidden name keeps the angle and the speed of a retimed clip, which nothing else on the
 /// clip shows.
-fn clip_names(app: &FilmcraftApp, seq: &Sequence) -> HashMap<u64, String> {
+fn clip_names(app: &VeloceApp, seq: &Sequence) -> HashMap<u64, String> {
     let view = &app.ui.timeline;
     let mut out = HashMap::new();
     for tr in seq.video_tracks.iter().chain(&seq.audio_tracks) {
@@ -168,7 +168,7 @@ fn clip_names(app: &FilmcraftApp, seq: &Sequence) -> HashMap<u64, String> {
 
 /// The active sequence as the Timeline panel's model.
 pub(super) struct SequenceModel<'a> {
-    app: &'a FilmcraftApp,
+    app: &'a VeloceApp,
     seq: &'a Sequence,
     storage: &'a Storage,
     view: TimeView,
@@ -182,7 +182,7 @@ pub(super) struct SequenceModel<'a> {
 impl<'a> SequenceModel<'a> {
     /// The model of `seq` over `storage`, with its own copies of the view and the pane scrolls:
     /// the host writes them back after the panel ran ([`SequenceModel::finish`]).
-    pub(super) fn new(app: &'a FilmcraftApp, seq: &'a Sequence, storage: &'a Storage) -> Self {
+    pub(super) fn new(app: &'a VeloceApp, seq: &'a Sequence, storage: &'a Storage) -> Self {
         let tv = &app.ui.timeline;
         let actions = storage
             .rows
@@ -607,7 +607,7 @@ mod tests {
                 s.execute("effects.apply", json!({"effect": effect, "clip": clip, "edge": "in"})).unwrap();
             }
         }
-        let app = FilmcraftApp::new(s, &egui::Context::default());
+        let app = VeloceApp::new(s, &egui::Context::default());
         let seq = app.session.active_sequence().unwrap();
         let storage = Storage::new(&app, seq);
         let all = TimeRange::new(Tick::ZERO, seq.duration());

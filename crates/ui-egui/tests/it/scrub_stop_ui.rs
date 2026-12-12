@@ -13,7 +13,7 @@ use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, driver, egui_rect, start};
 use veloce_engine::Session;
-use veloce_ui_egui::{AudioOut, FilmcraftApp};
+use veloce_ui_egui::{AudioOut, VeloceApp};
 use serde_json::json;
 
 type Fill = Box<dyn FnMut(&mut [f32], usize) + Send>;
@@ -53,7 +53,7 @@ impl Driver {
         session.execute("file.newSequence", json!({"name": "Press", "video": 3, "audio": 3})).expect("sequence");
         session.prefs.audio.scrub_audio = true;
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let mut app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let stops = Arc::new(AtomicUsize::new(0));
         app.audio = Some(Box::new(Out { stops: stops.clone() }));
         let harness = build(builder().with_step_dt(1.0 / 60.0), app);

@@ -1,5 +1,5 @@
 //! Headless UI tests of the Audio Track Mixer, Audio Clip Mixer and timeline track keyframes: the
-//! real `FilmcraftApp` under `egui_kittest`, driven by automation id and by frame-by-frame pointer
+//! real `VeloceApp` under `egui_kittest`, driven by automation id and by frame-by-frame pointer
 //! input (a fader drag spans several frames, as with a mouse).
 //!
 //! Set `VELOCE_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write PNGs
@@ -9,7 +9,7 @@ use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, demo_session, driver, start, with_snapshots};
 use egui_kittest::kittest::Queryable as _;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -22,7 +22,7 @@ impl Driver {
     fn demo_with_step_dt(step_dt: Option<f32>) -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let mut b = builder();
         if let Some(dt) = step_dt {
             b = b.with_step_dt(dt);

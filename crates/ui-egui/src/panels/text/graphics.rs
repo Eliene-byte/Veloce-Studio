@@ -15,7 +15,7 @@ use veloce_project::ClipId;
 use veloce_time::{Tick, TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 
 /// A text layer of a graphic clip in the active sequence.
@@ -69,7 +69,7 @@ fn select(actions: &mut Vec<(String, Value)>, clip: ClipId, layer: usize) {
 }
 
 /// Shows the sequence's searchable graphic text layers.
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(super) fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("text-graphics"));
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {

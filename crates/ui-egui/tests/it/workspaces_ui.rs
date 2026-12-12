@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 
 use crate::support::{Drive, Launch, builder, demo_session, driver, save_snapshot, with_snapshots};
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::dock::PanelKind;
 use serde_json::{Value, json};
 
@@ -316,7 +316,7 @@ fn closing_before_the_first_frame_keeps_the_remembered_layout() {
 
     let mut session = Session::default();
     session.prefs_path = Some(data.join("preferences.json"));
-    FilmcraftApp::new(session, &egui::Context::default()).remember_layout();
+    VeloceApp::new(session, &egui::Context::default()).remember_layout();
     assert_eq!(saved_file(&data), before);
     let _ = std::fs::remove_dir_all(&data);
 }

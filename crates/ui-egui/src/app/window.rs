@@ -1,6 +1,6 @@
 use super::*;
 
-impl FilmcraftApp {
+impl VeloceApp {
     fn workspaces_path(&self) -> Option<std::path::PathBuf> {
         self.session.prefs_path.as_ref().and_then(|p| p.parent()).map(|d| d.join(dock::WORKSPACES_FILE))
     }

@@ -7,7 +7,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use crate::support::demo_session;
 use veloce_engine::Session;
 use veloce_time::Tick;
-use veloce_ui_egui::{AudioOut, FilmcraftApp};
+use veloce_ui_egui::{AudioOut, VeloceApp};
 use serde_json::json;
 
 /// An output whose stream opens, then plays `per_poll` frames each time the clock is read
@@ -43,7 +43,7 @@ impl AudioOut for FakeOut {
 fn play_with(per_poll: u64, steps: usize) -> (f64, bool) {
     let mut s = demo_session();
     s.set_playhead(Tick::ZERO);
-    let mut app = FilmcraftApp::new(s, &egui::Context::default());
+    let mut app = VeloceApp::new(s, &egui::Context::default());
     app.audio = Some(Box::new(FakeOut { played: Arc::new(AtomicU64::new(0)), per_poll, started: false, note: None }));
     let mut h = crate::support::harness().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(0.25).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
@@ -143,7 +143,7 @@ fn play_start(idle_frames: usize, pause: std::time::Duration) -> Option<(usize, 
     let item = r["items"][0].as_u64().unwrap();
     s.execute("file.newSequenceFromClip", json!({"items": [item]})).unwrap();
     s.set_playhead(Tick::from_seconds_f64(6.0));
-    let mut app = FilmcraftApp::new(s, &egui::Context::default());
+    let mut app = VeloceApp::new(s, &egui::Context::default());
     app.audio = Some(Box::new(FakeOut { played: Arc::new(AtomicU64::new(0)), per_poll: 800, started: false, note: None }));
     let mut h = crate::support::harness().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);

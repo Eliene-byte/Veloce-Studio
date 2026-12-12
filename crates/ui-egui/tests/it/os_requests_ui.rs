@@ -12,7 +12,7 @@ use craft::host::{Picked, ScriptedFiles, Wake};
 use craft::platform::open::{FileIntake, IntakeSender};
 use veloce_engine::Session;
 use veloce_engine::project::BinEntry;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::panels::project::ProjectKey;
 use veloce_ui_egui::state::Mode;
 use serde_json::json;
@@ -23,13 +23,13 @@ driver! {
 
 impl Driver {
     fn new(session: Session) -> Self {
-        Self::with(session, FilmcraftApp::with_control)
+        Self::with(session, VeloceApp::with_control)
     }
 
-    fn with(session: Session, control: fn(FilmcraftApp, std::sync::mpsc::Receiver<veloce_ui_egui::control::ControlRequest>) -> FilmcraftApp) -> Self {
+    fn with(session: Session, control: fn(VeloceApp, std::sync::mpsc::Receiver<veloce_ui_egui::control::ControlRequest>) -> VeloceApp) -> Self {
         let (intake, os) = FileIntake::new(Wake::new(|| {}));
         let (tx, rx) = channel();
-        let app = control(FilmcraftApp::new(session, &egui::Context::default()), rx).with_os_requests(Rc::new(intake));
+        let app = control(VeloceApp::new(session, &egui::Context::default()), rx).with_os_requests(Rc::new(intake));
         let files = Arc::new(ScriptedFiles::held());
         let mut services = veloce_ui_egui::framework::HostServices::headless();
         services.files = files.clone();
@@ -349,7 +349,7 @@ fn files_from_the_os_wait_for_quit_in_a_frame_laid_out_twice() {
 #[test]
 fn a_control_only_window_ignores_files_from_the_os_but_quits() {
     let (_dir, cut, _, _) = files();
-    let mut d = Driver::with(demo_session(), FilmcraftApp::with_control_input_only);
+    let mut d = Driver::with(demo_session(), VeloceApp::with_control_input_only);
     d.os_open(&[&cut]);
     assert!(!d.sent(&egui::ViewportCommand::Focus));
     assert_eq!(d.path(), None);

@@ -23,7 +23,7 @@ use veloce_project::{ItemId, Project};
 use veloce_time::{FrameRate, TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 
 /// Why a search gave no report. Text is translated when shown: the worker thread has no
@@ -225,7 +225,7 @@ fn status(answer: Option<&Answer>, busy: bool) -> Vec<String> {
     }
 }
 
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(super) fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("text-search"));
     clamp_query(&mut app.ui.project_transcript_query);
     let mut open: Option<Value> = None;

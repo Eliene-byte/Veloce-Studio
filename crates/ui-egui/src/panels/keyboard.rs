@@ -30,7 +30,7 @@ use veloce_project::marked_end;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 use crate::menus::UiCommand;
 use craft::behavior::doc_key::DocKey;
@@ -149,7 +149,7 @@ const MIN_TRACK_H: f32 = 24.0;
 const MAX_TRACK_H: f32 = 240.0;
 
 /// Run a keyboard UI command; None when `id` is not one of them.
-pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if !COMMANDS.iter().any(|c| c.id == id) {
         return None;
     }
@@ -262,7 +262,7 @@ fn fullscreen_pending_key(panel: PanelKind) -> egui::Id {
 /// Monitor, then float the panel into its own window and full screen it there. A command with
 /// `display` set (the chooser, or automation) skips the question; `enabled: false` leaves full
 /// screen.
-fn toggle_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+fn toggle_monitor_fullscreen(app: &mut VeloceApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let which = crate::panels::monitor_view::which_of(app, params);
     if params.get("enabled").and_then(Value::as_bool) == Some(false) {
         return leave_monitor_fullscreen(app, ctx, which);
@@ -339,7 +339,7 @@ fn system_displays() -> Result<Vec<crate::state::MonitorChoice>, String> {
 }
 
 /// Float the monitor and full screen its window on `display`'s index.
-fn show_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, which: crate::panels::monitor::Which, display: usize) -> Result<Value, String> {
+fn show_monitor_fullscreen(app: &mut VeloceApp, ctx: &egui::Context, which: crate::panels::monitor::Which, display: usize) -> Result<Value, String> {
     use crate::dock::LayoutExt as _;
     use craft_behavior::DockSide;
     use craft_behavior::dock::{Action, DockPlacement};
@@ -369,7 +369,7 @@ fn show_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, which: c
     }
     // A monitor floating in a window with other panels would put the whole window full screen: take
     // it out into a window of its own first.
-    let alone = |app: &FilmcraftApp| app.ui.dock.floating.iter().any(|window| window.contains(&panel) && window.panels().count() == 1);
+    let alone = |app: &VeloceApp| app.ui.dock.floating.iter().any(|window| window.contains(&panel) && window.panels().count() == 1);
     if !alone(app)
         && let Some(rect) = app.ui.dock.floating.iter().find(|window| window.contains(&panel)).map(|window| window.rect)
     {
@@ -397,7 +397,7 @@ pub(crate) enum ChooseError {
 /// out of date (a display unplugged or rearranged while the chooser was open), so the pick is found
 /// again by what it is (name, place and size) and the full screen goes to its current index.
 pub(crate) fn choose_monitor_fullscreen(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ctx: &egui::Context,
     source: bool,
     choice: &crate::state::MonitorChoice,
@@ -412,7 +412,7 @@ pub(crate) fn choose_monitor_fullscreen(
 }
 
 /// Take a monitor out of full screen, leaving its window where it is.
-fn leave_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, which: crate::panels::monitor::Which) -> Result<Value, String> {
+fn leave_monitor_fullscreen(app: &mut VeloceApp, ctx: &egui::Context, which: crate::panels::monitor::Which) -> Result<Value, String> {
     let panel = if which == crate::panels::monitor::Which::Program { PanelKind::Program } else { PanelKind::Source };
     if !app.ui.dock.floating.iter().any(|window| window.contains(&panel)) {
         return Ok(json!({"monitor": crate::panels::monitor_view::prefix(which), "fullScreen": false, "floating": false}));
@@ -430,7 +430,7 @@ fn leave_monitor_fullscreen(app: &mut FilmcraftApp, ctx: &egui::Context, which: 
 /// one docked elsewhere moves to its startup frame, with the workspace's own split size (in some
 /// workspaces the preview is not merely right of the Source but sits left of the Lumetri Color
 /// column, or shares a nested split with it).
-pub(crate) fn restore_program_monitor(app: &mut FilmcraftApp, ctx: &egui::Context) -> Result<Value, String> {
+pub(crate) fn restore_program_monitor(app: &mut VeloceApp, ctx: &egui::Context) -> Result<Value, String> {
     use craft_behavior::DockSide;
     use craft_behavior::dock::{Action, DockPlacement, SplitSize};
     let panel = PanelKind::Program;
@@ -492,7 +492,7 @@ pub(crate) fn restore_program_monitor(app: &mut FilmcraftApp, ctx: &egui::Contex
             app.show_panel(anchor);
         }
     }
-    let place = |app: &mut FilmcraftApp, anchor: PanelKind| -> Result<(), String> {
+    let place = |app: &mut VeloceApp, anchor: PanelKind| -> Result<(), String> {
         if app.ui.dock.contains(&panel) {
             match app.apply_dock(Action::move_beside(panel, anchor, placement.clone())) {
                 Ok(()) => Ok(()),
@@ -638,19 +638,19 @@ struct PendingFullscreen {
 }
 
 /// The native window the dock area showed `panel`'s floating window in last pass.
-fn panel_viewport(app: &FilmcraftApp, panel: PanelKind) -> Option<egui::ViewportId> {
+fn panel_viewport(app: &VeloceApp, panel: PanelKind) -> Option<egui::ViewportId> {
     app.dock_windows.iter().find(|(p, _)| *p == panel).map(|(_, viewport)| *viewport)
 }
 
 /// Re-send a pending monitor fullscreen request for a few frames until its native window exists
 /// and reports the requested state (or the platform refuses it).
-pub fn apply_pending_monitor_fullscreen(app: &FilmcraftApp, ctx: &egui::Context) {
+pub fn apply_pending_monitor_fullscreen(app: &VeloceApp, ctx: &egui::Context) {
     for panel in [PanelKind::Program, PanelKind::Source] {
         apply_pending_monitor_fullscreen_for(app, ctx, panel);
     }
 }
 
-fn apply_pending_monitor_fullscreen_for(app: &FilmcraftApp, ctx: &egui::Context, panel: PanelKind) {
+fn apply_pending_monitor_fullscreen_for(app: &VeloceApp, ctx: &egui::Context, panel: PanelKind) {
     let key = fullscreen_pending_key(panel);
     let Some(mut pending) = ctx.data(|d| d.get_temp::<PendingFullscreen>(key)) else { return };
     let floating = app.ui.dock.floating.iter().any(|window| window.contains(&pending.panel));
@@ -690,7 +690,7 @@ fn apply_pending_monitor_fullscreen_for(app: &FilmcraftApp, ctx: &egui::Context,
 /// Maximize `p`, or restore the layout when a panel is maximized (also the panel menu's Maximize /
 /// Restore Frame). Only a docked panel maximizes; a maximized panel that has since been closed or
 /// floated counts as restored.
-pub(crate) fn toggle_maximize(app: &mut FilmcraftApp, p: PanelKind) -> Value {
+pub(crate) fn toggle_maximize(app: &mut VeloceApp, p: PanelKind) -> Value {
     use crate::dock::LayoutExt as _;
     let current = app.ui.keys.maximized.filter(|q| app.ui.dock.is_docked(*q));
     app.ui.keys.maximized = if current.is_some() || !app.ui.dock.is_docked(p) { None } else { Some(p) };
@@ -703,7 +703,7 @@ pub(crate) fn toggle_maximize(app: &mut FilmcraftApp, p: PanelKind) -> Value {
 
 /// The visible panel under the pointer, from the dock's own hit query: the window holding the pointer answers with
 /// the panel of the group on its top layer there.
-fn panel_under_pointer(app: &FilmcraftApp, ctx: &egui::Context) -> Option<PanelKind> {
+fn panel_under_pointer(app: &VeloceApp, ctx: &egui::Context) -> Option<PanelKind> {
     let dock = app.dock_id?;
     let viewports = std::iter::once(egui::ViewportId::ROOT).chain(app.dock_windows.iter().map(|(_, viewport)| *viewport));
     let at = viewports.into_iter().find_map(|viewport| ctx.input_for(viewport, |i| i.pointer.latest_pos()))?;
@@ -712,14 +712,14 @@ fn panel_under_pointer(app: &FilmcraftApp, ctx: &egui::Context) -> Option<PanelK
 
 /// Visible panels in layout order (the active tab of each frame), without the narrow Tools and
 /// Audio Meters strips, which panel cycling skips.
-fn visible_panels(app: &FilmcraftApp) -> Vec<PanelKind> {
+fn visible_panels(app: &VeloceApp) -> Vec<PanelKind> {
     use crate::dock::LayoutExt as _;
     let mut v = app.ui.dock.visible_panels();
     v.retain(|p| !matches!(p, PanelKind::Tools | PanelKind::AudioMeters));
     v
 }
 
-fn cycle_panel(app: &mut FilmcraftApp, next: bool) -> Value {
+fn cycle_panel(app: &mut VeloceApp, next: bool) -> Value {
     let v = visible_panels(app);
     if v.is_empty() {
         return Value::Null;
@@ -756,7 +756,7 @@ fn focus_find_box(ctx: &egui::Context, mode: crate::state::Mode, panel: PanelKin
 
 /// Scrolls the timeline by one screen of its time area, forward or back. With no timeline row shown there is no
 /// screen to page by: nothing changes and the result says so.
-fn screen_page(app: &mut FilmcraftApp, forward: bool) -> Result<Value, String> {
+fn screen_page(app: &mut VeloceApp, forward: bool) -> Result<Value, String> {
     let Some(row) = app.tl.rows.first() else { return Err("the timeline is not shown".into()) };
     let width = f64::from(row.rect.right() - row.lane_left);
     let tv = &mut app.ui.timeline;
@@ -767,7 +767,7 @@ fn screen_page(app: &mut FilmcraftApp, forward: bool) -> Result<Value, String> {
 
 // ------------------------------------------------------------------ playback and timeline
 
-fn play_range(app: &mut FilmcraftApp, preroll: bool) -> Result<Value, String> {
+fn play_range(app: &mut VeloceApp, preroll: bool) -> Result<Value, String> {
     let seq = app.session.active_sequence().ok_or("no sequence is open")?;
     let fd = seq.settings.frame_rate.frame_duration();
     let end = marked_end(seq.mark_out, seq.settings.frame_rate).unwrap_or(seq.duration());
@@ -789,7 +789,7 @@ fn play_range(app: &mut FilmcraftApp, preroll: bool) -> Result<Value, String> {
     Ok(json!({"from": start.0, "to": stop.0}))
 }
 
-fn all_heights(app: &mut FilmcraftApp, expand: bool) -> Value {
+fn all_heights(app: &mut VeloceApp, expand: bool) -> Value {
     let tv = &mut app.ui.timeline;
     let target = if expand { 120.0 } else { MIN_TRACK_H };
     let at_target = tv.video_track_h == target && tv.audio_track_h == target;
@@ -809,7 +809,7 @@ fn all_heights(app: &mut FilmcraftApp, expand: bool) -> Value {
     json!({"videoTrackHeight": tv.video_track_h, "audioTrackHeight": tv.audio_track_h})
 }
 
-fn begin_text_editing(app: &mut FilmcraftApp) -> Result<Value, String> {
+fn begin_text_editing(app: &mut VeloceApp) -> Result<Value, String> {
     let list = app.session.execute("graphics.list", json!({})).map_err(|e| e.to_string())?;
     let layers = list["layers"].as_array().cloned().unwrap_or_default();
     let is_text = |l: &Value| l["kind"] == json!("text");
@@ -832,7 +832,7 @@ fn begin_text_editing(app: &mut FilmcraftApp) -> Result<Value, String> {
 
 // ------------------------------------------------------------------ Text panel (transcript)
 
-fn text_panel(app: &mut FilmcraftApp, op: &str) -> Result<Value, String> {
+fn text_panel(app: &mut VeloceApp, op: &str) -> Result<Value, String> {
     if op == "showProgramTranscript" {
         app.show_panel(PanelKind::Text);
         app.ui.text_tab = "Transcript".into();
@@ -907,7 +907,7 @@ mod transcript_selection_tests {
             .map(|(i, w)| json!({"text": w, "start": tk(0.5 + i as f64 * 0.5), "end": tk(0.9 + i as f64 * 0.5)}))
             .collect();
         session.execute("transcript.set", json!({"item": a.item.0, "transcript": {"language": "en", "words": words}})).unwrap();
-        let mut app = crate::FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = crate::VeloceApp::new(session, &egui::Context::default());
         app.ui.text_tab = "Transcript".into();
         app.ui.transcript_sel = Some((3, 3));
         // the transcript shrinks behind the panel's back, as with `transcript.extract` over the control channel

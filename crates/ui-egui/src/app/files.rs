@@ -1,6 +1,6 @@
 use craft::host::{FileHandle, PickRequest, Picked};
 
-use super::{EXPORT_SAVE_DIALOGS, FilmcraftApp, Value, json, panels};
+use super::{EXPORT_SAVE_DIALOGS, VeloceApp, Value, json, panels};
 
 /// The paths of an answer that names paths, as the engine's commands take them.
 fn picked_paths(picked: &Picked) -> Vec<String> {
@@ -12,14 +12,14 @@ fn picked_paths(picked: &Picked) -> Vec<String> {
 }
 
 /// A continuation's result: an error goes to the status line, a value is dropped.
-fn report(app: &mut FilmcraftApp, result: Result<Value, String>) {
+fn report(app: &mut VeloceApp, result: Result<Value, String>) {
     if let Err(e) = result {
         app.ui.status = e;
     }
 }
 
 /// Forwards browser-held files through the window intake, so they reach import as dropped files do.
-fn forward_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>) {
+fn forward_handles(app: &mut VeloceApp, handles: Vec<FileHandle>) {
     let files = handles
         .into_iter()
         .map(|handle| craft::platform::open::DroppedFile { path: None, name: handle.name.clone(), bytes: None, handle: Some(handle) })
@@ -33,7 +33,7 @@ fn forward_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>) {
 /// File ▸ Import answered by reference (the browser's): the files go through the window intake into `bin` (the shown
 /// Project bin without one), as picked paths do; a picked project is imported into the current one, where a dropped
 /// project opens.
-fn import_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>, bin: Option<Value>) {
+fn import_handles(app: &mut VeloceApp, handles: Vec<FileHandle>, bin: Option<Value>) {
     let bin = bin.as_ref().and_then(Value::as_u64).map_or_else(|| app.import_bin(), veloce_project::BinId);
     if app.intake.is_some() {
         // each picked file is known by its handle, so a drop that reaches the intake first still opens
@@ -43,7 +43,7 @@ fn import_handles(app: &mut FilmcraftApp, handles: Vec<FileHandle>, bin: Option<
 }
 
 /// File ▸ Import: imports the picked files into `bin` (the shown Project bin without one).
-fn import_picked(app: &mut FilmcraftApp, picked: Picked, bin: Option<Value>) {
+fn import_picked(app: &mut VeloceApp, picked: Picked, bin: Option<Value>) {
     let paths = picked_paths(&picked);
     if paths.is_empty() {
         return;
@@ -68,13 +68,13 @@ fn import_picked(app: &mut FilmcraftApp, picked: Picked, bin: Option<Value>) {
 }
 
 /// Runs `command` with the first picked path as `path`, sending an error to the status line.
-fn run_on_first(app: &mut FilmcraftApp, picked: &Picked, command: &str) {
+fn run_on_first(app: &mut VeloceApp, picked: &Picked, command: &str) {
     let Some(path) = picked_paths(picked).into_iter().next() else { return };
     let r = app.session.execute(command, json!({"path": path})).map_err(|e| e.to_string());
     report(app, r);
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     // ---------------------------------------------------------------- files
 
     /// Where a save goes: the host's save panel answers `request`, except in a browser, which picks no
@@ -86,7 +86,7 @@ impl FilmcraftApp {
         ctx: &egui::Context,
         request: PickRequest,
         dir: &str,
-        then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static,
+        then: impl FnOnce(&mut VeloceApp, Picked) + Send + 'static,
     ) -> Result<Value, String> {
         if !craft::host::Host::try_of_ctx(ctx).is_some_and(|host| host.files().browser_saves()) {
             return self.pick(request, then);
@@ -228,7 +228,7 @@ impl FilmcraftApp {
 }
 
 /// Runs the export command `id` with `params` to `path`; the outcome goes to the status line.
-fn export_to(app: &mut FilmcraftApp, id: &str, mut params: serde_json::Map<String, Value>, path: String) -> Result<Value, String> {
+fn export_to(app: &mut VeloceApp, id: &str, mut params: serde_json::Map<String, Value>, path: String) -> Result<Value, String> {
     params.insert("path".into(), json!(path));
     let r = app.session.execute(id, Value::Object(params)).map_err(|e| e.to_string());
     app.ui.status = match &r {
@@ -244,7 +244,7 @@ mod tests {
     use craft::platform::open::FileIntake;
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::VeloceApp;
 
     /// A browser pick from a bin's New Item ▸ Import names that bin; the intake imports the handles into it, as
     /// File ▸ Import's path picks do. A dropped file (another handle) is no pick, whichever batch comes first.
@@ -253,7 +253,7 @@ mod tests {
         let mut session = veloce_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let (_intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let mut app = FilmcraftApp::new(session, &egui::Context::default()).with_intake(sender);
+        let mut app = VeloceApp::new(session, &egui::Context::default()).with_intake(sender);
         let bin = app.session.execute("file.newBin", json!({"name": "Picked"})).unwrap()["bin"].as_u64().unwrap();
         assert_ne!(app.import_bin().0, bin, "the request names a bin other than the shown one");
         let handle = FileHandle { name: "clip.mp4".into(), size: 1, key: 7 };
@@ -268,7 +268,7 @@ mod tests {
     #[test]
     fn locate_hint_relinks_only_the_file_that_answered() {
         let (_intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default()).with_intake(sender);
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default()).with_intake(sender);
         app.pending_relink = Some(("media.relink".into(), json!({"item": 3})));
         assert_eq!(app.take_relink_pick(8), None, "a drop while the pick is open is no answer");
         assert!(app.pending_relink.is_some(), "the open pick keeps its hint");

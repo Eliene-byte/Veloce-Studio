@@ -1,6 +1,6 @@
 //! Effects panel: searchable folders, effects, transitions, and presets.
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use craft::behavior::{DisplayOrder, IconId, ItemSource, SelectionChange, keyed};
 use craft::theme::variant::Tone;
 use craft::ui::contract::{Bind, CollectionEvent, LeadSource, LeastWidth, ListDrag, Props as _, Show as _, ShowCollection as _, ShowContainer as _, Sizing};
@@ -80,11 +80,11 @@ impl DisplayOrder<RowKind> for TreeRows<'_> {
 }
 impl ItemSource<RowKind> for TreeRows<'_> {}
 
-pub(super) fn is_open(app: &FilmcraftApp, key: &str, filter: &str) -> bool {
+pub(super) fn is_open(app: &VeloceApp, key: &str, filter: &str) -> bool {
     !filter.is_empty() || app.ui.expanded_fx.iter().any(|saved| folder_key_matches(saved, key))
 }
 
-fn rows(app: &mut FilmcraftApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
+fn rows(app: &mut VeloceApp, ctx: &egui::Context, filter: &str) -> Vec<Row> {
     use veloce_render::lumetri_presets as lp;
     let mut rows = Vec::new();
     let defs = veloce_project::effect_defs();
@@ -184,7 +184,7 @@ fn payload(kind: &RowKind) -> Option<crate::drag::DragPayload> {
     }
 }
 
-fn activate(app: &mut FilmcraftApp, ctx: &egui::Context, kind: &RowKind) {
+fn activate(app: &mut VeloceApp, ctx: &egui::Context, kind: &RowKind) {
     let command = match kind {
         RowKind::Effect(id) => Some(("effects.apply", json!({"effect": id}))),
         RowKind::Lumetri(name) => Some(("lumetri.applyPreset", json!({"name": name}))),
@@ -211,7 +211,7 @@ fn menu_item(ui: &mut egui::Ui, action: &mut Option<(&'static str, String)>, lab
     }
 }
 
-fn menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response, kind: &RowKind, transition: bool) {
+fn menu(app: &mut VeloceApp, ui: &mut egui::Ui, response: &egui::Response, kind: &RowKind, transition: bool) {
     let mut action: Option<(&str, String)> = None;
     Menu::context(tl!("Effects menu"), response).show(ui, |ui, _| match kind {
         RowKind::Effect(id) if transition => {
@@ -252,7 +252,7 @@ fn menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, response: &egui::Response, ki
     }
 }
 
-fn set_folder_open(app: &mut FilmcraftApp, key: &str, open: bool) {
+fn set_folder_open(app: &mut VeloceApp, key: &str, open: bool) {
     let was_open = app.ui.expanded_fx.iter().any(|saved| folder_key_matches(saved, key));
     if open == was_open {
         return;
@@ -282,7 +282,7 @@ fn set_folder_open(app: &mut FilmcraftApp, key: &str, open: bool) {
     }
 }
 
-fn pick_row(app: &mut FilmcraftApp, ctx: &egui::Context, key: &RowKind, filter: &str) {
+fn pick_row(app: &mut VeloceApp, ctx: &egui::Context, key: &RowKind, filter: &str) {
     match key {
         RowKind::Action(cmd) => super::presets::run(app, ctx, cmd, ""),
         RowKind::Folder(key, _) if filter.is_empty() => set_folder_open(app, key, !is_open(app, key, filter)),
@@ -293,7 +293,7 @@ fn pick_row(app: &mut FilmcraftApp, ctx: &egui::Context, key: &RowKind, filter: 
 /// The width above which the Color Grading preset grid shows beside the tree.
 const WIDE_PANEL: f32 = 640.0;
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, _rect: Rect) {
     Stack::new().fill().show(ui, |ui, _| {
         // Production's search spans the panel and says what it searches while it is empty.
         let mut search = TextField::search(tl!("Search effects"), Bind::bound(&mut app.ui.effects_search))
@@ -319,7 +319,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _rect: Rect) {
     });
 }
 
-fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) {
+fn list(app: &mut VeloceApp, ui: &mut egui::Ui, filter: &str) {
     let entries = rows(app, ui.ctx(), filter);
     let source = TreeRows(&entries);
     let out = List::new(tl!("Effects")).tree(true).automation_key("effects.list").drag_payload(|drag: &ListDrag<RowKind>| payload(&drag.grabbed)).show_items(
@@ -393,7 +393,7 @@ fn list(app: &mut FilmcraftApp, ui: &mut egui::Ui, filter: &str) {
     }
 }
 
-fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn preset_grid(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let presets: Vec<_> =
         veloce_render::lumetri_presets::presets().into_iter().filter(|p| app.ui.lumetri_grid_folder.as_deref() == Some(p.folder)).collect();
     let textures: Vec<_> = presets.iter().map(|p| preset_texture(app, ui.ctx(), p, 160)).collect();
@@ -464,7 +464,7 @@ fn folder_key_matches(saved: &str, key: &str) -> bool {
 }
 
 /// A preset's thumbnail texture (rendered once per size, cached by name).
-fn preset_texture(app: &mut FilmcraftApp, ctx: &egui::Context, p: &veloce_render::lumetri_presets::LumetriPreset, w: usize) -> egui::TextureId {
+fn preset_texture(app: &mut VeloceApp, ctx: &egui::Context, p: &veloce_render::lumetri_presets::LumetriPreset, w: usize) -> egui::TextureId {
     let name = format!("lumetri-preset-{}-{w}", p.name);
     if let Some((id, _)) = app.texture_existing(&name) {
         return id;
@@ -494,9 +494,9 @@ mod tests {
         crate::framework::install_headless(&ctx);
         let host = craft::ui::runtime::windows::WindowHost::of(&ctx);
         host.keep_access_tree();
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &ctx);
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &ctx);
         let rect = Rect::from_min_size(pos2(0.0, 0.0), egui::vec2(400.0, 600.0));
-        let shows = |app: &mut FilmcraftApp, query: &str| {
+        let shows = |app: &mut VeloceApp, query: &str| {
             app.ui.effects_search = query.to_string();
             for _ in 0..3 {
                 // the preset thumbnails' uploads have no renderer here

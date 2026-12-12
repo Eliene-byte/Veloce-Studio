@@ -12,7 +12,7 @@ use craft::window::system::NoWindows;
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     framework::{HostServices, install_headless_framed},
 };
 use serde_json::json;
@@ -31,7 +31,7 @@ impl Driver {
         });
         let harness = builder().build_eframe(move |cc| {
             install_headless_framed(&cc.egui_ctx, Arc::new(NoWindows), HostServices::headless(), decision);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            VeloceApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }

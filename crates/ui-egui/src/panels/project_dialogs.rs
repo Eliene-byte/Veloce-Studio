@@ -14,7 +14,7 @@ use craft::ui::table::{FieldKey, MetadataGroup, MetadataRow, MetadataTable};
 use craft::ui::text::TextField;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::{chooser, dialogs, project_forms};
 
 struct Rows<'a>(&'a [String]);
@@ -150,7 +150,7 @@ impl StackDialog for MetadataDisplayDialog {
 }
 
 /// Open the metadata column chooser.
-pub(crate) fn open_metadata_display(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_metadata_display(app: &mut VeloceApp, ctx: &egui::Context) {
     let dialog = MetadataDisplayDialog {
         all: veloce_engine::project_panel::all_columns(&app.session.project),
         columns: app.session.prefs.project_panel.view.columns.iter().map(|c| c.name.clone()).collect(),
@@ -162,7 +162,7 @@ pub(crate) fn open_metadata_display(app: &mut FilmcraftApp, ctx: &egui::Context)
 }
 
 /// Open the form for saving a view preset.
-pub(crate) fn open_save_preset(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_save_preset(app: &mut VeloceApp, ctx: &egui::Context) {
     project_forms::open_save_preset(app, ctx);
 }
 
@@ -172,7 +172,7 @@ const EMPTY: u32 = 1;
 
 /// One row per slot, labelled `{n}. {name}`; the entry's id is the 1-based slot, and the row is keyed
 /// `projectDialog.preset.<slot>`, production's key.
-fn preset_entries(app: &FilmcraftApp) -> Vec<ListManagerEntry> {
+fn preset_entries(app: &VeloceApp) -> Vec<ListManagerEntry> {
     (0..veloce_engine::project_panel::PRESET_SLOTS)
         .map(|i| {
             let preset = app.session.prefs.project_panel.presets.get(i).and_then(Option::as_ref);
@@ -188,7 +188,7 @@ fn preset_entries(app: &FilmcraftApp) -> Vec<ListManagerEntry> {
 }
 
 /// Open the saved view preset manager.
-pub(crate) fn open_manage_presets(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_manage_presets(app: &mut VeloceApp, ctx: &egui::Context) {
     let on_filled = ActionEnabled::on_entry_of_kind(FILLED);
     let actions = vec![
         ListManagerAction::new("rename", tl!("Rename"), on_filled).keeps_open(),
@@ -209,7 +209,7 @@ pub(crate) fn open_manage_presets(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Apply answers from the metadata chooser and preset manager.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VeloceApp, ctx: &egui::Context) {
     let host = dialogs::host(ctx);
     let columns = host.with(|host| host.take::<MetadataDisplayDialog>().and_then(DialogResult::ok));
     if let Some(columns) = columns

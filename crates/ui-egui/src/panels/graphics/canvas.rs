@@ -1,5 +1,5 @@
 use super::{
-    Affine, ClipId, FilmcraftApp, ItemKind, LayerView, Pos2, Rect, Vec2, eval_layer, layer_indices, layer_local_bounds, layer_matrix, pos2, selected_graphic,
+    Affine, ClipId, VeloceApp, ItemKind, LayerView, Pos2, Rect, Vec2, eval_layer, layer_indices, layer_local_bounds, layer_matrix, pos2, selected_graphic,
 };
 
 pub(super) fn sp(a: &Affine, x: f32, y: f32) -> Pos2 {
@@ -21,7 +21,7 @@ fn frame_to_screen(pic: Rect, frame: (u32, u32)) -> Affine {
 /// Layers of the graphic clips visible at the playhead, front-most first, mapped onto `pic`. A
 /// layer whose visibility is off is not in the picture, so it has no box and cannot be clicked
 /// either.
-pub fn visible_layers(app: &FilmcraftApp, pic: Rect, frame: (u32, u32)) -> Vec<LayerView> {
+pub fn visible_layers(app: &VeloceApp, pic: Rect, frame: (u32, u32)) -> Vec<LayerView> {
     let Some(seq) = app.session.active_sequence() else { return Vec::new() };
     let t = app.session.playhead();
     let screen = frame_to_screen(pic, frame);
@@ -51,7 +51,7 @@ pub fn visible_layers(app: &FilmcraftApp, pic: Rect, frame: (u32, u32)) -> Vec<L
 
 /// Screen → graphic-canvas mapping for new layers: the selected graphic clip under the playhead
 /// (its Motion applies), else the sequence frame.
-pub(super) fn canvas_target(app: &FilmcraftApp, pic: Rect, frame: (u32, u32)) -> (Option<ClipId>, Affine) {
+pub(super) fn canvas_target(app: &VeloceApp, pic: Rect, frame: (u32, u32)) -> (Option<ClipId>, Affine) {
     let screen = frame_to_screen(pic, frame);
     let t = app.session.playhead();
     if let Some((c, it)) = selected_graphic(app)

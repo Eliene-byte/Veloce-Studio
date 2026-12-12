@@ -10,7 +10,7 @@ use craft::ui::patterns::form_dialogs::FormDialog;
 use craft::ui::table::Table;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::{chooser, dialogs};
 
 const SHOW: ColumnKey = ColumnKey::new("show");
@@ -131,7 +131,7 @@ impl StackDialog for EditColumnsDialog {
 }
 
 /// Open the Media Browser column chooser.
-pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open(app: &mut VeloceApp, ctx: &egui::Context) {
     let dialog = EditColumnsDialog { columns: app.session.prefs.media_browser.columns.clone() };
     dialogs::host(ctx).with(|host| {
         host.open(dialog);
@@ -139,7 +139,7 @@ pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Apply an accepted column selection.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VeloceApp, ctx: &egui::Context) {
     let columns = dialogs::host(ctx).with(|host| host.take::<EditColumnsDialog>().and_then(DialogResult::ok));
     if let Some(columns) = columns
         && let Err(error) = app.session.execute("mediaBrowser.settings", json!({"columns": columns}))

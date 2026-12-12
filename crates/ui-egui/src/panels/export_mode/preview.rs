@@ -1,4 +1,4 @@
-use super::{CUSTOM, ExportUi, FilmcraftApp, FrameKey, Scaling, Target, Tick, Value, are_settings_locked, export_params, format_bytes, json, output_path};
+use super::{CUSTOM, ExportUi, VeloceApp, FrameKey, Scaling, Target, Tick, Value, are_settings_locked, export_params, format_bytes, json, output_path};
 use egui::{Rect, vec2};
 use veloce_project::marked_end;
 
@@ -9,7 +9,7 @@ use veloce_project::marked_end;
 pub(crate) const RANGES: [(&str, &str); 4] = [("entire", "Entire Source"), ("inOut", "Source In/Out"), ("workArea", "Work Area"), ("custom", "Custom")];
 
 /// First and last visible frames in the export range; invalid ranges still clamp safely.
-pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
+pub(crate) fn preview_bounds(app: &VeloceApp) -> Option<(i64, i64)> {
     let q = app.session.active_sequence()?;
     let rate = q.settings.frame_rate;
     let (start, end) = range_ticks(&app.ui.export, q);
@@ -20,7 +20,7 @@ pub(crate) fn preview_bounds(app: &FilmcraftApp) -> Option<(i64, i64)> {
 }
 
 /// Navigate the sequence playhead without editing project content or export settings.
-pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Value) -> Result<Value, String> {
+pub(crate) fn preview_command(app: &mut VeloceApp, command: &str, params: &Value) -> Result<Value, String> {
     if app.ui.mode != crate::state::Mode::Export {
         return Err("Open Export mode to use its preview controls".into());
     }
@@ -56,7 +56,7 @@ pub(crate) fn preview_command(app: &mut FilmcraftApp, command: &str, params: &Va
 
 /// The export transport: the timecode, the scrubber over the export range and the transport buttons. Each runs an
 /// `export.preview.*` command, so automation does what the controls do.
-fn preview_transport(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn preview_transport(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::timeline::ui::{TransportBar, TransportButton};
     use craft::ui::contract::{Bind, Props as _, Show as _, Sizing};
     use craft::ui::display::Text;
@@ -103,7 +103,7 @@ const VIDEO_BLACK: egui::Color32 = egui::Color32::BLACK;
 /// Video has square corners.
 const SQUARE: f32 = 0.0;
 
-pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq_id: veloce_engine::project::ItemId) {
+pub(super) fn preview_column(app: &mut VeloceApp, ui: &mut egui::Ui, seq_id: veloce_engine::project::ItemId) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::{LeastWidth, Props as _, RowAlign, Show as _, ShowContainer as _, clicked};
     use craft::ui::layout_components::{Row, Stack};
@@ -224,7 +224,7 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq_id: 
 
 /// The preview column's picture, transport, range, scaling, summary and estimate.
 fn preview_details(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ui: &mut egui::Ui,
     q: &veloce_engine::project::Sequence,
     texture: Option<egui::TextureId>,
@@ -384,10 +384,10 @@ mod preview_tests {
     use super::*;
     use crate::{dock::PanelKind, state::Mode};
 
-    fn app() -> FilmcraftApp {
+    fn app() -> VeloceApp {
         let mut s = veloce_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(s, &egui::Context::default());
+        let mut app = VeloceApp::new(s, &egui::Context::default());
         app.ui.mode = Mode::Export;
         app.ui.export.range = "custom".into();
         app.ui.export.custom_start = 2.0;
@@ -598,7 +598,7 @@ mod preview_tests {
             let (first, last) = preview_bounds(&app).unwrap();
             assert!(first >= 0 && last >= first);
         }
-        let mut empty = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut empty = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         assert!(preview_command(&mut empty, "export.preview.toggle", &json!({})).is_err());
     }
 }

@@ -7,7 +7,7 @@ use std::sync::mpsc::{Sender, channel};
 use crate::support::demo_session;
 use egui_kittest::Harness;
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
@@ -73,7 +73,7 @@ fn native_host() {
 }
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, VeloceApp>,
     tx: Sender<ControlRequest>,
     /// The OS stand-in's desktop pointer, which a panel's own OS window reads during a drag
     /// that started in the main window.
@@ -94,7 +94,7 @@ impl Driver {
         s.prefs.timeline.clip_mismatch_warning = false;
         s.execute("source.open", json!({"item": source})).unwrap();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let system = std::sync::Arc::new(craft::window::system::FakeSystem::new());
         let installed = system.clone();
         let harness = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000).build_eframe(move |cc| {
@@ -173,7 +173,7 @@ impl Driver {
         self.elements(id).into_iter().find(|e| e["id"] == id).unwrap_or_else(|| panic!("no element {id}"))
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &VeloceApp {
         self.harness.state()
     }
 

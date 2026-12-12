@@ -22,7 +22,7 @@ pub enum Backend {
     Live(Arc<Live>),
 }
 
-/// Where one tool call runs, found once per call ([`FilmcraftMcp::on`]). A call made of several
+/// Where one tool call runs, found once per call ([`VeloceMcp::on`]). A call made of several
 /// requests (a batch, a long export's polls, a frame render) keeps it, so a live session that finds
 /// the app gone halfway doesn't finish the call in another session.
 #[derive(Clone)]
@@ -45,7 +45,7 @@ fn join_error(e: tokio::task::JoinError) -> AutomationError {
 }
 
 #[derive(Clone)]
-pub struct FilmcraftMcp {
+pub struct VeloceMcp {
     backend: Arc<Backend>,
     /// Bridge `render_frame` moves the app's one playhead and screenshots the one Program monitor, so
     /// calls (which MCP clients may send in parallel) take turns instead of seeing each other's frame.
@@ -210,7 +210,7 @@ fn wrap(r: Result<Value, AutomationError>) -> Result<CallToolResult, McpError> {
     })
 }
 
-impl FilmcraftMcp {
+impl VeloceMcp {
     pub fn headless(session: Session) -> Self {
         Self { backend: Arc::new(Backend::Headless(Arc::new(Mutex::new(session)))), render_lock: Arc::default(), tool_router: Self::tool_router() }
     }
@@ -337,7 +337,7 @@ impl FilmcraftMcp {
 }
 
 #[tool_router]
-impl FilmcraftMcp {
+impl VeloceMcp {
     #[tool(
         title = "List commands",
         description = "List every command (id, label, menu path, shortcut, parameter doc, enabled now). Menus, shortcuts, panels and timeline gestures all map to these ids.",
@@ -633,7 +633,7 @@ fn folders_reply(mut folders: Value) -> Value {
     folders
 }
 
-impl FilmcraftMcp {
+impl VeloceMcp {
     async fn screenshot(&self, b: &BridgeClient, panel: Option<String>, max: u32) -> Result<CallToolResult, McpError> {
         // The desktop bridge needs a pathname, so use a freshly-created,
         // owner-only directory rather than exposing image bytes at a
@@ -662,7 +662,7 @@ impl FilmcraftMcp {
     }
 }
 
-impl FilmcraftMcp {
+impl VeloceMcp {
     /// The first argument `tool` doesn't take, as a message naming the ones it does.
     fn unknown_arg(&self, tool: &str, args: Option<&rmcp::model::JsonObject>) -> Option<String> {
         let def = self.tool_router.get(tool)?;
@@ -688,7 +688,7 @@ fn cache_hints(context: &rmcp::service::RequestContext<rmcp::RoleServer>, ttl_ms
 }
 
 #[tool_handler(router = self.tool_router)]
-impl ServerHandler for FilmcraftMcp {
+impl ServerHandler for VeloceMcp {
     fn get_info(&self) -> rmcp::model::ServerConfig {
         rmcp::model::ServerConfig::new(rmcp::model::ServerCapabilities::builder().enable_tools().enable_resources().build())
             .with_server_info(rmcp::model::Implementation::new("veloce", env!("CARGO_PKG_VERSION")))

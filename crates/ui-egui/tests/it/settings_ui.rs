@@ -11,7 +11,7 @@ use craft::host::ScriptedFiles;
 use craft::window::system::NoWindows;
 use egui_kittest::kittest::Queryable;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     control::ControlRequest,
     framework::{HostServices, install_headless_with},
 };
@@ -34,7 +34,7 @@ impl Driver {
         let services = HostServices { files: Arc::new(ScriptedFiles::held()), ..HostServices::headless() };
         let harness = with_shots(builder()).build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            VeloceApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }

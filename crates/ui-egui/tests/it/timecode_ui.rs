@@ -6,7 +6,7 @@
 use crate::support::{Drive, bars_and_subclip, builder, demo_session, driver, launch, start};
 use veloce_project::{ClipId, ItemId};
 use veloce_time::{FrameRate, Tick, TimeDisplay, format_time, parse_timecode};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::panels::panel_state::{TcMode, TcSource, TimecodeRow};
 use veloce_ui_egui::panels::timecode::row_text;
 use serde_json::json;
@@ -180,18 +180,18 @@ fn compact_floating_monitor_timecodes_keep_drag_typing_escape_and_caret_routing(
 }
 
 /// What the Timecode panel's row of `source` in `mode` reads, as timecode.
-fn reads(app: &FilmcraftApp, source: TcSource, mode: TcMode) -> String {
+fn reads(app: &VeloceApp, source: TcSource, mode: TcMode) -> String {
     row_text(app, &TimecodeRow { source, mode, display: Some(TimeDisplay::Timecode) }).value
 }
 
 /// The bars of [`bars_and_subclip`] with a start timecode, so a row that leaves it out reads another time, in an app.
-fn bars_with_timecode(restrict_trims: bool) -> (FilmcraftApp, ItemId, ItemId, FrameRate) {
+fn bars_with_timecode(restrict_trims: bool) -> (VeloceApp, ItemId, ItemId, FrameRate) {
     // to the movie's last frame: see `a_subclip_source_rows_read_as_its_movie_marked_at_its_range`
     let (mut session, bars, subclip) = bars_and_subclip((1920, 1080), (10, 100), restrict_trims);
     session.execute("clip.modifyTimecode", json!({"item": bars.0, "timecode": "01:00:00:00"})).unwrap();
     let rate = session.project.item_rate(bars);
     assert_ne!(rate, FrameRate::default(), "the movie carries a rate of its own");
-    (FilmcraftApp::new(session, &egui::Context::default()), bars, subclip, rate)
+    (VeloceApp::new(session, &egui::Context::default()), bars, subclip, rate)
 }
 
 /// A subclip has no rate, timecode or marks of its own. Its Source rows read what the movie's read at the same media
@@ -204,8 +204,8 @@ fn bars_with_timecode(restrict_trims: bool) -> (FilmcraftApp, ItemId, ItemId, Fr
 fn a_subclip_source_rows_read_as_its_movie_marked_at_its_range() {
     for restrict_trims in [true, false] {
         let (mut app, bars, subclip, rate) = bars_with_timecode(restrict_trims);
-        let rows = |app: &FilmcraftApp| [TcMode::Current, TcMode::Media, TcMode::InOut, TcMode::Remaining].map(|mode| reads(app, TcSource::Source, mode));
-        let open_at = |app: &mut FilmcraftApp, item: ItemId| {
+        let rows = |app: &VeloceApp| [TcMode::Current, TcMode::Media, TcMode::InOut, TcMode::Remaining].map(|mode| reads(app, TcSource::Source, mode));
+        let open_at = |app: &mut VeloceApp, item: ItemId| {
             app.session.execute("source.open", json!({"item": item.0})).unwrap();
             // inside the range, off its ends
             app.session.execute("source.setPlayhead", json!({"time": rate.tick_of(37).0})).unwrap();
@@ -234,7 +234,7 @@ fn the_program_media_row_reads_a_subclip_clip_as_its_movie() {
             json!({"item": item.0, "track": "V1", "audio": false, "time": rate.tick_of(at).0, "sourceIn": rate.tick_of(30).0, "duration": rate.tick_of(20).0});
         app.session.execute("timeline.place", p).unwrap();
     }
-    let at = |app: &mut FilmcraftApp, t: Tick| {
+    let at = |app: &mut VeloceApp, t: Tick| {
         app.session.execute("playhead.set", json!({"time": t.0})).unwrap();
         reads(app, TcSource::Program, TcMode::Media)
     };

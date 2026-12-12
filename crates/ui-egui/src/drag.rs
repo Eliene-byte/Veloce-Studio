@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use craft::ui::runtime::drag::DragPreview;
 use veloce_project::{BinId, ItemId};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::source_drag::SourceDrag;
 
 /// Prefix of an effect payload that names a Color Grading preset rather than an effect id.
@@ -34,7 +34,7 @@ pub(crate) enum DragPayload {
 
 impl DragPayload {
     /// The ghost text beside the pointer, as a badge.
-    pub(crate) fn preview(&self, app: &FilmcraftApp) -> DragPreview {
+    pub(crate) fn preview(&self, app: &VeloceApp) -> DragPreview {
         let text = match self {
             DragPayload::Item(items) => match items.as_slice() {
                 [one] => app.session.project.item(*one).map(|item| item.name.clone()).unwrap_or_default(),

@@ -13,11 +13,11 @@ use veloce_text::layout::Layout;
 use serde_json::{Value, json};
 
 use super::layer_identity::{current_layer_identity, current_layer_text, layer_fingerprint};
-use super::{Affine, ClipId, FilmcraftApp, GfxEdit, ItemKind, Session, Vec2, eval_layer, layer_indices, layer_matrix, text_layout};
+use super::{Affine, ClipId, VeloceApp, GfxEdit, ItemKind, Session, Vec2, eval_layer, layer_indices, layer_matrix, text_layout};
 use crate::dock::PanelKind;
 
 /// Start editing the specified layer with a selection in character offsets.
-pub(crate) fn start(app: &mut FilmcraftApp, clip: u64, layer: usize, sel: TextSelection) {
+pub(crate) fn start(app: &mut VeloceApp, clip: u64, layer: usize, sel: TextSelection) {
     let Some((uid, fingerprint)) = current_layer_identity(&app.session, clip, layer) else { return };
     app.ui.gfx_edit = Some(GfxEdit {
         clip,
@@ -35,12 +35,12 @@ pub(crate) fn start(app: &mut FilmcraftApp, clip: u64, layer: usize, sel: TextSe
 }
 
 /// Keep the edited text and end the session.
-pub(crate) fn end(app: &mut FilmcraftApp) {
+pub(crate) fn end(app: &mut VeloceApp) {
     app.ui.gfx_edit = None;
 }
 
 /// Return the nonempty selected character range for the requested layer.
-pub(crate) fn selection(app: &FilmcraftApp, clip: u64, layer: usize) -> Option<(usize, usize)> {
+pub(crate) fn selection(app: &VeloceApp, clip: u64, layer: usize) -> Option<(usize, usize)> {
     let edit = app.ui.gfx_edit.as_ref().filter(|edit| edit.clip == clip && edit.layer == layer)?;
     let range = TextSelection::new(edit.anchor, edit.caret).range();
     (!range.is_empty()).then_some((range.start, range.end))
@@ -50,7 +50,7 @@ pub(crate) fn selection(app: &FilmcraftApp, clip: u64, layer: usize) -> Option<(
 ///
 /// The control channel names `caret` and `anchor` as UTF-8 byte offsets into the layer's text, as it
 /// always has; the editor keeps char offsets. [`control_offsets`] gives them back as bytes.
-pub(crate) fn set_from_control(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub(crate) fn set_from_control(app: &mut VeloceApp, v: &Value) -> Result<(), String> {
     let mut edit: Option<GfxEdit> = serde_json::from_value(v.clone()).map_err(|e| format!("bad `gfxEdit`: {e}"))?;
     if let Some(edit) = &mut edit {
         if let Some(text) = current_layer_text(&app.session, edit.clip, edit.layer) {
@@ -70,7 +70,7 @@ pub(crate) fn set_from_control(app: &mut FilmcraftApp, v: &Value) -> Result<(), 
 
 /// The text session's `(caret, anchor)` as the control channel names them: UTF-8 byte offsets into
 /// the layer's text.
-pub(crate) fn control_offsets(app: &FilmcraftApp) -> Option<(usize, usize)> {
+pub(crate) fn control_offsets(app: &VeloceApp) -> Option<(usize, usize)> {
     let edit = app.ui.gfx_edit.as_ref()?;
     let text = current_layer_text(&app.session, edit.clip, edit.layer)?;
     let byte = |at: usize| text.char_indices().nth(at).map_or(text.len(), |(i, _)| i);
@@ -106,7 +106,7 @@ fn resolve_gfx_edit(session: &Session, ed: &GfxEdit) -> Option<(usize, u64, u64)
 
 /// Follow the edited layer through reorders, deletions and undo, and drop the session when its
 /// layer or document is gone, whether or not the monitor is drawn.
-pub(crate) fn reconcile(app: &mut FilmcraftApp) {
+pub(crate) fn reconcile(app: &mut VeloceApp) {
     let Some(ed) = app.ui.gfx_edit.clone() else { return };
     let epoch = app.session.document_epoch;
     if ed.epoch.is_some_and(|e| e != epoch) {
@@ -318,7 +318,7 @@ impl TextEditorHost for GraphicsTextHost {
 }
 
 /// Show the session on the Program canvas and apply this pass's editor events.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     reconcile(app);
     let Some(mut edit) = app.ui.gfx_edit.clone() else { return };
     if edit.panel.is_some_and(|p| p != app.ui.focused) && !matches!(app.ui.focused, PanelKind::Program | PanelKind::Properties | PanelKind::EssentialGraphics) {

@@ -18,7 +18,7 @@ use veloce_project::HexColor;
 use serde_json::json;
 
 use crate::{
-    FilmcraftApp,
+    VeloceApp,
     widgets::color_picker::{self, ColorEditorEvent, HostedColorEditor},
 };
 
@@ -93,7 +93,7 @@ impl PaletteManagerDialog {
 }
 
 impl HostedColorEditor for PaletteManagerDialog {
-    fn poll(&mut self, app: &mut FilmcraftApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
+    fn poll(&mut self, app: &mut VeloceApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
         self.layout = match self.panel_error {
             Some(_) => craft::color_ui::ui::ColorPickerLayout::Compact,
             None => app.color_panel.layout(),
@@ -260,7 +260,7 @@ impl StackDialog for PaletteManagerDialog {
 }
 
 /// Opens the palette for the current project.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context) {
     let dialog = PaletteManagerDialog {
         project: app.session.project_instance.clone(),
         entries: Vec::new(),
@@ -281,7 +281,7 @@ pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Updates the list and runs each pending engine command once.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let host = super::dialogs::host(ctx);
     // `None` while the palette is closed: no rows to build
     let Some(stale) = host.with(|h| h.get::<PaletteManagerDialog>().map(|d| (!Arc::ptr_eq(&d.project, &app.session.project_instance)).then(|| d.id()))) else {

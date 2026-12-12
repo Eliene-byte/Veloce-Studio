@@ -15,7 +15,7 @@ use veloce_engine::project::{ItemKind, Label, MediaClip, MediaRef, Project, Sequ
 use veloce_media::generators::GeneratorSource;
 use veloce_media::{DemoScene, Generator, MediaSource};
 use veloce_time::{FrameRate, Tick, TimeRange};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::json;
 
 pub(super) fn tmp_dir(name: &str) -> PathBuf {
@@ -639,7 +639,7 @@ fn locate_relinks_instead_of_importing() {
     let file = root.join("Moved/Media/Harbour.mov");
     let files = Arc::new(craft::host::ScriptedFiles::answering([craft::host::Picked::Paths(vec![file])]));
     let (tx, rx) = std::sync::mpsc::channel();
-    let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+    let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
     let host_files = files.clone();
     let harness = with_snapshots(builder()).build_eframe(move |cc| {
         let mut services = veloce_ui_egui::framework::HostServices::headless();

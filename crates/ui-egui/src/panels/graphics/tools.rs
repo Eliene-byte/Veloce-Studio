@@ -15,7 +15,7 @@ use craft::ui::primitives::{Draw, PaintShape, StrokeWidth};
 
 use super::canvas::{canvas_target, to_canvas, unscale, visible_layers};
 use super::overlay::{deselect_on_monitor, new_text_action, program_doc, run_actions};
-use super::{Affine, ClipId, FilmcraftApp, LayerView, Pos2, Rect, Tool, Value, Vec2, json, pos2, selected_graphic, text_layout, text_of};
+use super::{Affine, ClipId, VeloceApp, LayerView, Pos2, Rect, Tool, Value, Vec2, json, pos2, selected_graphic, text_layout, text_of};
 
 /// The graphics tools (`app.graphics_tools`): each keeps its own gesture between passes.
 pub(crate) struct GraphicsTools {
@@ -70,7 +70,7 @@ impl GraphicsTools {
 /// Selects `tool`, the one tool-switch path (Tools panel, its keys, `ui.set {tool}`). Leaving the Pen ends its draft
 /// through `ToolHost::switch_from`, as the Pen documents: a draft of three points or more is kept, closed, and becomes
 /// a path in the next pass (`finish`); a shorter one is dropped.
-pub(crate) fn select_tool(app: &mut FilmcraftApp, ctx: &egui::Context, tool: Tool) {
+pub(crate) fn select_tool(app: &mut VeloceApp, ctx: &egui::Context, tool: Tool) {
     if app.ui.tool == Tool::Pen
         && tool != Tool::Pen
         && let Some(canvas) = app.graphics_tools.canvas
@@ -82,7 +82,7 @@ pub(crate) fn select_tool(app: &mut FilmcraftApp, ctx: &egui::Context, tool: Too
 
 /// The tool of `app.ui.tool` among the graphics tools (Selection, Type, Vertical Type, Rectangle,
 /// Ellipse, Pen) for the Program canvas `canvas`, holding this pass's layers; `None` for the other tools.
-pub(crate) fn active_tool(app: &mut FilmcraftApp, canvas: egui::Id) -> Option<&mut dyn CanvasTool> {
+pub(crate) fn active_tool(app: &mut VeloceApp, canvas: egui::Id) -> Option<&mut dyn CanvasTool> {
     app.graphics_tools.canvas = Some(canvas);
     let tool = app.ui.tool;
     let scene = if matches!(tool, Tool::Selection | Tool::Type | Tool::VerticalType) { Scene::of(app) } else { Scene::default() };
@@ -109,7 +109,7 @@ pub(crate) fn active_tool(app: &mut FilmcraftApp, canvas: egui::Id) -> Option<&m
 /// Carries out what the graphics tools asked for this pass, after the Program canvas's tool host
 /// ran. A switch away from the Pen ends its draft through `ToolHost::switch_from` at the one
 /// tool-switch path (`select_tool`), which keeps a draft of three points or more, closed.
-pub(crate) fn finish(app: &mut FilmcraftApp) {
+pub(crate) fn finish(app: &mut VeloceApp) {
     let actions = app.graphics_tools.take_actions();
     if actions.is_empty() {
         return;
@@ -140,7 +140,7 @@ enum Action {
     NewPath(Vec<Point>),
 }
 
-fn apply(app: &mut FilmcraftApp, doc: Rect, frame: (u32, u32), action: Action) {
+fn apply(app: &mut VeloceApp, doc: Rect, frame: (u32, u32), action: Action) {
     match action {
         Action::Run(command, params) => run_actions(app, vec![(command, params)]),
         Action::EndEdit => super::session::end(app),
@@ -210,7 +210,7 @@ struct Scene {
 }
 
 impl Scene {
-    fn of(app: &FilmcraftApp) -> Self {
+    fn of(app: &VeloceApp) -> Self {
         let Some((doc, frame)) = program_doc(app) else { return Self::default() };
         Scene { layers: visible_layers(app, doc, frame), clip: selected_graphic(app).map(|(c, _)| c), selected: app.session.state.graphic_layers.clone() }
     }

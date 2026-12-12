@@ -9,7 +9,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 
 use veloce_engine::Services;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 use wasm_bindgen_futures::JsFuture;
 
@@ -189,7 +189,7 @@ pub async fn import_blob(name: String, blob: web_sys::Blob) {
 /// Resolve the browser-held files in an intake batch and import or relink them. Files that File ›
 /// Import picked (known by their handles) are all imported into the bin it asked for, projects too
 /// (into the current project); dropped projects open, and other dropped files import.
-pub fn take_dropped(app: &mut FilmcraftApp, dropped: Vec<craft::platform::open::DroppedFile>) {
+pub fn take_dropped(app: &mut VeloceApp, dropped: Vec<craft::platform::open::DroppedFile>) {
     let mut files = Vec::new();
     for f in dropped {
         let Some(handle) = f.handle else { continue };

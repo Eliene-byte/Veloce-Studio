@@ -1,5 +1,5 @@
 //! Marker editing and project palette creation are separate, undoable operations.
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use craft::timeline::interchange::MarkerKind as DialogKind;
 use craft::timeline::ui::{MarkerDialog, MarkerDialogAction, MarkerDraft, MarkerFields};
 use craft::timeline::{MarkerId, TimeFormat};
@@ -34,10 +34,10 @@ impl Owner {
             Self::Source(id) => json!({"target":"source","item":id}),
         }
     }
-    pub fn current(app: &FilmcraftApp, source: bool) -> Option<Self> {
+    pub fn current(app: &VeloceApp, source: bool) -> Option<Self> {
         if source { app.session.state.source_item.map(|id| Self::Source(id.0)) } else { app.session.state.active_sequence.map(|id| Self::Sequence(id.0)) }
     }
-    pub fn details(self, app: &FilmcraftApp) -> Option<(String, veloce_time::FrameRate, bool, Vec<Marker>)> {
+    pub fn details(self, app: &VeloceApp) -> Option<(String, veloce_time::FrameRate, bool, Vec<Marker>)> {
         let id = veloce_project::ItemId(match self {
             Self::Sequence(id) | Self::Source(id) => id,
         });
@@ -61,14 +61,14 @@ impl Owner {
 }
 
 /// Opens Edit Marker on `marker` of the active sequence.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, marker: &Marker) {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context, marker: &Marker) {
     if let Some(owner) = Owner::current(app, false) {
         open_owned(app, ctx, marker, owner);
     }
 }
 
 /// Opens Edit Marker on `marker` of `owner`.
-pub fn open_owned(app: &mut FilmcraftApp, ctx: &egui::Context, marker: &Marker, owner: Owner) {
+pub fn open_owned(app: &mut VeloceApp, ctx: &egui::Context, marker: &Marker, owner: Owner) {
     open_with(app, ctx, marker, owner, None, None);
 }
 
@@ -117,7 +117,7 @@ fn draft_of(marker: &Marker) -> MarkerDraft {
 }
 
 /// Opens the dialog; `draft` and `error` carry a refused save back to the user.
-fn open_with(app: &mut FilmcraftApp, ctx: &egui::Context, marker: &Marker, owner: Owner, draft: Option<MarkerDraft>, error: Option<String>) {
+fn open_with(app: &mut VeloceApp, ctx: &egui::Context, marker: &Marker, owner: Owner, draft: Option<MarkerDraft>, error: Option<String>) {
     let Some((title, rate, drop, markers)) = owner.details(app) else { return };
     let markers = sorted(markers);
     let index = markers.iter().position(|m| m.id.0 == marker.id.0);
@@ -160,7 +160,7 @@ fn open_with(app: &mut FilmcraftApp, ctx: &egui::Context, marker: &Marker, owner
 /// second marker on it; returns the id of the marker it opened. `params` are Add Marker's, with
 /// `target` already set for the Source monitor. A time in them always adds. Add Marker reads a null
 /// or wrongly typed time as no time, so one of those opens the playhead's marker too.
-pub fn open_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, params: &serde_json::Value) -> Option<u64> {
+pub fn open_at_playhead(app: &mut VeloceApp, ctx: &egui::Context, params: &serde_json::Value) -> Option<u64> {
     let has = |k: &str, is: fn(&serde_json::Value) -> bool| params.get(k).is_some_and(is);
     if has("time", serde_json::Value::is_i64)
         || has("frame", serde_json::Value::is_i64)
@@ -181,7 +181,7 @@ pub fn open_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, params: &se
 
 /// Whether the held dialog's marker can no longer be edited, and why: `Some(None)` when its project was closed or
 /// replaced, which closes the dialog without a word, as production's. Unrelated edits to other markers do not count.
-fn stale(app: &FilmcraftApp, held: &Held) -> Option<Option<&'static str>> {
+fn stale(app: &VeloceApp, held: &Held) -> Option<Option<&'static str>> {
     if !Arc::ptr_eq(&held.project, &app.session.project_instance) {
         return Some(None);
     }
@@ -197,7 +197,7 @@ fn stale(app: &FilmcraftApp, held: &Held) -> Option<Option<&'static str>> {
 }
 
 /// Runs each pass: closes a dialog whose marker went stale, takes its answer, and serves its Add Color and Open Link requests.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     // `UiState::marker_properties` is `Option<Held>`.
     let Some(held) = app.ui.marker_properties.clone() else { return };
     let host = super::dialogs::host(ctx);
@@ -273,7 +273,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Opens Add Custom Color over the held marker dialog.
-pub(crate) fn open_color(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_color(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(id) = app.ui.marker_properties.as_ref().map(|held| held.dialog) else { return };
     if let Err(e) = super::custom_colors::open_add(app, ctx, super::custom_colors::ColorFor::Marker(id)) {
         app.ui.status = e;
@@ -281,7 +281,7 @@ pub(crate) fn open_color(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Navigation commits only this marker; unchanged navigation does not dirty the project or Undo.
-fn save(app: &mut FilmcraftApp, held: &Held, draft: &MarkerDraft) -> Result<(), String> {
+fn save(app: &mut VeloceApp, held: &Held, draft: &MarkerDraft) -> Result<(), String> {
     let params = edit_params(app, held, draft)?;
     let original = &held.original;
     let color = label_of(draft.color).unwrap_or(original.color);
@@ -301,7 +301,7 @@ fn save(app: &mut FilmcraftApp, held: &Held, draft: &MarkerDraft) -> Result<(), 
     Ok(())
 }
 
-fn edit_params(app: &FilmcraftApp, held: &Held, draft: &MarkerDraft) -> Result<serde_json::Value, String> {
+fn edit_params(app: &VeloceApp, held: &Held, draft: &MarkerDraft) -> Result<serde_json::Value, String> {
     let Some((_, rate, _, _)) = held.owner.details(app) else {
         return Err(tl!("Marker owner is unavailable").into());
     };

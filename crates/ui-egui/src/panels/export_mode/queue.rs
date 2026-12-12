@@ -1,4 +1,4 @@
-use super::{CUSTOM, FilmcraftApp, Value, json};
+use super::{CUSTOM, VeloceApp, Value, json};
 use craft::behavior::{DisplayOrder, EditEvent, ItemSource, Mixed, Selection};
 use craft::theme::TypeRole;
 use craft::timeline::ui::{RenderItemId, RenderQueueEvent, RenderQueueItem, RenderQueueList, RenderStatus};
@@ -17,7 +17,7 @@ impl DisplayOrder<u8> for Destination {
 }
 impl ItemSource<u8> for Destination {}
 
-pub(super) fn queue_column(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(super) fn queue_column(app: &mut VeloceApp, ui: &mut egui::Ui) {
     Text::new(tl!("Destinations")).role(TypeRole::BodyStrong).show(ui);
     let mut selected = Selection::single(0u8);
     List::new(tl!("Destinations"))

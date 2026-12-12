@@ -12,13 +12,13 @@ use super::canvas::{canvas_target, screen_scale, sp, to_canvas, visible_layers};
 use super::handles::{is_paragraph, props_for};
 use super::layer_identity::layer_display_name_view;
 use super::text_of;
-use super::{FilmcraftApp, LayerContent, LayerView, Pos2, Rect, Tool, Value, json, pos2, selected_graphic, text_layout};
+use super::{VeloceApp, LayerContent, LayerView, Pos2, Rect, Tool, Value, json, pos2, selected_graphic, text_layout};
 use crate::panels::monitor::Which;
 use crate::panels::monitor_view;
 
 /// `graphics.newText` for the Type tool: point text at `at`, or paragraph text in the box from
 /// `at` to `corner`.
-pub(super) fn new_text_action(app: &FilmcraftApp, pic: Rect, frame: (u32, u32), at: Pos2, corner: Option<Pos2>) -> (String, Value) {
+pub(super) fn new_text_action(app: &VeloceApp, pic: Rect, frame: (u32, u32), at: Pos2, corner: Option<Pos2>) -> (String, Value) {
     let (into, m) = canvas_target(app, pic, frame);
     let a = to_canvas(&m, at);
     let size = 100.0 * frame.1 as f64 / 1080.0;
@@ -40,7 +40,7 @@ pub(super) fn new_text_action(app: &FilmcraftApp, pic: Rect, frame: (u32, u32), 
 /// The Program canvas's document: the picture at its display aspect in square document units
 /// (the sequence width times the pixel aspect, by the height), and the sequence frame size.
 /// `visible_layers` and `canvas_target` over this rectangle map layers into document units.
-pub(super) fn program_doc(app: &FilmcraftApp) -> Option<(Rect, (u32, u32))> {
+pub(super) fn program_doc(app: &VeloceApp) -> Option<(Rect, (u32, u32))> {
     let frame = monitor_view::frame_size(app, Which::Program)?;
     let aspect = monitor_view::pixel_aspect(app, Which::Program);
     if !aspect.is_finite() || aspect <= 0.0 {
@@ -51,7 +51,7 @@ pub(super) fn program_doc(app: &FilmcraftApp) -> Option<(Rect, (u32, u32))> {
 
 /// A click on the Program monitor's empty space (the picture's, or around it): end the text edit
 /// and let go of the selected graphic layers and mask (#683).
-pub(crate) fn deselect_on_monitor(app: &mut FilmcraftApp) {
+pub(crate) fn deselect_on_monitor(app: &mut VeloceApp) {
     super::session::end(app);
     app.session.state.graphic_layers.clear();
     if app.session.state.selected_mask.is_some()
@@ -66,7 +66,7 @@ pub(crate) fn deselect_on_monitor(app: &mut FilmcraftApp) {
 /// rectangle's corner widget) on each selected layer of the selected graphic, or the red outline
 /// of the layer whose text is being typed into. The boxes take presses with the Selection and Type
 /// tools; with the shape and pen tools they only show.
-pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, body: &mut BodyCx<'_>) {
+pub(crate) fn canvas_controls(app: &mut VeloceApp, ui: &mut egui::Ui, body: &mut BodyCx<'_>) {
     let Some((doc, frame)) = program_doc(app) else { return };
     let Some(space) = canvas_space(&Env::of(ui).view()) else { return };
     let tool = app.ui.tool;
@@ -132,7 +132,7 @@ impl SelectedLayer<'_> {
     /// Point text scales about its anchor point (the box's reference point), a paragraph box
     /// resizes freely down to half its font size, shapes and paths stretch; nothing rotates, skews
     /// or distorts. A press inside the box is the tool's (a move, a selection, a caret).
-    fn show_box(&self, app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+    fn show_box(&self, app: &mut VeloceApp, ui: &mut egui::Ui) {
         let v = self.view;
         let quad = v.quad().map(point);
         let anchor = point(sp(&v.to_screen, v.spec.transform.anchor.x as f32, v.spec.transform.anchor.y as f32));
@@ -211,7 +211,7 @@ impl SelectedLayer<'_> {
 
     /// A rectangle's corner widget: one radius for all four corners, at most half the shorter
     /// side and never below 0, carried out as `graphics.set {corner_radius}`.
-    fn show_corners(&self, app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+    fn show_corners(&self, app: &mut VeloceApp, ui: &mut egui::Ui) {
         let v = self.view;
         let LayerContent::Shape(shape) = &v.spec.content else { return };
         if shape.shape != 0 {
@@ -265,7 +265,7 @@ fn point(p: Pos2) -> Point {
 
 /// Run the canvas tools' accepted `graphics.*` commands in order; `#edit` opens the text edit on
 /// the layer the command created or selected.
-pub(super) fn run_actions(app: &mut FilmcraftApp, actions: Vec<(String, Value)>) {
+pub(super) fn run_actions(app: &mut VeloceApp, actions: Vec<(String, Value)>) {
     for (cmd, p) in actions {
         let (cmd, then_edit) = match cmd.strip_suffix("#edit") {
             Some(c) => (c.to_string(), true),

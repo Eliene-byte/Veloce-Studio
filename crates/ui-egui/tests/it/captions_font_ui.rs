@@ -5,7 +5,7 @@ use std::sync::mpsc::channel;
 use crate::support::{Drive, build, builder, demo_session, driver, painted_texts, pointer_drag_path, start};
 use egui::accesskit::Role;
 use egui_kittest::kittest::Queryable;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -14,7 +14,7 @@ impl Driver {
     fn demo() -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         // the font list names every installed family, and some names are in scripts the interface
         // fonts do not cover (macOS lists "इनाईमाथी" for InaiMathi): draw those as boxes
         let harness = build(builder().allow_missing_glyphs(), app);

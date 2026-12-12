@@ -15,7 +15,7 @@ use veloce_project::{ClipId, EffectInstance, MaskPath, MaskVertex, TrackItem};
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// The mask pen the Program canvas is drawing a mask with (`app.mask_pen`).
 #[derive(Debug)]
@@ -26,7 +26,7 @@ pub(crate) struct MaskPen {
 }
 
 /// Arms the pen for a mask on an effect.
-pub(crate) fn start_pen(app: &mut FilmcraftApp, clip: ClipId, effect: usize) {
+pub(crate) fn start_pen(app: &mut VeloceApp, clip: ClipId, effect: usize) {
     let mut tool = craft::draw::ui::pen::PenTool::new();
     tool.shape(craft::draw::ui::pen::PenShape::closed(3));
     // production's pen draws a line from the last vertex to the pointer: Veloce Studio has no Path Options, so the rubber band
@@ -41,7 +41,7 @@ pub(crate) fn start_pen(app: &mut FilmcraftApp, clip: ClipId, effect: usize) {
 /// Clip pixels to Program document points for the clip's Motion at `time`: square-pixel document coordinates
 /// (frame width × pixel aspect, as `graphics::visible_layers` takes them). `None` without a frame, or while the
 /// Motion collapses the clip, which then takes no edits.
-fn clip_to_doc(app: &FilmcraftApp, item: &TrackItem, time: Tick) -> Option<craft::behavior::kurbo::Affine> {
+fn clip_to_doc(app: &VeloceApp, item: &TrackItem, time: Tick) -> Option<craft::behavior::kurbo::Affine> {
     use crate::panels::{monitor::Which, monitor_view};
     use craft::behavior::kurbo::Affine;
 
@@ -63,7 +63,7 @@ fn point(v: Vec2) -> craft::behavior::kurbo::Point {
 
 /// The masks' controls on the Program canvas, after the picture and graphics controls. They work in clip
 /// pixels through the clip's Motion, so a drag, an offset and a corner radius are the mask's own numbers.
-pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn canvas_controls(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::behavior::EditEvent;
     use craft::draw::ui::corner::{CornerKind, CornerPoint, CornerTarget, CornerWidgets};
     use craft::draw::ui::offset::{OffsetHandle, OffsetHandles, OffsetMark, OffsetPlace};
@@ -231,7 +231,7 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 }
 
 /// The pen tool while `app.mask_pen` is `Some`: the `ToolHost::run` candidate between the eyedropper and the graphics tools.
-pub(crate) fn pen_tool(app: &mut FilmcraftApp) -> Option<&mut craft::draw::ui::pen::PenTool> {
+pub(crate) fn pen_tool(app: &mut VeloceApp) -> Option<&mut craft::draw::ui::pen::PenTool> {
     app.mask_pen.as_mut().map(|pen| &mut pen.tool)
 }
 
@@ -239,7 +239,7 @@ pub(crate) fn pen_tool(app: &mut FilmcraftApp) -> Option<&mut craft::draw::ui::p
 /// Timeline's Clear), as production's take-back ran before the shortcuts (prod masks.rs:764); a focused text field
 /// keeps them. Captured for the pen's canvas `canvas` after `ToolHost::run`, so the host hands them to the pen as its
 /// claimed deletes; the capture lapses with the pen's claim.
-pub(crate) fn pen_holds_deletes(app: &mut FilmcraftApp, ctx: &egui::Context, canvas: egui::Id) {
+pub(crate) fn pen_holds_deletes(app: &mut VeloceApp, ctx: &egui::Context, canvas: egui::Id) {
     use craft::keymap::{Chord, Key, Mods};
     use craft::ui::canvas::CanvasTool as _;
 
@@ -253,12 +253,12 @@ pub(crate) fn pen_holds_deletes(app: &mut FilmcraftApp, ctx: &egui::Context, can
 }
 
 /// Undo the last anchor of the pen in progress; false when there is none.
-pub(crate) fn pen_undo(app: &mut FilmcraftApp) -> bool {
+pub(crate) fn pen_undo(app: &mut VeloceApp) -> bool {
     app.mask_pen.as_mut().is_some_and(|pen| pen.tool.remove_last())
 }
 
 /// Disarm the pen and discard its unfinished draft.
-pub(crate) fn end_pen(app: &mut FilmcraftApp) {
+pub(crate) fn end_pen(app: &mut VeloceApp) {
     app.mask_pen = None;
 }
 
@@ -281,7 +281,7 @@ pub(crate) fn mask_path_of(path: &craft::draw::ui::pen::EditSubpath) -> MaskPath
 /// Applies the pen's events of this canvas pass; the host calls it after `ToolHost::run`. A draft that ends
 /// closed (a press on its first anchor, or Enter or Escape with enough anchors) becomes a Bézier mask in one undo
 /// step; any end disarms the pen, as does the clip going.
-pub(crate) fn pen_events(app: &mut FilmcraftApp) {
+pub(crate) fn pen_events(app: &mut VeloceApp) {
     use craft::behavior::EditEvent;
     use craft::draw::ui::pen::PenEvent;
 
@@ -335,7 +335,7 @@ pub fn maskable(e: &EffectInstance) -> bool {
 
 /// Adds the mask creation, group and parameter rows of an effect.
 pub(crate) fn mask_rows(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     b: &mut crate::panels::effect_controls::rows::RowsBuild,
     clip: ClipId,
     it: &TrackItem,
@@ -390,7 +390,7 @@ pub(crate) fn mask_rows(
 }
 
 /// Shows a mask-specific row cell in the Effect Controls collection.
-pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, content: &crate::panels::effect_controls::rows::RowContent) {
+pub(crate) fn mask_cell(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, content: &crate::panels::effect_controls::rows::RowContent) {
     use crate::panels::effect_controls::rows::RowContent;
     use craft::behavior::IconId;
     use craft::ui::buttons::{IconButton, ToggleButton};
@@ -479,7 +479,7 @@ pub(crate) fn mask_cell(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId,
 
 /// The Mask Path row's value area: mask tracking (backward continuously / one frame, forward one
 /// frame / continuously; clicking while a track runs stops it) and the tracking-method menu.
-pub fn path_value(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, effect: usize, mask: Option<usize>) {
+pub fn path_value(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, effect: usize, mask: Option<usize>) {
     use craft::behavior::IconId;
     use craft::theme::ControlSize;
     use craft::ui::buttons::{IconButton, ToggleButton};

@@ -17,7 +17,7 @@ use craft::ui::text::{FieldLook, NumberField, NumberFit, TextField};
 use veloce_project::{ClipId, ParamDef, ParamKind, ParamValue, TransitionId};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// What a value cell edits: a parameter of an effect (or of one of its masks), or of a transition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,7 +41,7 @@ pub(crate) enum ParamTarget {
 }
 
 /// The value cell for `pd` showing `value`.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarget, pd: &ParamDef, value: &ParamValue) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui, target: &ParamTarget, pd: &ParamDef, value: &ParamValue) {
     let effect = match target {
         ParamTarget::Effect { clip, idx, .. } => {
             app.session.active_sequence().and_then(|s| s.find_item(*clip)).and_then(|(_, it)| it.effects.get(*idx)).map(|e| {
@@ -262,7 +262,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, target: &ParamTarg
     }
 }
 
-fn apply(app: &mut FilmcraftApp, target: &ParamTarget, param: &str, events: EditEvents<Value>, before: Value) {
+fn apply(app: &mut VeloceApp, target: &ParamTarget, param: &str, events: EditEvents<Value>, before: Value) {
     let (command, key) = match target {
         ParamTarget::Effect { clip, idx, .. } => ("effects.setParam", format!("param:{}:{idx}:{param}", clip.0)),
         ParamTarget::Transition { id, .. } => ("sequence.setTransition", format!("transition:{}", id.0)),
@@ -285,12 +285,12 @@ fn apply(app: &mut FilmcraftApp, target: &ParamTarget, param: &str, events: Edit
     }
 }
 
-fn browse_lut(app: &mut FilmcraftApp, target: &ParamTarget, pd: &ParamDef) {
+fn browse_lut(app: &mut VeloceApp, target: &ParamTarget, pd: &ParamDef) {
     let ParamTarget::Effect { clip, idx, mask } = *target else { return };
     let (param, label) = (pd.id.to_owned(), pd.label);
     // The picker answers on a later pass: the LUT goes to slot `idx` only while the clip still has the effects it had
     // when the picker opened, so an effect that moved into the slot meanwhile is not the one that gets it.
-    let effects_of = move |app: &FilmcraftApp| {
+    let effects_of = move |app: &VeloceApp| {
         app.session.active_sequence().and_then(|q| q.find_item(clip)).map(|(_, it)| it.effects.iter().map(|e| e.effect.clone()).collect::<Vec<_>>())
     };
     let opened = effects_of(app);

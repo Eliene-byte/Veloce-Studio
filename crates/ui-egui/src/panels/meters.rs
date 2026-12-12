@@ -4,14 +4,14 @@ use craft::audio::ui::meter::{ChannelLevel, LoudnessReadout, MeterBridge, MeterS
 use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
 use craft::ui::sections::Panel;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::{LayoutExt as _, PanelKind};
 
 /// Meter key of the recording input.
 pub(crate) const INPUT_METER: u64 = u64::MAX - 1;
 
 /// Updates meter sources and ballistics once per frame.
-pub(crate) fn step(app: &mut FilmcraftApp, ctx: &egui::Context, dt: f32) {
+pub(crate) fn step(app: &mut VeloceApp, ctx: &egui::Context, dt: f32) {
     feed_loudness(app);
     let mut fresh: Vec<_> = app.session.previews.live.take_meters().into_iter().map(|(k, v)| (k.0, v)).collect();
     veloce_engine::voiceover::post_input_meter(&mut app.session);
@@ -53,13 +53,13 @@ pub(crate) fn step(app: &mut FilmcraftApp, ctx: &egui::Context, dt: f32) {
 }
 
 /// Levels of a strip, including the voice-over input at [`INPUT_METER`].
-pub(crate) fn levels(app: &FilmcraftApp, strip: u64) -> &[ChannelLevel] {
+pub(crate) fn levels(app: &VeloceApp, strip: u64) -> &[ChannelLevel] {
     app.meters.get(&strip).map_or(&[], Vec::as_slice)
 }
 
 /// Feed the loudness meter with exactly the programme audio played since the last frame
 /// (consecutive, non-overlapping blocks, so gating and integration are correct). Seeks reset it.
-pub(crate) fn feed_loudness(app: &mut FilmcraftApp) {
+pub(crate) fn feed_loudness(app: &mut VeloceApp) {
     if !app.playback.playing {
         return;
     }
@@ -99,7 +99,7 @@ pub(crate) fn feed_loudness(app: &mut FilmcraftApp) {
 }
 
 /// Shows the Mix meters and loudness readout.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let nch = app.session.active_sequence().map(|q| veloce_render::mixer::width_of(q.settings.audio_master)).unwrap_or(2);
     let names: Vec<craft::ui::runtime::env::Label> =
         veloce_audio_dsp::channels::Layout::from_channels(nch).names().iter().map(|name| (*name).into()).collect();
@@ -135,12 +135,12 @@ mod tests {
     use serde_json::json;
 
     /// The playing demo project with the Audio Meters shown.
-    fn playing() -> Harness<'static, FilmcraftApp> {
+    fn playing() -> Harness<'static, VeloceApp> {
         let mut session = veloce_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let mut harness = Harness::builder().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
             crate::framework::install_headless(&cc.egui_ctx);
-            FilmcraftApp::new(session, &cc.egui_ctx)
+            VeloceApp::new(session, &cc.egui_ctx)
         });
         harness.step();
         assert!(harness.state().ui.dock.is_visible(PanelKind::AudioMeters), "the default layout shows the meters");
@@ -148,14 +148,14 @@ mod tests {
         harness
     }
 
-    fn frames(harness: &mut Harness<'static, FilmcraftApp>, n: usize) {
+    fn frames(harness: &mut Harness<'static, VeloceApp>, n: usize) {
         for _ in 0..n {
             harness.step();
         }
     }
 
     /// The position the loudness meter has been fed up to, if it exists.
-    fn fed_to(harness: &Harness<'static, FilmcraftApp>) -> Option<i64> {
+    fn fed_to(harness: &Harness<'static, VeloceApp>) -> Option<i64> {
         harness.state().loudness.as_ref().map(|l| l.1)
     }
 

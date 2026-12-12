@@ -1,6 +1,6 @@
-use super::{FilmcraftApp, FrameKey, GpuState, frames, gpu_compositor_unsupported, plan_side};
+use super::{VeloceApp, FrameKey, GpuState, frames, gpu_compositor_unsupported, plan_side};
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Enable the GPU compositor on the eframe wgpu device.
     pub fn set_wgpu(&mut self, rs: eframe::egui_wgpu::RenderState) {
         if let Some(why) = gpu_compositor_unsupported(&rs.adapter) {

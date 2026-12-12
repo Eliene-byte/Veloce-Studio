@@ -1,12 +1,12 @@
 //! Headless UI tests of trimming in the Timeline (#259): a press acts on what was under the
 //! pointer when the button went down, the side of a cut picks the clip, and the cursor,
-//! `ui.timeline.hit` and the press agree. The real `FilmcraftApp` under `egui_kittest` with the
+//! `ui.timeline.hit` and the press agree. The real `VeloceApp` under `egui_kittest` with the
 //! demo project, the pointer moving a few pixels per frame as a mouse does.
 
 use crate::support::{Drive, Launch, driver, pointer_drag};
 use egui::{CursorIcon, Pos2, pos2};
 use veloce_project::ClipId;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 /// Two clips of the demo project that share a cut on V1.
@@ -16,7 +16,7 @@ const DUNES: &str = "Desert_Dunes.mp4";
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &VeloceApp {
         self.harness.state()
     }
 

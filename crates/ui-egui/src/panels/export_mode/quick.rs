@@ -1,4 +1,4 @@
-use super::{DEFAULT_PRESET, FilmcraftApp, NonBlank, builtin_presets, is_export_busy, json, preset_key};
+use super::{DEFAULT_PRESET, VeloceApp, NonBlank, builtin_presets, is_export_busy, json, preset_key};
 use craft::behavior::overlay::{Align, Side};
 use craft::behavior::{DisplayOrder, IconId, ItemSource, Selection, SelectionChange};
 use craft::host::PickRequest;
@@ -22,7 +22,7 @@ use std::borrow::Cow;
 const QUICK_PRESET_ROWS: u16 = 9;
 
 /// Presets offered by Quick Export: favourites first, then the common delivery presets.
-fn quick_presets(app: &FilmcraftApp) -> Vec<String> {
+fn quick_presets(app: &VeloceApp) -> Vec<String> {
     let mut v: Vec<String> =
         app.session.export_presets.all().iter().filter(|p| app.session.export_presets.is_favorite(&p.name)).map(|p| p.name.clone()).collect();
     for p in builtin_presets().into_iter().filter(|p| p.category == "Match Source" || p.category == "Web & Social").map(|p| p.name) {
@@ -36,7 +36,7 @@ fn quick_presets(app: &FilmcraftApp) -> Vec<String> {
 /// The Quick Export path for the preset's extension `ext`, or None when `path` already fits. No
 /// folder means the default one and no file name the sequence's; another format's extension is
 /// swapped and any other kept, so a typed or chosen name survives a preset change.
-fn quick_file(app: &FilmcraftApp, path: &str, seq_name: &str, ext: &str) -> Option<String> {
+fn quick_file(app: &VeloceApp, path: &str, seq_name: &str, ext: &str) -> Option<String> {
     let p = std::path::Path::new(path);
     let folder = path.ends_with(['/', '\\']);
     let dir = if folder { Some(p) } else { p.parent() }.filter(|d| !d.as_os_str().is_empty());
@@ -74,7 +74,7 @@ impl DisplayOrder<String> for Rows<'_> {
 impl ItemSource<String> for Rows<'_> {}
 
 /// Shows the Quick Export popover at its header button.
-pub fn quick_export(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Response) {
+pub fn quick_export(app: &mut VeloceApp, ui: &mut egui::Ui, opener: &egui::Response) {
     if opener.clicked() {
         app.ui.export.quick_open = !app.ui.export.quick_open;
     }

@@ -30,7 +30,7 @@ use craft::ui::style::{DataColor, Ink, SurroundLook, TypeRole, UiTokens};
 use craft::ui::tile_grid::{BadgeKind, BadgeSlot, CardText, GridZoom, Tile, TileBadge, TileGrid};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use recent::RecentAction;
 
 /// A source card's picture is this many glyphs (the large thumbnail step) wide: production's cards were about 260
@@ -95,7 +95,7 @@ const OPEN_WAIT: &str = "veloce.home.openProject";
 /// After Open Project…, the editor shows the project the dialog opened. Kept from the card's click (holding the
 /// `document_epoch` then) until a project opens or Home stops showing. The pick's answer alone doesn't end it: in the
 /// browser the picked file is read after the dialog closes, and only then opens.
-fn follow_open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn follow_open(app: &mut VeloceApp, ctx: &egui::Context) {
     let id = egui::Id::unique(OPEN_WAIT);
     let Some((epoch, seen)) = ctx.data(|d| d.get_temp::<(u64, u64)>(id)) else { return };
     let pass = ctx.cumulative_pass_nr();
@@ -113,7 +113,7 @@ fn follow_open(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Opens the Open dialog for the Open Project… card; [`follow_open`] shows the project it opens.
-fn open_project(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn open_project(app: &mut VeloceApp, ctx: &egui::Context) {
     let epoch = app.session.document_epoch;
     match crate::menus::invoke(app, ctx, OPEN, json!({})) {
         Ok(_) => {
@@ -126,7 +126,7 @@ fn open_project(app: &mut FilmcraftApp, ctx: &egui::Context) {
 
 /// Closes the open project as File ▸ Close Project does: the same command, so unsaved changes ask first, and Home
 /// shows no project once it closes.
-fn close(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn close(app: &mut VeloceApp, ctx: &egui::Context) {
     if let Err(e) = crate::menus::invoke(app, ctx, "file.closeProject", json!({})) {
         app.status(e);
     }
@@ -261,7 +261,7 @@ fn corner_box(ui: &mut egui::Ui, corner: Corner, icon: &'static str, (label, too
 }
 
 /// Shows the Home page: the starting points, the recent projects and the community links.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     follow_open(app, &ctx);
     // The open project's card: the demo's, or its file's row in Recent Projects (the list holds the paths as

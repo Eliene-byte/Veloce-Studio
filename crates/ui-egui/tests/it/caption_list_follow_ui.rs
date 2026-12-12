@@ -1,5 +1,5 @@
 //! The Text panel's Captions list keeps the caption under the playhead in view as the playhead
-//! moves, so it stays lined up with the Timeline. The real `FilmcraftApp` under `egui_kittest`
+//! moves, so it stays lined up with the Timeline. The real `VeloceApp` under `egui_kittest`
 //! with the demo project.
 
 use super::caption_option_drag_ui::Driver;

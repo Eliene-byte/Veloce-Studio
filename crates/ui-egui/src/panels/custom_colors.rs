@@ -1,6 +1,6 @@
 //! Project-local custom palette and clip label application using the shared sRGB editor.
 use crate::{
-    FilmcraftApp,
+    VeloceApp,
     widgets::color_picker::{self, ColorEditorEvent, HostedColorEditor},
 };
 use craft::theme::variant::Tone;
@@ -14,7 +14,7 @@ use std::sync::Arc;
 
 /// Saved project swatches first, then custom colors already used in this sequence.
 /// Keep saved order and bound the menu, including when loading hostile project data.
-pub fn available(app: &FilmcraftApp) -> Vec<HexColor> {
+pub fn available(app: &VeloceApp) -> Vec<HexColor> {
     let mut colors = Vec::new();
     for color in app
         .session
@@ -54,7 +54,7 @@ pub(crate) enum ColorFor {
 }
 
 /// The menu items of the custom colours for the label menu under `prefix`.
-pub(crate) fn items(app: &FilmcraftApp, params: &serde_json::Value, prefix: &str) -> Vec<craft::menu::Node> {
+pub(crate) fn items(app: &VeloceApp, params: &serde_json::Value, prefix: &str) -> Vec<craft::menu::Node> {
     use craft::keymap::CommandRef;
     use craft::menu::{Item, Node};
 
@@ -109,7 +109,7 @@ impl AddCustomColorDialog {
 }
 
 impl HostedColorEditor for AddCustomColorDialog {
-    fn poll(&mut self, app: &mut FilmcraftApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
+    fn poll(&mut self, app: &mut VeloceApp, _: &mut egui::Ui) -> Option<ColorEditorEvent> {
         self.layout = match self.panel_error {
             Some(_) => craft::color_ui::ui::ColorPickerLayout::Compact,
             None => app.color_panel.layout(),
@@ -214,7 +214,7 @@ pub(crate) fn plain_modal(overrides: &mut craft::ui::runtime::env::Overrides) {
 }
 
 /// Open the Add Custom Color dialog for `for_`.
-pub(crate) fn open_add(app: &mut FilmcraftApp, ctx: &egui::Context, for_: ColorFor) -> Result<serde_json::Value, String> {
+pub(crate) fn open_add(app: &mut VeloceApp, ctx: &egui::Context, for_: ColorFor) -> Result<serde_json::Value, String> {
     let parent = match &for_ {
         ColorFor::Marker(id) => Some(*id),
         ColorFor::Label(_) => None,
@@ -244,7 +244,7 @@ pub(crate) fn open_add(app: &mut FilmcraftApp, ctx: &egui::Context, for_: ColorF
 }
 
 /// Every frame: take the dialog's answer.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let host = super::dialogs::host(ctx);
     let stale = host.with(|h| h.get::<AddCustomColorDialog>().filter(|d| !Arc::ptr_eq(&d.project, &app.session.project_instance)).map(StackDialog::id));
     if let Some(id) = stale {
@@ -288,6 +288,6 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Returns the saved name for a colour, or its hex value when it has no name.
-pub fn name(app: &FilmcraftApp, color: HexColor) -> String {
+pub fn name(app: &VeloceApp, color: HexColor) -> String {
     app.session.project.custom_color_names.get(&color).filter(|s| !s.is_empty()).cloned().unwrap_or_else(|| color.hex())
 }

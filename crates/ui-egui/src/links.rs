@@ -75,7 +75,7 @@ pub fn menu_hint(command: &str) -> Option<String> {
 /// frame, which this asks for at once; a browser that can't be opened then shows the address until it is closed
 /// ([`show_failed`]), so the click is never silently lost. `_app` takes no part: the failure
 /// reaches it through the drain.
-pub fn open(_app: &mut crate::FilmcraftApp, ctx: &egui::Context, url: &str) {
+pub fn open(_app: &mut crate::VeloceApp, ctx: &egui::Context, url: &str) {
     request_open(ctx, OpenRequest::url(url, true));
     ctx.request_repaint();
 }
@@ -85,7 +85,7 @@ pub fn open(_app: &mut crate::FilmcraftApp, ctx: &egui::Context, url: &str) {
 /// routes the failures (URL failures to the failed-link dialog, file and reveal failures to the
 /// status). The lists belong to the frame that took them, so a second pass of a frame runs nothing
 /// twice.
-pub(crate) fn drain_open_requests(app: &mut crate::FilmcraftApp, ctx: &egui::Context, opened: Vec<OpenRequest>, failures: Vec<(OpenRequest, String)>) {
+pub(crate) fn drain_open_requests(app: &mut crate::VeloceApp, ctx: &egui::Context, opened: Vec<OpenRequest>, failures: Vec<(OpenRequest, String)>) {
     for request in opened {
         if let Err(error) = run_open(ctx, &request) {
             route_failures(app, vec![(request, error)]);
@@ -97,7 +97,7 @@ pub(crate) fn drain_open_requests(app: &mut crate::FilmcraftApp, ctx: &egui::Con
 
 /// Hands each failed request to the user: a URL to the failed-link dialog with the reason, a file
 /// or a folder to reveal to the status line.
-fn route_failures(app: &mut crate::FilmcraftApp, failures: Vec<(OpenRequest, String)>) {
+fn route_failures(app: &mut crate::VeloceApp, failures: Vec<(OpenRequest, String)>) {
     for (request, error) in failures {
         match request {
             OpenRequest::Url { url, .. } => {
@@ -125,7 +125,7 @@ fn route_failures(app: &mut crate::FilmcraftApp, failures: Vec<(OpenRequest, Str
 /// from, with Copy. It stays until Close or Escape, so the address is still there
 /// after switching to another window. Automation keys: `failedLink`, `failedLink.url`,
 /// `failedLink.copy`, `failedLink.close`.
-pub fn show_failed(app: &mut crate::FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show_failed(app: &mut crate::VeloceApp, ui: &mut egui::Ui) {
     let Some(link) = app.ui.failed_link.clone() else { return };
     let url = link.url.as_str();
     let mut still_open = true;
@@ -171,7 +171,7 @@ mod tests {
         assert_eq!(url_for("help.nope"), None);
     }
 
-    type Dialog<'a> = egui_kittest::Harness<'a, crate::FilmcraftApp>;
+    type Dialog<'a> = egui_kittest::Harness<'a, crate::VeloceApp>;
 
     #[derive(Clone, Default)]
     struct SharedClipboard(Arc<std::sync::Mutex<craft::platform::clipboard::MemoryClipboard>>);
@@ -197,9 +197,9 @@ mod tests {
     /// A harness that draws only the failed-link dialog, on a context with the runtime and its
     /// in-memory clipboard (`HostServices::headless`).
     fn dialog<'a>(clipboard: SharedClipboard) -> Dialog<'a> {
-        let app = crate::FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let app = crate::VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         let mut harness =
-            egui_kittest::Harness::builder().with_size(egui::vec2(800.0, 600.0)).build_ui_state(|ui, app: &mut crate::FilmcraftApp| show_failed(app, ui), app);
+            egui_kittest::Harness::builder().with_size(egui::vec2(800.0, 600.0)).build_ui_state(|ui, app: &mut crate::VeloceApp| show_failed(app, ui), app);
         let mut services = crate::framework::HostServices::headless();
         services.clipboard = craft::platform::clipboard::Clipboard::new(clipboard);
         crate::framework::install_headless_with(&harness.ctx, Arc::new(craft::window::system::NoWindows), services);
@@ -264,7 +264,7 @@ mod tests {
     /// can't be opened or shown goes to the status line; never both.
     #[test]
     fn an_open_failure_reaches_the_failed_link_or_the_status() {
-        let mut app = crate::FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = crate::VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         let status = app.ui.status.clone();
         route_failures(&mut app, vec![(OpenRequest::url(ISSUES, true), "no browser".to_string())]);
         assert_eq!(app.ui.failed_link, Some(FailedLink { url: ISSUES.into(), error: "no browser".into() }));
@@ -292,7 +292,7 @@ mod tests {
                 }
             }
         }
-        let bar = crate::menu_model::build(&crate::FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default()));
+        let bar = crate::menu_model::build(&crate::VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default()));
         let help = bar.menus.iter().find(|menu| menu.role == MenuRole::Help).expect("a Help menu");
         let mut rows = Vec::new();
         items(&help.children, &mut rows);

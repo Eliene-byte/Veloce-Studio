@@ -10,7 +10,7 @@
 //! Automation keys are `captionExport.format.<ext>`, `captionExport.track.<n>`,
 //! `captionExport.ok` and `captionExport.cancel`; the warnings dialog is `captionExport.warnings`,
 //! with `captionExport.warnings.close`.
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 use craft::host::PickRequest;
 use craft::ui::dialog::Prompt;
@@ -20,7 +20,7 @@ use veloce_captions::Format;
 use serde_json::{Map, Value, json};
 
 /// Opens caption export settings with the command's parameters.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let given = params.get("format").and_then(Value::as_str).and_then(Format::from_name);
     let format = given.or_else(|| app.ui.caption_export_format.as_deref().and_then(Format::from_name)).unwrap_or(Format::Srt);
     let params = params.as_object().cloned().unwrap_or_default();
@@ -57,7 +57,7 @@ struct Owner {
 }
 
 impl FormOwner for Owner {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let chosen = fields.text("format").and_then(Format::from_name).unwrap_or(Format::Srt);
         let ext = chosen.extension();
@@ -96,7 +96,7 @@ impl FormOwner for Owner {
 
 /// Exports the captions with `params` to the save panel's `answered` name, in the format its extension names or else
 /// `chosen` (appended, after checking that nothing is there).
-fn export(app: &mut FilmcraftApp, answered: &str, chosen: Format, mut params: Map<String, Value>) {
+fn export(app: &mut VeloceApp, answered: &str, chosen: Format, mut params: Map<String, Value>) {
     let (path, format) = destination(answered, chosen);
     if path != answered {
         match app.session.services.file_size(&path) {
@@ -142,7 +142,7 @@ pub struct ExportWarnings {
 
 /// The dialog listing what the last caption export could not write as it is, one warning a line,
 /// until Close or Escape.
-pub fn show_warnings(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show_warnings(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let Some(shown) = app.ui.caption_export_warnings.as_ref() else { return };
     let name = std::path::Path::new(&shown.path).file_name().map_or_else(|| shown.path.clone(), |n| n.to_string_lossy().into_owned());
     let mut still_open = true;

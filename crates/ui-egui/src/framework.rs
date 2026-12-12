@@ -28,7 +28,7 @@ use craft::window::system::SystemWindows;
 use craft::window::system::{NoWindows, WindowSystem};
 use egui::{Context, Id, Key, Modifiers, Ui};
 
-use crate::{FilmcraftApp, appearance, links, menus};
+use crate::{VeloceApp, appearance, links, menus};
 
 /// F6 and Shift+F6 stay keys of the app's own shortcut table (the keyboard editor offers them), so the runtime's
 /// pane moves are unbound. The app registers them with its shortcuts, which fold them into the overrides they hand
@@ -193,7 +193,7 @@ pub fn install_headless_framed(ctx: &Context, system: Arc<dyn WindowSystem>, ser
 /// Scale, View ▸ Increase, Decrease and Reset Interface Zoom); the runtime writes it back unchanged. With
 /// `--control-input-only` the runtime drops the window system's input of the OS windows it hosts (a floated panel);
 /// the app's `raw_input_hook` drops the main window's.
-pub fn before_input(ctx: &Context, app: &mut FilmcraftApp) {
+pub fn before_input(ctx: &Context, app: &mut VeloceApp) {
     let host = Host::try_of_ctx(ctx);
     let system = system_appearance(ctx);
     embed::before_input(ctx, |output| {
@@ -350,7 +350,7 @@ pub fn before_ui(ctx: &Context, frame: &eframe::Frame) {
 
 /// Last in `logic`: the root window's close path. Quitting with unsaved changes asks to save them first, and the
 /// window stays open while the question shows.
-pub fn close_path(ctx: &Context, app: &mut FilmcraftApp) {
+pub fn close_path(ctx: &Context, app: &mut VeloceApp) {
     embed::logic(ctx, || if crate::panels::save_prompts::intercept_quit(app, ctx) { CloseDecision::Hold } else { CloseDecision::Close });
 }
 

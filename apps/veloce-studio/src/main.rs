@@ -49,7 +49,7 @@ use craft::gpu::startup::{self, Mode, Start, probe};
 use craft::platform::open::{FileIntake, Intake};
 use veloce_engine::Session;
 use veloce_engine::autosave::{AutosaveConfig, default_data_dir};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::json;
 use std::rc::Rc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -752,7 +752,7 @@ fn app_creator(
             }
         }
         session.memory_probe = Some(veloce_platform::memory::available_physical_memory);
-        let mut app = FilmcraftApp::new(session, &cc.egui_ctx).with_file_panels(panels).with_os_requests(os_requests.intake);
+        let mut app = VeloceApp::new(session, &cc.egui_ctx).with_file_panels(panels).with_os_requests(os_requests.intake);
         // a launch from Finder has no terminal to read it in
         if let Some(e) = open_error {
             app.status(e);

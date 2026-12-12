@@ -5,9 +5,9 @@
 use craft::ui::runtime::commands::{FirePhase, FireSource, Fired};
 use serde_json::{Value, json};
 
-use super::{FilmcraftApp, PanelKind, menus};
+use super::{VeloceApp, PanelKind, menus};
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Runs the commands fired since the last frame, in order. Called on the first logic pass only: that pass owns the
     /// frame's input, and a later pass of the same frame finds `fired` empty, so nothing runs twice.
     pub(crate) fn handle_shortcuts(&mut self, ctx: &egui::Context) {
@@ -150,17 +150,17 @@ mod tests {
     use craft::ui::runtime::commands::{FirePhase, FireSource, Fired};
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::VeloceApp;
 
-    fn press(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, phase: FirePhase) {
+    fn press(app: &mut VeloceApp, ctx: &egui::Context, id: &str, phase: FirePhase) {
         app.fired.push(Fired::new(CommandRef::new(id), FireSource::Key, phase, 0.0));
         app.handle_shortcuts(ctx);
     }
 
-    fn demo_app() -> FilmcraftApp {
+    fn demo_app() -> VeloceApp {
         let mut session = veloce_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
-        FilmcraftApp::new(session, &egui::Context::default())
+        VeloceApp::new(session, &egui::Context::default())
     }
 
     /// Holding Space sends one press and then OS key repeats: Play/Stop runs once, not once per repeat, or playback

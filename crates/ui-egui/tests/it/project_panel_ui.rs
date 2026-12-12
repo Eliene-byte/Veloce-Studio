@@ -15,7 +15,7 @@ use crate::support::{Drive, Launch, builder, current_crumb, demo_footage, demo_s
 use veloce_engine::Session;
 use veloce_engine::project_panel::{FREEFORM_POS, FREEFORM_STACK, ViewMode};
 use veloce_project::{BinEntry, ItemId};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::json;
 
 driver!(Driver);
@@ -628,7 +628,7 @@ fn scripted_driver(session: Session) -> (Driver, std::sync::Arc<craft::host::Scr
     let mut services = veloce_ui_egui::framework::HostServices::headless();
     services.files = files.clone();
     let (tx, rx) = channel();
-    let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+    let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
     let harness = builder().with_step_dt(1.0 / 60.0).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless_with(&cc.egui_ctx, Arc::new(craft::window::system::NoWindows), services);
         app

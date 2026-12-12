@@ -12,7 +12,7 @@ use craft::ui::notices::{NoticeCenter, NoticeEnd, PostedNotice};
 use craft::ui::runtime::env::WindowKey;
 use craft::ui::runtime::toast::{self, ToastId};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// What to show. The lines are messages the host composed (Nightly-only, so not translated).
 #[derive(Clone, Debug)]
@@ -47,7 +47,7 @@ impl Notice {
 /// Posts the notice while it is neither posted nor closed (after the window's card limit dropped
 /// it, once a card left); a kept pass whose frame showed the posted card acknowledges it
 /// (`Notice::shown`).
-pub(crate) fn show(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn show(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(notice) = app.notice.as_mut() else { return };
     if notice.closed {
         return;
@@ -78,7 +78,7 @@ pub(crate) fn has_room(ctx: &egui::Context) -> bool {
 /// close, an expiry, an action or Don't Show Again closes the notice for this session; a card the
 /// window's limit dropped is posted again once there is room. Runs in the frame, right after the
 /// window showed its cards.
-pub(crate) fn ends(app: &mut FilmcraftApp, ctx: &egui::Context, ends: &[NoticeEnd]) {
+pub(crate) fn ends(app: &mut VeloceApp, ctx: &egui::Context, ends: &[NoticeEnd]) {
     let Some(notice) = app.notice.as_mut() else { return };
     notice.drawn_in = Some(ctx.cumulative_pass_nr());
     let Some(id) = notice.posted else { return };
@@ -111,7 +111,7 @@ mod tests {
         let drawn = Arc::new(AtomicBool::new(false));
         let mut notice = Notice::new("Veloce Studio Nightly", vec!["The previous session did not finish normally.".into()]);
         notice.shown = Some(drawn.clone());
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &ctx);
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &ctx);
         app.notice = Some(notice);
         show(&mut app, &ctx);
         assert!(app.notice.as_ref().is_some_and(|n| n.posted.is_some()), "the first pass posts the card");

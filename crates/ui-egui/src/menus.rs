@@ -8,7 +8,7 @@ use serde_json::{Value, json};
 
 use veloce_project::{ClipId, marked_end};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 use crate::state::{Mode, Tool};
 
@@ -253,7 +253,7 @@ pub fn panel_command_id(p: PanelKind) -> String {
 }
 
 /// Explicit monitor parameters override keyboard focus.
-pub fn targets_source(app: &FilmcraftApp, params: &Value) -> bool {
+pub fn targets_source(app: &VeloceApp, params: &Value) -> bool {
     match params.get("monitor").and_then(Value::as_str) {
         Some("source") => true,
         Some(_) => false,
@@ -265,7 +265,7 @@ pub fn targets_source(app: &FilmcraftApp, params: &Value) -> bool {
 /// frame, opens that marker's Edit Marker dialog instead of stacking a second marker there.
 /// `markers.add` sent through `engine.execute` always adds, so scripts and agents get the marker
 /// they ask for.
-fn open_marker_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Value> {
+fn open_marker_at_playhead(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Value> {
     let color_command = veloce_engine::marker_color_commands::color_of(id).is_some();
     if id != "markers.add" && !color_command {
         return None;
@@ -283,7 +283,7 @@ fn open_marker_at_playhead(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str
 }
 
 /// Run the command `id`: the one entry point of menus, shortcuts and the control channel.
-pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     invoke_with_paste(app, ctx, id, params, None)
 }
 
@@ -291,7 +291,7 @@ pub fn invoke(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Val
 /// `clip_dialogs::route`, `menu_dialogs::route`, `media_browser::route`, `graphics_templates::route`,
 /// then the area arms and the engine. `pasted` is the clipboard content a paste fired with.
 pub fn invoke_with_paste(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ctx: &egui::Context,
     id: &str,
     params: Value,
@@ -314,7 +314,7 @@ fn text_field_chord(id: &str) -> Option<craft::keymap::Chord> {
 }
 
 /// The selected clips, in selection order, each with its link before a `clip.link`.
-fn selected_links(app: &FilmcraftApp) -> Vec<(ClipId, Option<u64>)> {
+fn selected_links(app: &VeloceApp) -> Vec<(ClipId, Option<u64>)> {
     let Some(seq) = app.session.active_sequence() else { return Vec::new() };
     app.session.state.selection.iter().map(|c| (*c, seq.find_item(*c).and_then(|(_, i)| i.link))).collect()
 }
@@ -324,7 +324,7 @@ fn selected_links(app: &FilmcraftApp) -> Vec<(ClipId, Option<u64>)> {
 /// with any unlinked clip that was selected too. That is the clip that was clicked (linked
 /// selection adds its partners after it), so the break shows and a drag moves it alone. The
 /// command itself leaves the selection alone, for scripts and agents (`engine.execute`).
-fn keep_one_clip_per_broken_link(app: &mut FilmcraftApp, before: &[(ClipId, Option<u64>)]) {
+fn keep_one_clip_per_broken_link(app: &mut VeloceApp, before: &[(ClipId, Option<u64>)]) {
     let (mut links, mut keep) = (Vec::new(), Vec::new());
     for (clip, link) in before {
         if let Some(l) = link {
@@ -341,7 +341,7 @@ fn keep_one_clip_per_broken_link(app: &mut FilmcraftApp, before: &[(ClipId, Opti
 /// After an Unlink, make `keep` the clip selection without linked selection (a partner that shares
 /// a group would come back) and without touching the selected captions (replacing the selection
 /// would clear them): deselect the other clips and add any of `keep` not yet selected.
-fn select_clips_exactly(app: &mut FilmcraftApp, keep: &[ClipId]) {
+fn select_clips_exactly(app: &mut VeloceApp, keep: &[ClipId]) {
     let ids = |v: Vec<ClipId>| v.into_iter().map(|c| c.0).collect::<Vec<_>>();
     let selected = app.session.state.selection.clone();
     let off = ids(selected.iter().copied().filter(|c| !keep.contains(c)).collect());
@@ -362,7 +362,7 @@ fn select_clips_exactly(app: &mut FilmcraftApp, keep: &[ClipId]) {
 }
 
 /// Export owns the transport even if Source had focus before changing workspaces.
-fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -> Option<&'a str> {
+fn export_preview_command<'a>(app: &VeloceApp, id: &'a str, params: &Value) -> Option<&'a str> {
     if id.starts_with("export.preview.") {
         return Some(id);
     }
@@ -380,12 +380,12 @@ fn export_preview_command<'a>(app: &FilmcraftApp, id: &'a str, params: &Value) -
 }
 
 /// Execute a UI or engine command by id.
-pub fn invoke_command(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
+pub fn invoke_command(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: Value) -> Result<Value, String> {
     route(app, ctx, id, params, None)
 }
 
 /// The generation of the command catalog: it moves with the shortcuts and the interface language.
-pub(crate) fn catalog_generation(app: &FilmcraftApp) -> u64 {
+pub(crate) fn catalog_generation(app: &VeloceApp) -> u64 {
     use std::hash::{Hash, Hasher};
     let mut hash = std::collections::hash_map::DefaultHasher::new();
     app.session.shortcuts.revision().hash(&mut hash);
@@ -399,7 +399,7 @@ pub(crate) fn catalog_generation(app: &FilmcraftApp) -> u64 {
 
 /// The one command catalog: ids, labels, menu paths and kinds from the menu tables, bindings and
 /// scopes from the shortcuts catalog; its revision moves with the shortcuts and the language.
-pub(crate) fn catalog(app: &FilmcraftApp) -> Result<craft::ui::runtime::commands::AppCatalog, craft::ui::runtime::commands::CommandDefError> {
+pub(crate) fn catalog(app: &VeloceApp) -> Result<craft::ui::runtime::commands::AppCatalog, craft::ui::runtime::commands::CommandDefError> {
     use craft::keymap::{CommandDef, CommandRef, Scope};
     use craft::ui::runtime::commands::{AppCatalog, TypingRule};
     let mut defs = app.session.shortcuts.catalog();
@@ -484,7 +484,7 @@ pub(crate) fn text_keeps_enabled(id: &str, field: bool) -> bool {
 }
 
 /// Whether the command `id` can run now, and its check mark when it is a toggle or a choice.
-pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
+pub(crate) fn state_of(app: &VeloceApp, id: &str) -> (bool, Option<bool>) {
     let st = &app.session.state;
     let timeline = &app.ui.timeline;
     let checked = match id {
@@ -531,7 +531,7 @@ pub(crate) fn state_of(app: &FilmcraftApp, id: &str) -> (bool, Option<bool>) {
 
 /// The enabled, checked and toggle state of every command, including `mixer.meterInputOnly` and
 /// the Media Browser's commands.
-pub(crate) fn command_states(app: &FilmcraftApp) -> craft::ui::runtime::commands::CommandStates {
+pub(crate) fn command_states(app: &VeloceApp) -> craft::ui::runtime::commands::CommandStates {
     use craft::keymap::CommandRef;
     use craft::ui::runtime::commands::{CommandState, CommandStates};
     let mut states = CommandStates::new();
@@ -560,7 +560,7 @@ pub(crate) fn command_states(app: &FilmcraftApp) -> craft::ui::runtime::commands
 }
 
 /// The interface language `language`, saved as `pref` (`"system"` for Automatic).
-fn set_language(app: &mut FilmcraftApp, ctx: &egui::Context, code: &str, pref: &str) -> Result<Value, String> {
+fn set_language(app: &mut VeloceApp, ctx: &egui::Context, code: &str, pref: &str) -> Result<Value, String> {
     if !crate::appearance::covers_language(ctx, code) {
         if code == "hi" {
             let message =
@@ -589,7 +589,7 @@ fn saved_theme(id: &craft::theme::ThemeId, dark: bool) -> Option<&'static str> {
 
 /// The Lined Script's hold on Source (#5364): a take's Play or Record pass, and Help's private example monitor. Gives
 /// the result of a command it ran; `None` leaves the command to `route`, with `params` aimed at Source while a pass runs.
-fn route_script_transport(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &mut Value) -> Option<Result<Value, String>> {
+fn route_script_transport(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &mut Value) -> Option<Result<Value, String>> {
     // A take's Play or Record pass owns Source's transport: Space in the Lined Script stops or restarts that pass.
     if id == "playback.toggle"
         && params.get("monitor").is_none()
@@ -665,7 +665,7 @@ pub(crate) fn runs_without_project(id: &str) -> bool {
 }
 
 fn route(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ctx: &egui::Context,
     id: &str,
     params: Value,
@@ -687,7 +687,7 @@ fn route(
 }
 
 fn route_command(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ctx: &egui::Context,
     id: &str,
     mut params: Value,
@@ -1378,7 +1378,7 @@ fn route_command(
 
 // Keep the write outcome for apply_language, which runs when the in-memory preference takes
 // effect in the UI. An unrelated status message is not necessarily about this write.
-fn execute_engine(app: &mut FilmcraftApp, id: &str, params: Value) -> Result<Value, veloce_engine::EngineError> {
+fn execute_engine(app: &mut VeloceApp, id: &str, params: Value) -> Result<Value, veloce_engine::EngineError> {
     let writes_language = id == "prefs.set" && (params["key"] == "general.interfaceLanguage" || params["values"].get("general.interfaceLanguage").is_some());
     let executed = app.session.execute(id, params);
     if writes_language {
@@ -1413,7 +1413,7 @@ fn parks_playhead(id: &str) -> bool {
 }
 
 /// Tell the status bar where a project save went (File ▸ Save, Save As, Save a Copy).
-pub(crate) fn saved_status(app: &mut FilmcraftApp, id: &str, path: &str) {
+pub(crate) fn saved_status(app: &mut VeloceApp, id: &str, path: &str) {
     match id {
         "file.save" | "file.saveAs" | "file.saveAll" => app.ui.status = tlf!("Project saved to {path}", path),
         "file.saveCopy" => app.ui.status = tlf!("Copy of the project saved to {path}", path),
@@ -1431,7 +1431,7 @@ enum Media {
 /// system clipboard holds text (an empty clipboard sends no paste at all, #199). Put the copied
 /// clip names there, like other editors put their own data on the clipboard, so Ctrl+V pastes the
 /// clips right after a copy.
-fn put_clip_names_on_system_clipboard(app: &FilmcraftApp, ctx: &egui::Context) {
+fn put_clip_names_on_system_clipboard(app: &VeloceApp, ctx: &egui::Context) {
     let names: Vec<&str> = app.session.state.clipboard.iter().map(|(_, _, c)| c.name.as_str()).collect();
     if names.is_empty() {
         return;
@@ -1449,7 +1449,7 @@ fn put_clip_names_on_system_clipboard(app: &FilmcraftApp, ctx: &egui::Context) {
 /// A Paste key whose command Veloce Studio's own clipboard leaves disabled still reaches this in the panels it serves
 /// ([`pastes_system_media`]).
 fn paste_clipboard_media(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ctx: &egui::Context,
     insert: bool,
     pasted: Option<craft::ui::runtime::commands::ClipContent>,
@@ -1499,7 +1499,7 @@ fn paste_clipboard_media(
 
 /// Whether the command `id` pastes files or an image from the system clipboard in the focused panel, so its key runs
 /// it even while the command is disabled.
-pub(crate) fn pastes_system_media(app: &FilmcraftApp, id: &str) -> bool {
+pub(crate) fn pastes_system_media(app: &VeloceApp, id: &str) -> bool {
     matches!(id, "edit.paste" | "edit.pasteInsert") && matches!(app.ui.focused, PanelKind::Timeline | PanelKind::Project)
 }
 
@@ -1510,7 +1510,7 @@ const MAX_CLIPBOARD_IMAGE_BYTES: usize = 128 * 1024 * 1024;
 
 /// Explicit navigation reveals the playhead even when its time has not changed (#1188), in the
 /// lane width the Timeline showed last frame.
-fn reveal_playhead(app: &mut FilmcraftApp, ctx: &egui::Context) {
+fn reveal_playhead(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(width) = app.tl.rows.first().map(|row| row.rect.right() - row.lane_left) else { return };
     if let Some(start) = app.ui.timeline.time.scroll_to_reveal(app.session.playhead(), width) {
         app.ui.timeline.time.start = start;

@@ -8,7 +8,7 @@ use veloce_time::{FrameRate, TimeDisplay};
 use serde_json::{Map, Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::{FilmcraftApp, i18n::t};
+use crate::{VeloceApp, i18n::t};
 
 const NOT_YET: &str = "Not supported in Veloce Studio yet";
 const LINEAR: &str = "Veloce Studio always composites in linear light";
@@ -235,7 +235,7 @@ struct Owner {
     sequence: Option<u64>,
 }
 impl FormOwner for Owner {
-    fn edited(&mut self, _app: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, _app: &mut VeloceApp, form: &mut HostedParamDialog, keys: &[String]) {
         if keys.iter().any(|k| k == "timebase") {
             let r = parse_rate(form.fields().text("timebase").unwrap_or(""), self.cur.frame_rate);
             self.drop_frame = Some(r.supports_drop_frame());
@@ -251,7 +251,7 @@ impl FormOwner for Owner {
             }
         }
     }
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         // The form compares its fields with the sequence it opened for; another one made active meanwhile would take
         // the difference.
         if !self.new_sequence && app.session.state.active_sequence.map(|s| s.0) != self.sequence {
@@ -289,7 +289,7 @@ impl FormOwner for Owner {
     }
 }
 
-fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings, name: String, bin: Option<u64>, new_sequence: bool) {
+fn make_form(app: &mut VeloceApp, ctx: &egui::Context, cur: SequenceSettings, name: String, bin: Option<u64>, new_sequence: bool) {
     let mut rates = TIMEBASES.to_vec();
     if !rates.contains(&(cur.frame_rate.num, cur.frame_rate.den)) {
         rates.insert(0, (cur.frame_rate.num, cur.frame_rate.den));
@@ -440,14 +440,14 @@ fn make_form(app: &mut FilmcraftApp, ctx: &egui::Context, cur: SequenceSettings,
 }
 
 /// Open settings for the active sequence.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(sequence) = app.session.active_sequence() else { return };
     let cur = sequence.settings.clone();
     let name = app.session.state.active_sequence.and_then(|id| app.session.project.item(id)).map(|i| i.name.clone()).unwrap_or_default();
     make_form(app, ctx, cur, name, None, false)
 }
 /// Open the new sequence form in the selected bin.
-pub fn open_new(app: &mut FilmcraftApp, ctx: &egui::Context, bin: Option<Option<u64>>) {
+pub fn open_new(app: &mut VeloceApp, ctx: &egui::Context, bin: Option<Option<u64>>) {
     let name = format!("Sequence {:02}", app.session.project.sequences().count() + 1);
     let bin = bin.unwrap_or_else(|| crate::panels::project::shown_bin(app));
     make_form(app, ctx, SequenceSettings::default(), name, bin, true)

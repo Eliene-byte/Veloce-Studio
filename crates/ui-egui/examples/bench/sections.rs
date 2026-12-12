@@ -341,7 +341,7 @@ pub fn big_sequence(s: &mut Session, item: ItemId, name: &str, seed: u64) -> (It
 // ------------------------------------------------------------------------------------ timeline UI
 
 struct Ui {
-    harness: egui_kittest::Harness<'static, veloce_ui_egui::FilmcraftApp>,
+    harness: egui_kittest::Harness<'static, veloce_ui_egui::VeloceApp>,
     tx: std::sync::mpsc::Sender<veloce_ui_egui::control::ControlRequest>,
 }
 
@@ -389,7 +389,7 @@ pub fn timeline(o: &Opts) -> Vec<Value> {
         }
         let harness = b.build_eframe(move |cc| {
             veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
-            veloce_ui_egui::FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            veloce_ui_egui::VeloceApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         let mut ui = Ui { harness, tx };
         for _ in 0..8 {

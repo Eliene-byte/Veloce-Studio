@@ -15,7 +15,7 @@ use veloce_engine::{
 use veloce_time::{FrameRate, Tick};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::{
     monitor::{self, Which},
     monitor_view, source_drag,
@@ -44,7 +44,7 @@ pub(crate) struct StripCtx {
 }
 
 /// The time strip of `which`.
-pub(crate) fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, ctx: &StripCtx) {
+pub(crate) fn strip(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, ctx: &StripCtx) {
     let item = if which == Which::Source { app.session.state.source_item } else { app.session.state.active_sequence };
     if monitor::runtime(app, which).range.is_some_and(|d| Some(d.item) != item.map(|i| i.0) || d.revision != app.session.revision) {
         monitor::runtime_mut(app, which).range = None;
@@ -172,7 +172,7 @@ pub(crate) fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, ctx
 }
 
 /// Stops `which`'s transport and moves its playhead to `time`.
-fn seek(app: &mut FilmcraftApp, which: Which, time: Tick) {
+fn seek(app: &mut VeloceApp, which: Which, time: Tick) {
     if which == Which::Source {
         app.stop_source();
     } else {
@@ -185,7 +185,7 @@ fn seek(app: &mut FilmcraftApp, which: Which, time: Tick) {
 }
 
 /// The waveform of `which`.
-pub(crate) fn waveform(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, ctx: &StripCtx) {
+pub(crate) fn waveform(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, ctx: &StripCtx) {
     let item = if which == Which::Source { app.session.state.source_item } else { app.session.state.active_sequence };
     let peaks = item.and_then(|item| super::timeline::request_peaks(app, ui.ctx(), item, 0));
     let data = match peaks.as_deref().filter(|_| which != Which::Source || !app.holds.source_waveform_pending) {
@@ -231,7 +231,7 @@ pub(crate) fn waveform(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, 
     }
 }
 
-fn time_view(app: &FilmcraftApp, ui: &egui::Ui, which: Which, ctx: &StripCtx, width: f32) -> (TimeView, bool) {
+fn time_view(app: &VeloceApp, ui: &egui::Ui, which: Which, ctx: &StripCtx, width: f32) -> (TimeView, bool) {
     let zoom = monitor_view::view(app, which).time_zoom;
     if zoom.is_none() {
         // The strip's own fit (`TimelineView::fit_origin`), so the view it is handed is the one it keeps: an empty
@@ -245,7 +245,7 @@ fn time_view(app: &FilmcraftApp, ui: &egui::Ui, which: Which, ctx: &StripCtx, wi
     (TimeView::new(start, f64::from(width) / ((b - a).max(0.000_001) * span)), false)
 }
 
-fn save_view(app: &mut FilmcraftApp, which: Which, ctx: &StripCtx, width: f32, view: TimeView, fitted: bool) {
+fn save_view(app: &mut VeloceApp, which: Which, ctx: &StripCtx, width: f32, view: TimeView, fitted: bool) {
     let span = (ctx.end - ctx.origin).seconds();
     if fitted || span <= 0.0 || !view.points_per_second.is_finite() || view.points_per_second <= 0.0 {
         monitor_view::view_mut(app, which).time_zoom = None;
@@ -260,7 +260,7 @@ fn save_view(app: &mut FilmcraftApp, which: Which, ctx: &StripCtx, width: f32, v
 }
 
 fn range_event(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     which: Which,
     ctx: &StripCtx,
     item: Option<veloce_project::ItemId>,

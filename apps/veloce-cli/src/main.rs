@@ -630,15 +630,15 @@ async fn cli_mcp(a: &Args) {
         diag(format_args!(
             "veloce-cli: `mcp --bridge` is deprecated and goes away in the next release: turn on agents in Veloce Studio's Settings › AI Integrations and run plain `veloce-cli mcp`, which finds the open window by itself"
         ));
-        veloce_automation::FilmcraftMcp::bridge(addr).unwrap_or_else(|e| usage(e))
+        veloce_automation::VeloceMcp::bridge(addr).unwrap_or_else(|e| usage(e))
     } else if !headless {
-        veloce_automation::FilmcraftMcp::live(live_config(a, when_closed))
+        veloce_automation::VeloceMcp::live(live_config(a, when_closed))
     } else {
         if when_closed.is_some() {
             usage("mcp: --when-closed decides what happens while Veloce Studio is closed; this session works without a window (--headless, --project or --demo)");
         }
         match Backend::open(a) {
-            Backend::Local(s) => veloce_automation::FilmcraftMcp::headless(*s),
+            Backend::Local(s) => veloce_automation::VeloceMcp::headless(*s),
             Backend::Bridge(_) => usage("mcp: use --bridge ADDR to drive a running app"),
         }
     };

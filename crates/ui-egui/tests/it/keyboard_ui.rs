@@ -7,7 +7,7 @@ use crate::support::{Drive, build, builder, demo_session, driver, start};
 use veloce_engine::Session;
 use veloce_engine::shortcut_presets as presets;
 use veloce_engine::shortcuts::Shortcuts;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
@@ -17,7 +17,7 @@ impl Driver {
     fn new() -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let harness = build(builder(), app);
         start(Driver { harness, tx })
     }
@@ -37,7 +37,7 @@ impl Driver {
         let services = HostServices { files: std::sync::Arc::new(ScriptedFiles::held()), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, std::sync::Arc::new(NoWindows), services);
-            FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            VeloceApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx })
     }
@@ -52,7 +52,7 @@ impl Driver {
         self.frames(2);
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &VeloceApp {
         self.harness.state()
     }
 

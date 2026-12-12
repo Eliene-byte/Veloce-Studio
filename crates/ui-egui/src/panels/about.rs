@@ -8,7 +8,7 @@ use craft::behavior::IconId;
 use craft::ui::contract::Bind;
 use craft::ui::patterns::form_dialogs::{AboutColumn, AboutDialog, AboutImage, AboutInfo, AboutLayout, AboutLink, Contributor, Credits, ModelCredit};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::links;
 
 /// A contributor row of the generated table: commit stats and, only when that person chose them
@@ -72,7 +72,7 @@ static NO_CREDITS: LazyLock<Credits> = LazyLock::new(Credits::default);
 
 /// Draws the dialog while it is open; true while it stays open (OK, Enter, Escape and the close
 /// box close it).
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) -> bool {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) -> bool {
     let info = info();
     let credits = if app.holds.credits_empty { &*NO_CREDITS } else { credits() };
     let mut open = true;

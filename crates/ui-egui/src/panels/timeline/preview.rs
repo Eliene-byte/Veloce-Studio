@@ -11,7 +11,7 @@ use veloce_project::{ClipId, ItemId, Sequence, TrackId, TrackItem, TrackKind, Tr
 use veloce_time::Tick;
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::mixer::{FADER_RANGE, FADER_SCALE, FLOOR_LABEL};
 use crate::panels::{slip_monitor, timeline_automation};
 
@@ -92,7 +92,7 @@ impl Preview {
     /// The preview after folding this frame's `edits` into it: an `Update` sets the preview of its
     /// gesture, a `Commit`, `Cancel` or one-step `Set` ends it. A pass without gesture edits
     /// leaves it as it was. The caller assigns `app.tl.preview = app.tl.preview.next(app, &edits)`.
-    pub(crate) fn next(&self, app: &FilmcraftApp, edits: &[TimelineEdit]) -> Preview {
+    pub(crate) fn next(&self, app: &VeloceApp, edits: &[TimelineEdit]) -> Preview {
         let mut next = self.clone();
         for edit in edits {
             match edit {
@@ -161,7 +161,7 @@ impl Preview {
 }
 
 impl LineGesture {
-    fn of(app: &FilmcraftApp, owner: LineOwner, edit: &ValueLineEdit) -> Self {
+    fn of(app: &VeloceApp, owner: LineOwner, edit: &ValueLineEdit) -> Self {
         let position = match edit {
             ValueLineEdit::Level { position, .. } | ValueLineEdit::MoveKey { position, .. } | ValueLineEdit::AddKey { position, .. } => Some(*position),
             _ => None,
@@ -173,7 +173,7 @@ impl LineGesture {
 /// The tip of a drag on `owner`'s line at `position`: the value there, in the line's own mapping. A clip's volume line
 /// and a track's level lanes (volume, sends) read in dB with two decimals and the fader's floor label; a track's other
 /// lanes read the lane's value with two decimals, as production's lane tip did.
-fn line_tip(app: &FilmcraftApp, owner: LineOwner, position: f32) -> Option<String> {
+fn line_tip(app: &VeloceApp, owner: LineOwner, position: f32) -> Option<String> {
     let level = |db: f64| {
         let db = if db <= FADER_MIN_DB { FLOOR_LABEL.to_owned() } else { format!("{db:+.2}") };
         tlf!("{db} dB", db)
@@ -192,7 +192,7 @@ fn line_tip(app: &FilmcraftApp, owner: LineOwner, position: f32) -> Option<Strin
 
 impl ClipGesture {
     /// The preview of one `Update` of a clip drag.
-    fn of(app: &FilmcraftApp, edit: &ClipEdit) -> Self {
+    fn of(app: &VeloceApp, edit: &ClipEdit) -> Self {
         let mut g = ClipGesture { running: true, ..ClipGesture::default() };
         let Some(seq) = app.session.active_sequence() else { return g };
         match edit {
@@ -302,7 +302,7 @@ impl ClipGesture {
         g
     }
 
-    fn partners(app: &FilmcraftApp, clip: ClipId, linked: bool) -> Vec<ClipId> {
+    fn partners(app: &VeloceApp, clip: ClipId, linked: bool) -> Vec<ClipId> {
         if linked { veloce_engine::commands::with_links(&app.session, &[clip]) } else { vec![clip] }
     }
 
@@ -354,18 +354,18 @@ mod tests {
         FwClip(c.0)
     }
 
-    fn demo() -> (FilmcraftApp, Sequence) {
+    fn demo() -> (VeloceApp, Sequence) {
         let mut s = veloce_engine::Session::default();
         s.execute("file.openDemoProject", serde_json::json!({})).unwrap();
         let seq = s.active_sequence().unwrap().clone();
-        (FilmcraftApp::new(s, &egui::Context::default()), seq)
+        (VeloceApp::new(s, &egui::Context::default()), seq)
     }
 
     fn music(seq: &Sequence) -> TrackItem {
         seq.audio_tracks.iter().flat_map(|t| &t.items).find(|i| i.name.contains("Ambient")).unwrap().clone()
     }
 
-    fn update(app: &FilmcraftApp, edit: ClipEdit) -> Preview {
+    fn update(app: &VeloceApp, edit: ClipEdit) -> Preview {
         Preview::default().next(app, &[TimelineEdit::Clip(EditEvent::update(GestureId::new(1), edit))])
     }
 

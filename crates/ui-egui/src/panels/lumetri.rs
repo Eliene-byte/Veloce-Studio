@@ -13,9 +13,9 @@ use veloce_project::{ClipId, EffectInstance, ParamValue};
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
-fn selected(app: &FilmcraftApp) -> Option<(ClipId, veloce_project::TrackItem)> {
+fn selected(app: &VeloceApp) -> Option<(ClipId, veloce_project::TrackItem)> {
     let seq = app.session.active_sequence()?;
     app.session.state.selection.iter().find_map(|c| {
         let (tid, it) = seq.find_item(*c)?;
@@ -24,7 +24,7 @@ fn selected(app: &FilmcraftApp) -> Option<(ClipId, veloce_project::TrackItem)> {
 }
 
 /// The shown video clip when it has an enabled Color Grading effect.
-pub(crate) fn graded_clip(app: &FilmcraftApp) -> Option<ClipId> {
+pub(crate) fn graded_clip(app: &VeloceApp) -> Option<ClipId> {
     selected(app).filter(|(_, item)| item.effects.iter().any(|effect| effect.enabled && effect.effect == "lumetri")).map(|(clip, _)| clip)
 }
 
@@ -32,7 +32,7 @@ pub(crate) fn graded_clip(app: &FilmcraftApp) -> Option<ClipId> {
 pub(crate) const PANEL_COMMANDS: &[&str] = &["lumetri.exportCube"];
 
 /// The Color Grading panel's command rows.
-pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
+pub(crate) fn panel_rows(app: &VeloceApp) -> Vec<craft::ui::menu::PanelRow> {
     use craft::keymap::CommandRef;
     use craft::ui::menu::PanelRow;
 
@@ -41,7 +41,7 @@ pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
     vec![PanelRow::keyed("exportCube", PanelRow::Command(CommandRef::with_params("lumetri.exportCube", params)))]
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::ui::contract::{Pad, ShowContainer as _};
     use craft::ui::layout_components::Stack;
 
@@ -53,7 +53,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 static THIRDS: &[craft::behavior::ColumnWidth] =
     &[craft::behavior::ColumnWidth::fill(1.0), craft::behavior::ColumnWidth::fill(1.0), craft::behavior::ColumnWidth::fill(1.0)];
 
-fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn panel_body(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::behavior::cursor::IconId;
     use craft::ui::buttons::{Button, ToggleButton};
     use craft::ui::contract::Gap;
@@ -247,11 +247,11 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 
 fn grade_section(
     ui: &mut egui::Ui,
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     e: &EffectInstance,
     names: (&str, &str, &str),
     clip: ClipId,
-    mut body: impl FnMut(&mut egui::Ui, &mut FilmcraftApp),
+    mut body: impl FnMut(&mut egui::Ui, &mut VeloceApp),
 ) {
     use craft::ui::choice::Switch;
     use craft::ui::contract::{Bind, LabelKind, Props as _, Show as _, ShowContainer as _, SideLabel, Sizing};
@@ -302,7 +302,7 @@ fn grade_section(
     }
 }
 
-fn choice(ui: &mut egui::Ui, app: &mut FilmcraftApp, target: (ClipId, usize), id: &str, label: &str, current: usize, labels: &[String]) {
+fn choice(ui: &mut egui::Ui, app: &mut VeloceApp, target: (ClipId, usize), id: &str, label: &str, current: usize, labels: &[String]) {
     use craft::ui::contract::{Bind, Entry, Show as _, ShowContainer as _};
     use craft::ui::form::Field;
     use craft::ui::pickers::Select;
@@ -319,7 +319,7 @@ fn choice(ui: &mut egui::Ui, app: &mut FilmcraftApp, target: (ClipId, usize), id
 }
 
 /// The LUT choice for one section.
-fn lut_select(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, param: &str, label: &str, target: (bool, ClipId)) {
+fn lut_select(ui: &mut egui::Ui, app: &mut VeloceApp, e: &EffectInstance, param: &str, label: &str, target: (bool, ClipId)) {
     use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _};
     use craft::ui::form::Field;
     use craft::ui::pickers::Select;
@@ -368,7 +368,7 @@ pub(crate) enum LutPick {
 }
 
 /// The available LUT references and the file browser action.
-pub(crate) fn lut_entries(app: &FilmcraftApp, input: bool) -> Vec<craft::ui::contract::Entry<LutPick>> {
+pub(crate) fn lut_entries(app: &VeloceApp, input: bool) -> Vec<craft::ui::contract::Entry<LutPick>> {
     use craft::ui::contract::Entry;
 
     let mut entries = vec![Entry::new(LutPick::Lut(String::new()), tl!("None").to_string()).key("lut.none")];
@@ -410,7 +410,7 @@ enum Ramp {
 /// A parameter's soft slider range and its full typed range.
 fn param_slider(
     ui: &mut egui::Ui,
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     effect: (&EffectInstance, Tick),
     id: &str,
     label: &str,
@@ -482,7 +482,7 @@ fn lerp_col(a: Color32, b: Color32, f: f32) -> Color32 {
 }
 
 /// Edits the engine's normalised points in the graph's whole-level coordinates.
-fn curve_graph(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, curve: (&str, &str, bool), target: (ClipId, usize)) {
+fn curve_graph(ui: &mut egui::Ui, app: &mut VeloceApp, e: &EffectInstance, curve: (&str, &str, bool), target: (ClipId, usize)) {
     use craft::imaging::ui::curve::{Curve, CurveChannel, CurveDomain, CurveGraph, CurvePlot, CurveSampler};
     use craft::imaging::ui::histogram::ChannelColor;
     use craft::ui::contract::{Bind, Props as _, Show as _};
@@ -542,7 +542,7 @@ fn curve_graph(ui: &mut egui::Ui, app: &mut FilmcraftApp, e: &EffectInstance, cu
 }
 
 /// Balance offset and lightness for one tonal range.
-fn balance_wheel(ui: &mut egui::Ui, app: &mut FilmcraftApp, effect: (&EffectInstance, Tick), ids: (&str, &str, &str), target: (ClipId, usize)) {
+fn balance_wheel(ui: &mut egui::Ui, app: &mut VeloceApp, effect: (&EffectInstance, Tick), ids: (&str, &str, &str), target: (ClipId, usize)) {
     use craft::color_ui::ui::BalanceWheel;
     use craft::ui::contract::{Bind, Show as _};
 
@@ -574,7 +574,7 @@ fn balance_wheel(ui: &mut egui::Ui, app: &mut FilmcraftApp, effect: (&EffectInst
 }
 
 /// Comparison and matching controls.
-fn match_controls(ui: &mut egui::Ui, app: &mut FilmcraftApp, clip: ClipId) {
+fn match_controls(ui: &mut egui::Ui, app: &mut VeloceApp, clip: ClipId) {
     use craft::timeline::timecode::TimeFormat;
     use craft::timeline::ui::TimecodeField;
     use craft::ui::buttons::{Button, ToggleButton};

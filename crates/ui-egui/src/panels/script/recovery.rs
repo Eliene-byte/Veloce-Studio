@@ -2,9 +2,9 @@
 
 use craft::ui::contract::Entry;
 
-use super::{FilmcraftApp, ItemId, ItemKind, MenuAct, ScriptTake};
+use super::{VeloceApp, ItemId, ItemKind, MenuAct, ScriptTake};
 
-fn source_missing(app: &FilmcraftApp, source: ItemId) -> bool {
+fn source_missing(app: &VeloceApp, source: ItemId) -> bool {
     let Some(item) = app.session.project.item(source) else { return super::practice::examples(app, source).is_none() };
     match &item.kind {
         ItemKind::Media(_) | ItemKind::Subclip { .. } => app
@@ -18,19 +18,19 @@ fn source_missing(app: &FilmcraftApp, source: ItemId) -> bool {
     }
 }
 
-pub(super) fn needs_rebind(app: &FilmcraftApp, take: &ScriptTake) -> bool {
+pub(super) fn needs_rebind(app: &VeloceApp, take: &ScriptTake) -> bool {
     take.source.is_none_or(|source| source_missing(app, source))
 }
 
 /// The one available clip selected in Project, which a rebind reconnects to.
-pub(super) fn selected_source(app: &FilmcraftApp) -> Option<ItemId> {
+pub(super) fn selected_source(app: &VeloceApp) -> Option<ItemId> {
     let [source] = app.session.state.project_selection.as_slice() else { return None };
     (!source_missing(app, *source)).then_some(*source)
 }
 
 /// The rows a candle's or a thumbnail's menu offers for `take`'s source: Find in Project while it has one, and the
 /// rebind to the selected Project clip, disabled with its reason until one available clip is selected.
-pub(super) fn source_entries(app: &FilmcraftApp, take: &ScriptTake) -> Vec<Entry<MenuAct>> {
+pub(super) fn source_entries(app: &VeloceApp, take: &ScriptTake) -> Vec<Entry<MenuAct>> {
     let mut entries = Vec::new();
     if let Some(source) = take.source {
         entries.push(Entry::new(MenuAct::FindInProject(source), tl!("Find in Project")));

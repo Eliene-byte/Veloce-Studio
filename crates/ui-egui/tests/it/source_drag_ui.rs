@@ -2,11 +2,11 @@ use super::support::step_repaint as step;
 use egui_kittest::Harness;
 use veloce_engine::Session;
 use veloce_time::Tick;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::panels::monitor::{self, Which};
 use serde_json::json;
 
-fn harness(item: u64) -> Harness<'static, FilmcraftApp> {
+fn harness(item: u64) -> Harness<'static, VeloceApp> {
     let mut s = Session::default();
     // the demo's 1080p 23.976 clip doesn't match the empty 720p 24 fps sequence: these tests are
     // about the drag, so the Clip Mismatch Warning (clip_mismatch_ui.rs) stays out of the way
@@ -16,14 +16,14 @@ fn harness(item: u64) -> Harness<'static, FilmcraftApp> {
     s.execute("source.open", json!({"item":item})).unwrap();
     let mut h = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(s, &egui::Context::default())
+        VeloceApp::new(s, &egui::Context::default())
     });
     for _ in 0..4 {
         step(&mut h);
     }
     h
 }
-fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2, pressed: Option<bool>) {
+fn pointer(h: &mut Harness<'static, VeloceApp>, pos: egui::Pos2, pressed: Option<bool>) {
     h.input_mut().events.push(egui::Event::PointerMoved(pos));
     if pressed == Some(true) {
         step(h); // Establish hover before pressing, as the live control-channel drag does.
@@ -34,7 +34,7 @@ fn pointer(h: &mut Harness<'static, FilmcraftApp>, pos: egui::Pos2, pressed: Opt
     step(h);
 }
 
-fn control_rect(h: &Harness<'static, FilmcraftApp>, id: &str) -> egui::Rect {
+fn control_rect(h: &Harness<'static, VeloceApp>, id: &str) -> egui::Rect {
     let tree = craft::ui::runtime::windows::WindowHost::of(&h.ctx).access_tree_view(egui::ViewportId::ROOT).expect("access tree");
     match tree.find_key(id).as_slice() {
         [node] => tree.bounds_of(*node).unwrap_or_else(|| panic!("no bounds for {id}")),
@@ -42,7 +42,7 @@ fn control_rect(h: &Harness<'static, FilmcraftApp>, id: &str) -> egui::Rect {
     }
 }
 
-fn drag(h: &mut Harness<'static, FilmcraftApp>, control: &str, audio: bool, change_marks: bool) {
+fn drag(h: &mut Harness<'static, VeloceApp>, control: &str, audio: bool, change_marks: bool) {
     let from = control_rect(h, control).center();
     let panel = control_rect(h, "panel.Timeline");
     let row = control_rect(h, if audio { "timeline.track.A1.target" } else { "timeline.track.V1.target" });
@@ -127,7 +127,7 @@ fn clear_in_out_shortcut_addresses_the_focused_monitor_and_is_undoable() {
     h.state_mut().session.execute("markers.markOut", json!({"time":out.0})).unwrap();
     let before = h.state().session.project.to_json();
     let modifiers = egui::Modifiers { shift: true, command: true, ctrl: !cfg!(target_os = "macos"), mac_cmd: cfg!(target_os = "macos"), ..Default::default() };
-    let press = |h: &mut Harness<'static, FilmcraftApp>| {
+    let press = |h: &mut Harness<'static, VeloceApp>| {
         h.input_mut().events.push(egui::Event::Key { key: egui::Key::X, physical_key: Some(egui::Key::X), pressed: true, repeat: false, modifiers });
         step(h);
         h.input_mut().events.push(egui::Event::Key { key: egui::Key::X, physical_key: Some(egui::Key::X), pressed: false, repeat: false, modifiers });
@@ -158,14 +158,14 @@ fn clear_in_out_shortcut_addresses_the_focused_monitor_and_is_undoable() {
     }
 }
 
-fn marked_harness() -> Harness<'static, FilmcraftApp> {
+fn marked_harness() -> Harness<'static, VeloceApp> {
     let mut h = harness(5);
     let view = veloce_engine::clip_ops::source_view(&h.state().session, veloce_engine::project::ItemId(5)).unwrap();
     h.state_mut().session.execute("project.setMarks", json!({"item":5,"in":view.rate.tick_of(48).0,"out":view.rate.tick_of(95).0})).unwrap();
     step(&mut h);
     h
 }
-fn marked_range(h: &Harness<'static, FilmcraftApp>) -> veloce_time::TimeRange {
+fn marked_range(h: &Harness<'static, VeloceApp>) -> veloce_time::TimeRange {
     veloce_engine::clip_ops::source_view(&h.state().session, veloce_engine::project::ItemId(5)).unwrap().selected_range()
 }
 #[test]
@@ -243,7 +243,7 @@ fn range_move_clamps_to_media_bounds_and_keeps_duration() {
         assert!(after.start >= view.start && after.end() <= view.end);
     }
 }
-fn chord(h: &mut Harness<'static, FilmcraftApp>, key: egui::Key, shift: bool, primary: bool) {
+fn chord(h: &mut Harness<'static, VeloceApp>, key: egui::Key, shift: bool, primary: bool) {
     let modifiers = egui::Modifiers {
         shift,
         command: primary,

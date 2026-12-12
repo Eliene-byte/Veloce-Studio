@@ -8,7 +8,7 @@ use veloce_render::SourceProvider;
 use veloce_time::Tick;
 use serde_json::json;
 
-use crate::{AUDIO_RETRY_S, AUDIO_STALL_S, FilmcraftApp, Playback, shuttle};
+use crate::{AUDIO_RETRY_S, AUDIO_STALL_S, VeloceApp, Playback, shuttle};
 
 #[derive(Default)]
 pub struct SourcePlayback {
@@ -21,7 +21,7 @@ pub struct SourcePlayback {
     failure: Arc<Mutex<Option<String>>>,
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     pub fn toggle_source_play(&mut self) -> Result<(), String> {
         if self.source_playback.clock.playing {
             self.stop_source();

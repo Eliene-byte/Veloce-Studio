@@ -7,10 +7,10 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, 
 use craft::ui::runtime::env::UnitKind;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 
-fn execute(app: &mut FilmcraftApp, command: &str, params: Value) -> Accepted {
+fn execute(app: &mut VeloceApp, command: &str, params: Value) -> Accepted {
     match app.session.execute(command, params) {
         Ok(_) => Accepted::Close,
         Err(error) => Accepted::Refused(error.to_string()),
@@ -20,13 +20,13 @@ fn execute(app: &mut FilmcraftApp, command: &str, params: Value) -> Accepted {
 struct SavePreset;
 
 impl FormOwner for SavePreset {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         execute(app, "project.viewPreset.saveAs", json!({"name": result.fields.text("name").unwrap_or_default()}))
     }
 }
 
 /// Open the form for a new view preset.
-pub(crate) fn open_save_preset(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_save_preset(app: &mut VeloceApp, ctx: &egui::Context) {
     let presets = &app.session.prefs.project_panel.presets;
     let slot = (0..veloce_engine::project_panel::PRESET_SLOTS).find(|&i| presets.get(i).is_none_or(Option::is_none)).map_or(1, |i| i + 1);
     let mut fields = DialogFields::new();
@@ -48,7 +48,7 @@ pub(crate) fn open_save_preset(app: &mut FilmcraftApp, ctx: &egui::Context) {
 struct FreeformOptions;
 
 impl FormOwner for FreeformOptions {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         execute(
             app,
@@ -63,7 +63,7 @@ impl FormOwner for FreeformOptions {
 }
 
 /// Open the Freeform View options form.
-pub(crate) fn open_freeform_options(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_freeform_options(app: &mut VeloceApp, ctx: &egui::Context) {
     let options = &app.session.prefs.project_panel.freeform;
     let mut fields = DialogFields::new();
     fields.set("grid", f64::from(options.grid));
@@ -99,7 +99,7 @@ struct SaveArrangement {
 }
 
 impl FormOwner for SaveArrangement {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         if app.session.project.root.find_bin(veloce_project::BinId(self.bin)).is_none() {
             app.ui.status = format!("no bin {}", self.bin);
@@ -114,7 +114,7 @@ impl FormOwner for SaveArrangement {
 }
 
 /// Open the Save Arrangement form for `bin`, with its canvas width when the caller has one.
-pub(crate) fn open_save_arrangement(app: &mut FilmcraftApp, ctx: &egui::Context, bin: u64, width: Option<f32>) {
+pub(crate) fn open_save_arrangement(app: &mut VeloceApp, ctx: &egui::Context, bin: u64, width: Option<f32>) {
     let form = HostedParamDialog::new(ctx, "projectDialog", DialogFields::new(), |fields| {
         // OK follows the shown name, so the build binds the values it reads.
         let valid = fields.text("name").is_some_and(|name| !name.trim().is_empty());

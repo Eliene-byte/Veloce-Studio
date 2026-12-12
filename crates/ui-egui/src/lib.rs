@@ -215,7 +215,7 @@ pub enum ControlNotice {
     Bind { port: u16, error: String },
 }
 
-pub struct FilmcraftApp {
+pub struct VeloceApp {
     pub session: Session,
     /// Help's practice script and its private example monitor while Lined Script shows Help (#5364).
     pub(crate) script_practice: Option<panels::script::Practice>,
@@ -243,7 +243,7 @@ pub struct FilmcraftApp {
     pub(crate) pending_import: Vec<(u64, veloce_project::BinId)>,
     /// While no project is open, the document epoch of the empty project the session holds in its place (at launch on
     /// Home, and after Close Project). New, Open, the demo or adding media to it opens a project. See
-    /// [`FilmcraftApp::project_open`].
+    /// [`VeloceApp::project_open`].
     pub(crate) no_project: Option<u64>,
     /// Whether the startup recovery offer is still to be shown.
     pub(crate) offer_recovery: bool,

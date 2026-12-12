@@ -7,20 +7,20 @@ use std::sync::mpsc::{Sender, channel};
 
 use egui_kittest::Harness;
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::control::ControlRequest;
 use veloce_ui_egui::notices::Notice;
 use serde_json::{Value, json};
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, VeloceApp>,
     tx: Sender<ControlRequest>,
 }
 
 impl Driver {
     fn new(notice: Option<Notice>) -> Self {
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(Session::default(), &egui::Context::default()).with_control(rx);
+        let mut app = VeloceApp::new(Session::default(), &egui::Context::default()).with_control(rx);
         app.notice = notice;
         // The window hosts the craft runtime now: a harness that drives frames without installing it
         // headless panics ("the runtime plugin's hooks did not run for the previous pass").

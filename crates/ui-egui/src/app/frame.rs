@@ -7,10 +7,10 @@ use craft::ui::runtime::env::WindowKey;
 use craft::ui::sections::{DialogRole, FooterButton};
 use craft::ui::shell::{AppShell, ScreenMode};
 
-use super::{FilmcraftApp, Tick, header, panels, state, updates_ui};
+use super::{VeloceApp, Tick, header, panels, state, updates_ui};
 use crate::i18n::{I18N, lang};
 
-impl FilmcraftApp {
+impl VeloceApp {
     // ---------------------------------------------------------------- frame
 
     #[cfg(not(target_arch = "wasm32"))]
@@ -120,11 +120,11 @@ impl FilmcraftApp {
         let shown = AppShell::new(WindowKey::main())
             .screen_mode(Bind::given(screen))
             .window_title(title)
-            .title_bar_if(show_header, |_: &FilmcraftApp| None, |ui, cx: &mut BodyCx<'_>, app: &mut FilmcraftApp| header::show(app, ui, cx))
+            .title_bar_if(show_header, |_: &VeloceApp| None, |ui, cx: &mut BodyCx<'_>, app: &mut VeloceApp| header::show(app, ui, cx))
             .status(
                 show_status_bar,
-                |_: &FilmcraftApp| None,
-                |ui, _, _: &mut FilmcraftApp| {
+                |_: &VeloceApp| None,
+                |ui, _, _: &mut VeloceApp| {
                     // A click on the bar beside the message dismisses it, as production did.
                     let bar = Bar::new("", BarKind::Status)
                         .background_press(BarBackgroundPress::Click)
@@ -153,7 +153,7 @@ impl FilmcraftApp {
                     surface_clicked |= bar.output.surface_clicked;
                 },
             )
-            .body(|ui, _, app: &mut FilmcraftApp| {
+            .body(|ui, _, app: &mut VeloceApp| {
                 panels::dialogs::windows(app, ui);
                 if app.ui.fullscreen_program {
                     // The backdrop and the hidden pointer of `ScreenMode::FullScreen` belong to the framework shell's full-screen mode; the body draws the monitor only.
@@ -296,7 +296,7 @@ impl FilmcraftApp {
     }
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// The "Veloce Studio hit an error" prompt after a caught UI panic, drawn every pass while the
     /// error is open. Save Project runs `file.save` and leaves the prompt open; Continue, Escape
     /// and the close action clear the error.

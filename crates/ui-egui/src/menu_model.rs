@@ -8,7 +8,7 @@ use craft::menu::{
 
 use craft::ui::contract::Tracked;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 use crate::menus::{self, UI_COMMANDS};
 
@@ -63,7 +63,7 @@ pub fn shipped() -> Vec<MenuEntry> {
     crate::i18n::in_english(|| {
         let mut session = veloce_engine::Session::default();
         session.prefs.general.interface_language = "en".into();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         list(&build(&app))
     })
 }
@@ -73,7 +73,7 @@ fn translate(text: &str) -> String {
 }
 
 /// The rows of every menu but the language and appearance submenus.
-fn rows(app: &FilmcraftApp) -> Vec<Row> {
+fn rows(app: &VeloceApp) -> Vec<Row> {
     let prefs = &app.session.prefs;
     let hint = |row: Row| match crate::links::menu_hint(&row.command.id) {
         Some(text) => row.tooltip(text),
@@ -145,7 +145,7 @@ fn label_choice_of(id: &str) -> Option<veloce_project::Label> {
 }
 
 /// The Appearance choice the theme client shows: the system mode, or the theme of the shown mode's slot.
-fn current_theme(app: &FilmcraftApp) -> ThemeChoice {
+fn current_theme(app: &VeloceApp) -> ThemeChoice {
     use craft::theme::ModeChoice;
     let shown = app.theme.shown();
     let dark = match shown.mode {
@@ -158,7 +158,7 @@ fn current_theme(app: &FilmcraftApp) -> ThemeChoice {
 }
 
 /// The menu bar of the app's current state.
-pub fn build(app: &FilmcraftApp) -> MenuBar {
+pub fn build(app: &VeloceApp) -> MenuBar {
     let mut bar = from_items(&MENUS, &rows(app));
     for (title, role) in [("File", MenuRole::File), ("Edit", MenuRole::Edit), ("View", MenuRole::View), ("Window", MenuRole::Window), ("Help", MenuRole::Help)]
     {
@@ -239,7 +239,7 @@ fn theme_rows() -> Vec<ThemeRow> {
 /// Runs the keymap, command states and text-editing gate into the menu bar, syncs the held
 /// native menu on every OS (creating one on macOS when none is held) and invokes the clicked
 /// rows through `menus::invoke`.
-pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut VeloceApp, ctx: &egui::Context) {
     let field = ctx.text_edit_focused();
     let editing = field || app.ui.gfx_edit.is_some();
     // The rows read the preferences, the workspaces and the theme client, which carry no revision to key on, so the
@@ -321,8 +321,8 @@ mod tests {
 
     use super::*;
 
-    fn default_app() -> FilmcraftApp {
-        FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default())
+    fn default_app() -> VeloceApp {
+        VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default())
     }
 
     /// A native backend that keeps the last bar it was synced with.
@@ -418,7 +418,7 @@ mod tests {
     #[test]
     fn edit_label_menu_swatch_uses_current_custom_palette() {
         let mut app = default_app();
-        let iris = |app: &FilmcraftApp| build(app).find(&CommandRef::new("edit.label.iris")).map(|it| it.swatch);
+        let iris = |app: &VeloceApp| build(app).find(&CommandRef::new("edit.label.iris")).map(|it| it.swatch);
         let before = iris(&app);
         assert!(before.is_some_and(|s| s.is_some()), "the premise: Iris has a row and a swatch");
         let key = veloce_engine::settings::label_id(veloce_project::Label::Iris);
@@ -437,7 +437,7 @@ mod tests {
         let _english = crate::i18n::English::hold();
         let mut app = default_app();
         app.session.execute("file.openDemoProject", json!({})).unwrap();
-        let label = |app: &FilmcraftApp| build(app).find(&CommandRef::new("clip.link")).map(|it| it.label.clone()).unwrap_or_default();
+        let label = |app: &VeloceApp| build(app).find(&CommandRef::new("clip.link")).map(|it| it.label.clone()).unwrap_or_default();
         assert_eq!(label(&app), "Link", "nothing selected yet");
         let q = app.session.active_sequence().unwrap().clone();
         let linked = q.all_tracks().flat_map(|t| &t.items).find(|i| i.link.is_some()).unwrap().id;
@@ -457,7 +457,7 @@ mod tests {
         let _english = crate::i18n::English::hold();
         let ctx = egui::Context::default();
         let mut app = default_app();
-        let generation = |app: &FilmcraftApp| menus::catalog(app).expect("the catalog builds").generation();
+        let generation = |app: &VeloceApp| menus::catalog(app).expect("the catalog builds").generation();
         let first = generation(&app);
         assert_eq!(generation(&app), first, "nothing changed");
         app.session.shortcuts.notify_changed();

@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use veloce_time::Tick;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Length of the grain played after each move.
 pub const GRAIN_S: f64 = 0.08;
@@ -76,7 +76,7 @@ impl ScrubAudio {
     }
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Once a frame: play a grain when the playhead moved under a held mouse button.
     pub(crate) fn scrub_audio(&mut self, ctx: &egui::Context) {
         // The linger counts frames' own time (egui's clock), not the host clock, so a slow
@@ -87,7 +87,7 @@ impl FilmcraftApp {
         }
     }
 
-    /// `FilmcraftApp::scrub_audio` with the clock and the button state given. Returns whether
+    /// `VeloceApp::scrub_audio` with the clock and the button state given. Returns whether
     /// the scrub stream is still open.
     pub fn scrub_tick(&mut self, now: f64, down: bool) -> bool {
         let ph = self.session.playhead();
@@ -240,11 +240,11 @@ mod tests {
         }
     }
 
-    fn app(scrub_audio: bool) -> (FilmcraftApp, Arc<Mutex<Option<Fill>>>) {
+    fn app(scrub_audio: bool) -> (VeloceApp, Arc<Mutex<Option<Fill>>>) {
         let mut s = veloce_engine::Session::default();
         s.execute("file.openDemoProject", serde_json::json!({})).unwrap();
         s.prefs.audio.scrub_audio = scrub_audio;
-        let mut app = FilmcraftApp::new(s, &egui::Context::default());
+        let mut app = VeloceApp::new(s, &egui::Context::default());
         let fill = Arc::new(Mutex::new(None));
         app.audio = Some(Box::new(Out { fill: fill.clone() }));
         (app, fill)
@@ -269,7 +269,7 @@ mod tests {
         let first = s.state.active_sequence.unwrap();
         s.execute("file.newSequence", serde_json::json!({"name": "B", "video": 1, "audio": 1})).unwrap();
         s.prefs.audio.scrub_audio = true;
-        let mut app = FilmcraftApp::new(s, &egui::Context::default());
+        let mut app = VeloceApp::new(s, &egui::Context::default());
         app.apply_prefs(&egui::Context::default());
         let fill: Arc<Mutex<Option<Fill>>> = Arc::new(Mutex::new(None));
         app.audio = Some(Box::new(Out { fill }));

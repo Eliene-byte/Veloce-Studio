@@ -1,4 +1,4 @@
-//! Headless UI test of the Essential Sound panel: the real `FilmcraftApp` under `egui_kittest`,
+//! Headless UI test of the Essential Sound panel: the real `VeloceApp` under `egui_kittest`,
 //! driven by automation id and by frame-by-frame pointer drags.
 //!
 //! Set `VELOCE_UI_SNAPSHOT_DIR=<dir>` to also render the window offscreen with wgpu and write

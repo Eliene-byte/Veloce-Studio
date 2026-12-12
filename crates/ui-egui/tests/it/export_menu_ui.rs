@@ -11,7 +11,7 @@ use craft::window::system::NoWindows;
 use veloce_engine::Session;
 use veloce_ui_egui::state::Mode;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -25,7 +25,7 @@ impl Driver {
     /// `save_to: None` is a cancelled save panel.
     fn new(session: Session, save_to: Option<std::path::PathBuf>, asked: Asked) -> Self {
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let host_files = asked.clone();
         let mut builder = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
         if std::env::var_os("VELOCE_UI_SNAPSHOT_DIR").is_some() {

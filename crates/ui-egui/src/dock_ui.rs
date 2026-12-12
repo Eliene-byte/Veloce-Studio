@@ -25,7 +25,7 @@ use egui::{Rect, Sense};
 use serde_json::{Value, json};
 
 use crate::dock::{self, LayoutExt as _, PanelKind};
-use crate::{FilmcraftApp, panels};
+use crate::{VeloceApp, panels};
 
 /// The label of the main window's dock area.
 pub(crate) const DOCK_KEY: &str = "Panels";
@@ -84,7 +84,7 @@ impl PanelSpecs<PanelKind> for FilmSpecs {
     }
 }
 
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if id == "window.dockAction" {
         return Some((|| {
             let value = params.get("action").cloned().ok_or("missing docking action")?;
@@ -148,7 +148,7 @@ fn destination(params: &Value) -> Result<DockTo<PanelKind>, String> {
 
 /// Veloce Studio's own docking commands, as its `window.panel.*` commands. `panel` defaults to the
 /// focused panel.
-fn alias(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
+fn alias(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Result<Value, String> {
     let panel = panel_param(params, "panel")?.unwrap_or(app.ui.focused);
     let mut command = if params.is_object() { params.clone() } else { json!({}) };
     command["panel"] = json!(panel.id());
@@ -179,7 +179,7 @@ fn check_last_docked(before: &Layout<PanelKind>, action: &Action<PanelKind>, aft
     Ok(())
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// A layout action from the dock area, through the command path the control channel uses.
     fn dock_command(&mut self, ctx: &egui::Context, action: Action<PanelKind>) -> Result<(), String> {
         let value = serde_json::to_value(action).map_err(|error| error.to_string())?;
@@ -500,7 +500,7 @@ impl FilmcraftApp {
 
 /// Veloce Studio's side of the dock area for one pass.
 struct FilmPanels<'a> {
-    app: &'a mut FilmcraftApp,
+    app: &'a mut VeloceApp,
     /// The open sequences, `(project item id, name)`, in tab order.
     open: Vec<(u64, String)>,
     /// The active sequence's project item id.
@@ -609,7 +609,7 @@ impl DockPanels<PanelKind> for FilmPanels<'_> {
     }
 
     fn panel_rows(&mut self, panel: &PanelKind) -> Vec<PanelRow> {
-        let app: &FilmcraftApp = self.app;
+        let app: &VeloceApp = self.app;
         let mut rows = vec![PanelRow::Command("window.restoreWorkspace".into())];
         match panel {
             PanelKind::Timeline => rows.extend(self.timeline_rows()),

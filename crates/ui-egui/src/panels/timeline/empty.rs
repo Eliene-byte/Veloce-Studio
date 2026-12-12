@@ -10,11 +10,11 @@ use egui::Ui;
 use serde_json::json;
 
 use super::drops::{self, EmptyDrop};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::drag::DragPayload;
 
 /// Shows the empty-state body and registers its drop zones, one per payload type.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut Ui) {
     let room = ui.available_rect_before_wrap();
     let has_sequence = app.session.project.items.values().any(|i| matches!(i.kind, veloce_project::ItemKind::Sequence(_)));
     let mut open_demo = false;

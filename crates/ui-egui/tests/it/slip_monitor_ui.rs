@@ -1,7 +1,7 @@
 //! Headless UI tests of the Slip Monitor: with the Slip tool (Y), dragging a clip turns the
 //! Program monitor into the four-up slip view (previous clip's Out, the new In and Out, the next
 //! clip's In) that follows the pointer frame by frame, shows the decoded frames, and commits on
-//! release exactly what it showed; Escape drops it. The real `FilmcraftApp` under `egui_kittest`
+//! release exactly what it showed; Escape drops it. The real `VeloceApp` under `egui_kittest`
 //! with the demo project, the pointer moving a few pixels per frame as a mouse does.
 
 use crate::support::{Drive, Launch, builder, driver};
@@ -9,18 +9,18 @@ use egui::{Pos2, pos2};
 use veloce_engine::Session;
 use veloce_project::{ClipId, ItemId, TrackItem};
 use veloce_time::Tick;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::state::Tool;
 use serde_json::{Value, json};
 
 driver!(Driver);
 
 impl Driver {
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &VeloceApp {
         self.harness.state()
     }
 
-    fn app_mut(&mut self) -> &mut FilmcraftApp {
+    fn app_mut(&mut self) -> &mut VeloceApp {
         self.harness.state_mut()
     }
 
@@ -443,7 +443,7 @@ fn a_restricted_subclip_slip_is_measured_against_its_own_bounds() {
     // six frames of the subclip's media spare at each end
     s.execute("timeline.trim", json!({"clip": clip.0, "edge": "in", "mode": "regular", "deltaFrames": 6})).unwrap();
     s.execute("timeline.trim", json!({"clip": clip.0, "edge": "out", "mode": "regular", "deltaFrames": -6})).unwrap();
-    let app = FilmcraftApp::new(s, &egui::Context::default());
+    let app = VeloceApp::new(s, &egui::Context::default());
     for frames in [3, -3] {
         let shown = veloce_ui_egui::panels::slip_monitor::preview(&app, clip, rate.tick_of(frames)).expect("a preview");
         assert_eq!(shown["offsetFrames"].as_i64().map(i64::abs), Some(3), "the whole slip applies: {shown}");

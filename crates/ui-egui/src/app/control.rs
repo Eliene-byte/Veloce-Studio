@@ -5,7 +5,7 @@ use craft::ui::runtime::motion;
 use craft::ui::runtime::windows::WindowHost;
 use serde_json::{Value, json};
 
-use super::FilmcraftApp;
+use super::VeloceApp;
 use crate::control;
 
 /// The reason every waiting reply gets when the app quits.
@@ -14,7 +14,7 @@ const QUITTING: &str = "the app is quitting";
 #[cfg(not(target_arch = "wasm32"))]
 const AGENTS_STOPPED: &str = "the agent connection closed: the ArtCraft Launcher's switch or Settings › AI Integrations changed";
 
-impl FilmcraftApp {
+impl VeloceApp {
     // ---------------------------------------------------------------- control channel
 
     /// Make the UI pass run for a control request without stealing the user's keyboard focus: an
@@ -216,7 +216,7 @@ fn write_png(_path: &str, _bytes: &[u8]) -> Result<(), String> {
 mod tests {
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::VeloceApp;
 
     /// A screenshot's document changes with the active sequence and with an edit, so the framework fails a capture
     /// admitted before either; passes that change neither keep it.
@@ -224,7 +224,7 @@ mod tests {
     fn the_screenshot_document_follows_the_sequence_and_the_revision() {
         let mut session = veloce_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         let first = app.control_document();
         assert!(first.same_document(app.control_document()), "nothing changed");
         let a = app.session.state.active_sequence.unwrap();

@@ -7,7 +7,7 @@ use craft::ui::menu::PanelRow;
 use craft::ui::patterns::panels::{HistoryEvent, HistoryKey, HistoryPanel, HistoryRow};
 use egui::Rect;
 
-use crate::{FilmcraftApp, state::Tool};
+use crate::{VeloceApp, state::Tool};
 
 const HISTORY_TOOL_COMMANDS: &[(&[&str], Tool)] = &[
     (&["timeline.move", "timeline.trim", "timeline.place", "timeline.setTrack", "trim.previous", "trim.next"], Tool::Selection),
@@ -82,7 +82,7 @@ pub(crate) fn history_panel_rows() -> Vec<PanelRow> {
 }
 
 /// Shows the undo and redo states.
-pub fn history(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn history(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let current = app.session.history.undo.len();
     let mut rows = vec![HistoryRow::state(0, tl!("Open")).automation_key("history.row.0")];
     for (index, entry) in app.session.history.undo.iter().chain(app.session.history.redo.iter().rev()).enumerate() {
@@ -110,7 +110,7 @@ pub fn history(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// Asks before deleting redoable history when invoked without parameters.
-pub fn route_history(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
+pub fn route_history(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &serde_json::Value) -> Option<Result<serde_json::Value, String>> {
     if id != "history.deleteRedoable" || !params.as_object().is_none_or(|m| m.is_empty()) {
         return None;
     }
@@ -135,7 +135,7 @@ pub fn route_history(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, para
 }
 
 /// Applies the answer to the delete-redoable confirmation.
-pub fn history_dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn history_dialogs(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(id) = app.history_prompt else { return };
     let host = super::dialogs::host(ctx);
     if !app.session.history.can_redo() {
@@ -155,7 +155,7 @@ pub fn history_dialogs(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Shows the markers panel.
-pub fn markers(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn markers(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     super::markers_panel::show(app, ui, rect);
 }
 

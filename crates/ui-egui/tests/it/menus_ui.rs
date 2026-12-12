@@ -9,7 +9,7 @@ use std::{cell::RefCell, rc::Rc};
 
 use crate::support::{Drive, build, builder, demo_session, disclosure_click, driver, start};
 use veloce_engine::project::ItemId;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver! {
@@ -21,7 +21,7 @@ impl Driver {
     fn new() -> Self {
         let s = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let harness = build(builder(), app);
         start(Driver { harness, tx })
     }

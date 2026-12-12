@@ -32,7 +32,7 @@ use std::cell::RefCell;
 use std::sync::Arc;
 
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::json;
 use wasm_bindgen::prelude::*;
 
@@ -84,7 +84,7 @@ pub fn info() -> serde_json::Value {
 
 /// The eframe app: the shared Veloce Studio UI plus the web host's per-frame duties.
 pub struct WebApp {
-    pub app: FilmcraftApp,
+    pub app: VeloceApp,
     pub audio: Option<audio::Handle>,
     pub autosave: recovery::Autosave,
     /// The host bridge in host mode (`?host=parent` / `data-host="page"`): written files go to
@@ -242,7 +242,7 @@ pub async fn start(canvas_id: String) -> Result<(), JsValue> {
                 } else if demo {
                     let _ = session.execute("file.openDemoProject", json!({}));
                 }
-                let mut app = FilmcraftApp::new(session, &ctx);
+                let mut app = VeloceApp::new(session, &ctx);
                 let wake = ctx.clone();
                 let (intake, sender) = craft::platform::open::FileIntake::new(craft::host::Wake::new(move || wake.request_repaint()));
                 let (tx, rx) = std::sync::mpsc::channel();

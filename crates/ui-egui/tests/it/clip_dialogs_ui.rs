@@ -20,7 +20,7 @@ driver! {
 impl Driver {
     fn with_files(files: Arc<ScriptedFiles>) -> Self {
         let (tx, rx) = channel();
-        let app = veloce_ui_egui::FilmcraftApp::new(crate::support::demo_session(), &egui::Context::default()).with_control(rx);
+        let app = veloce_ui_egui::VeloceApp::new(crate::support::demo_session(), &egui::Context::default()).with_control(rx);
         let harness = crate::support::builder().build_eframe(move |cc| {
             let mut services = veloce_ui_egui::framework::HostServices::headless();
             services.files = files;
