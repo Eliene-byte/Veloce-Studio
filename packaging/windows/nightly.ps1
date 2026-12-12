@@ -92,7 +92,7 @@ try {
 $Source = Get-NightlySourceState $Root
 try { Assert-NightlySource $Version $env:VELOCE_BUILD_SHA $env:VELOCE_BUILD_DATE $Source.Head $Source.Status }
 catch { throw "source changed during the build: $_" }
-$Exe = Join-Path $TargetDir "$Target\release\veloce.exe"
+$Exe = Join-Path $TargetDir "$Target\release\veloce-studio.exe"
 $pe = [System.IO.File]::ReadAllBytes($Exe)
 if ($pe.Length -lt 64) { throw 'truncated nightly PE executable' }
 $offset = [BitConverter]::ToInt32($pe, 0x3C)

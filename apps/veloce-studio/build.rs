@@ -1,4 +1,4 @@
-//! Windows only: embed the app icon and version info (VERSIONINFO) into `veloce.exe`, so it
+//! Windows only: embed the app icon and version info (VERSIONINFO) into `veloce-studio.exe`, so it
 //! shows in Explorer, the taskbar, the Start menu and Alt-Tab. Also selects the build channel.
 //!
 //! On every other target the resource step does nothing (`winresource` is only a build-dependency
@@ -84,7 +84,7 @@ mod windows {
             if std::env::var_os("VELOCE_REQUIRE_WINRES").is_some() {
                 panic!("embedding Windows resources failed: {e}");
             }
-            println!("cargo:warning=veloce.exe built without icon/version resources: {e}");
+            println!("cargo:warning=veloce-studio.exe built without icon/version resources: {e}");
         }
     }
 }
@@ -96,8 +96,8 @@ mod windows {
         // The release and nightly builds require the icon and the PE `ProductVersion` the Launcher
         // verifies, so a cross-build that cannot embed them fails instead of shipping without.
         if std::env::var_os("VELOCE_REQUIRE_WINRES").is_some() {
-            panic!("VELOCE_REQUIRE_WINRES=1 needs a Windows host: a cross-compiled veloce.exe has no icon or ProductVersion");
+            panic!("VELOCE_REQUIRE_WINRES=1 needs a Windows host: a cross-compiled veloce-studio.exe has no icon or ProductVersion");
         }
-        println!("cargo:warning=veloce.exe built without icon/version resources (cross-compiled from a non-Windows host)");
+        println!("cargo:warning=veloce-studio.exe built without icon/version resources (cross-compiled from a non-Windows host)");
     }
 }
