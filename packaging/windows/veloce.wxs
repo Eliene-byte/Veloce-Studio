@@ -11,8 +11,8 @@
     <MajorUpgrade AllowSameVersionUpgrades="yes" DowngradeErrorMessage="A newer version of Veloce Studio is already installed." />
     <MediaTemplate EmbedCab="yes" CompressionLevel="high" />
 
-    <Icon Id="FilmcraftIcon.ico" SourceFile="$(var.IconPath)" />
-    <Property Id="ARPPRODUCTICON" Value="FilmcraftIcon.ico" />
+    <Icon Id="VeloceIcon.ico" SourceFile="$(var.IconPath)" />
+    <Property Id="ARPPRODUCTICON" Value="VeloceIcon.ico" />
     <Property Id="ARPURLINFOABOUT" Value="https://getartcraft.com/apps/veloce" />
     <Property Id="ARPURLUPDATEINFO" Value="https://getartcraft.com/apps/veloce" />
     <Property Id="ARPHELPLINK" Value="https://discord.gg/artcraft" />
@@ -28,7 +28,7 @@
       <?if $(var.HasCraftFontLicences) = 1 ?>
       <ComponentGroupRef Id="CraftFontLicences" />
       <?endif?>
-      <ComponentGroupRef Id="FilmcraftFiles" />
+      <ComponentGroupRef Id="VeloceFiles" />
     </Feature>
   <ui:WixUI Id="WixUI_InstallDir" InstallDirectory="INSTALLFOLDER" />
     <UI>
@@ -43,19 +43,19 @@
       <Files Include="$(var.DocsDir)\**" />
     </ComponentGroup>
     <?endif?>
-    <ComponentGroup Id="FilmcraftFiles" Directory="INSTALLFOLDER">
-      <Component Id="FilmcraftApp" Guid="15933017-925B-4963-8992-52000EB26AAA">
-        <File Id="FilmcraftNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
-        <File Id="FilmcraftExe" Source="$(var.BinDir)\veloce.exe" KeyPath="yes">
-          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Veloce Studio" Description="Veloce Studio video editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="FilmcraftIcon.ico" IconIndex="0" />
+    <ComponentGroup Id="VeloceFiles" Directory="INSTALLFOLDER">
+      <Component Id="VeloceApp" Guid="15933017-925B-4963-8992-52000EB26AAA">
+        <File Id="VeloceNotice" Source="$(var.BinDir)\NOTICE" KeyPath="no" />
+        <File Id="VeloceExe" Source="$(var.BinDir)\veloce.exe" KeyPath="yes">
+          <Shortcut Id="StartMenuShortcut" Directory="ProgramMenuFolder" Name="Veloce Studio" Description="Veloce Studio video editor" WorkingDirectory="INSTALLFOLDER" Advertise="yes" Icon="VeloceIcon.ico" IconIndex="0" />
         </File>
 
-        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\veloce.exe" Value="[#FilmcraftExe]" Type="string" />
+        <RegistryValue Root="HKMU" Key="Software\Microsoft\Windows\CurrentVersion\App Paths\veloce.exe" Value="[#VeloceExe]" Type="string" />
       <RegistryValue Root="HKMU" Key="Software\Veloce Studio" Name="InstallDir" Value="[INSTALLFOLDER]" Type="string" />
       </Component>
 
-      <Component Id="FilmcraftCli">
-        <File Id="FilmcraftCliExe" Source="$(var.BinDir)\veloce-cli.exe" KeyPath="yes" />
+      <Component Id="VeloceCli">
+        <File Id="VeloceCliExe" Source="$(var.BinDir)\veloce-cli.exe" KeyPath="yes" />
       </Component>
     </ComponentGroup>
   </Fragment>

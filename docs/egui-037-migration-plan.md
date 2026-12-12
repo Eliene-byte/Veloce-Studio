@@ -104,15 +104,15 @@ deferral of Veloce Studio's own compatibility work.
 | Linux native | `apps/veloce/Cargo.toml` `zbus`; `main.rs` `run_dialog_off_thread` | X11 and Wayland at runtime; XDG portal dialogs |
 | Windows native | `apps/veloce/Cargo.toml` `winresource`; `graphics.rs` DX12/default/software ladder | DX12 FXC shader compilation is relevant to startup measurement |
 | Browser | `apps/veloce-web/src/lib.rs:125` `start`, `:156` `WebRunner::start`, `:92` `impl eframe::App for WebApp` | wasm32 only; WebGPU with WebGL2 fallback; WebCodecs; OPFS |
-| Headless UI | `crates/ui-egui/tests/scripted.rs` and the other `tests/*_ui.rs` `Harness::builder().build_eframe(...)` | `egui_kittest` drives the same `FilmcraftApp` |
+| Headless UI | `crates/ui-egui/tests/scripted.rs` and the other `tests/*_ui.rs` `Harness::builder().build_eframe(...)` | `egui_kittest` drives the same `VeloceApp` |
 
 ### 2.2 The app object
 
-`FilmcraftApp` is in `crates/ui-egui/src/lib.rs`. The UI code is already split:
+`VeloceApp` is in `crates/ui-egui/src/lib.rs`. The UI code is already split:
 
-- `crates/ui-egui/src/lib.rs:2133` `impl eframe::App for FilmcraftApp::logic`;
-- `crates/ui-egui/src/lib.rs:2193` `impl eframe::App for FilmcraftApp::ui`;
-- `crates/ui-egui/src/lib.rs:1807` private `FilmcraftApp::frame(&mut self, ui: &mut egui::Ui)`,
+- `crates/ui-egui/src/lib.rs:2133` `impl eframe::App for VeloceApp::logic`;
+- `crates/ui-egui/src/lib.rs:2193` `impl eframe::App for VeloceApp::ui`;
+- `crates/ui-egui/src/lib.rs:1807` private `VeloceApp::frame(&mut self, ui: &mut egui::Ui)`,
   called from `App::ui` and wrapped in `catch_unwind`;
 - `cargo xtask` only builds/tests; Veloce Studio does not implement a second `update` path;
 - the main workspace is custom-drawn: `App::ui` receives the root `Ui`, then calls
@@ -401,8 +401,8 @@ explicitly or install controlled fonts (§11.1).
 
 ### 4.1 Rule: logic is idempotent background; UI is composition; input is pass-0 only
 
-Introduce private `FilmcraftApp::run_logic_frame(&mut self, ctx: &egui::Context)` and
-`FilmcraftApp::run_ui_frame(&mut self, ui: &mut egui::Ui)`:
+Introduce private `VeloceApp::run_logic_frame(&mut self, ctx: &egui::Context)` and
+`VeloceApp::run_ui_frame(&mut self, ui: &mut egui::Ui)`:
 
 - `App::logic` runs `run_logic_frame` on **every** call. Under this pinned eframe/egui
   integration, native and web call `App::logic` once per `run_ui` layout pass, and also call
@@ -425,7 +425,7 @@ Introduce private `FilmcraftApp::run_logic_frame(&mut self, ctx: &egui::Context)
   `ui_error`, stops playback and does not re-run the same panicking code every tick or
   re-log it every pass. `run_ui_frame` keeps its catch around `frame(ui)` and the graphics
   notice.
-- `on_exit` stays in `FilmcraftApp` and calls `session.shutdown()` exactly once.
+- `on_exit` stays in `VeloceApp` and calls `session.shutdown()` exactly once.
 
 No `ui_pass`/`hidden_tick` predicate based on `viewport.visible()` is used. Visibility is
 used only for presentation policy (for example whether a hidden window should be raised),
@@ -560,7 +560,7 @@ Hidden-window semantics are the 0.37 behavior, not the old assumption:
   idempotent.
 - `playback_mix` remains the live project snapshot; audio callbacks are outside egui. Logic
   keeps polling `audio.played_frames()` while hidden.
-- `FilmcraftApp::frames.pump` moves from `App::ui` to logic. The web runner's `WebApp::logic`
+- `VeloceApp::frames.pump` moves from `App::ui` to logic. The web runner's `WebApp::logic`
   also pumps jobs/audio; its per-frame work must be idempotent because web calls logic per
   pass.
 - Auto-save: `Session::poll_persistence` and `session.is_dirty` move to logic; the recovery
@@ -990,7 +990,7 @@ with supported capabilities recorded:
   `RequestPaintWhileHidden` for hidden composition stages. `ui.resize` and `ui.focus`
   control methods keep their behavior; `control_input_only` must still preserve close and
   viewport lifecycle metadata.
-- GPU: `FilmcraftApp::set_wgpu` receives `CreationContext::wgpu_render_state`;
+- GPU: `VeloceApp::set_wgpu` receives `CreationContext::wgpu_render_state`;
   `TextureHandle` and `GpuState`/`uploadedBytes` remain. `egui-wgpu` fork E2/E3 add surface
   fitting and error scopes; they are relevant to large/odd windows. Do not change the
   Veloce Studio `wgpu 30.0.1` pin or the GPU compositor in the migration PR. The candidate’s own
