@@ -66,7 +66,10 @@ pub(crate) fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, ctx
     let prefix = monitor_view::prefix(which);
     let width = ui.available_width().max(1.0);
     let (mut time_view, mut fitted) = time_view(app, ui, which, ctx, width);
-    let mut playhead = ctx.time;
+    // Agulha deslizante (Veloce Studio): a agulha mostrada suaviza até o alvo em ~1/22 s na
+    // reprodução e nos saltos; no arraste a manipulação direta sai na hora (o valor gravado
+    // abaixo assenta a memória da animação no ponto arrastado).
+    let mut playhead = Tick(crate::anim::glide_playhead(ui.ctx(), format!("{prefix}.scrubBar"), ctx.time.0 as f64, false) as i64);
     let follow = match app.session.prefs.timeline.auto_scroll.as_str() {
         "noScroll" => FollowMode::None,
         "smoothScroll" => FollowMode::Center,
@@ -115,6 +118,7 @@ pub(crate) fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, ctx
     if let Some(output) = ruler_output {
         // The ruler emits press proposals in its update; each pass sees only its own events.
         if !output.playhead.events.is_empty() {
+            crate::anim::glide_playhead(ui.ctx(), format!("{prefix}.scrubBar"), playhead.0 as f64, true);
             seek(app, which, ctx.rate.snap(playhead));
         }
         if let Some(event) = output.in_out {
@@ -195,7 +199,8 @@ pub(crate) fn waveform(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, 
         Some(pairs) => WaveData::buckets(pairs, 256.0 * TICKS_PER_SAMPLE_48K / veloce_time::TICKS_PER_SECOND as f64, Tick::ZERO),
     };
     let (mut view, _) = time_view(app, ui, which, ctx, ui.available_width().max(1.0));
-    let mut playhead = ctx.time;
+    // A mesma agulha deslizante da barra de tempo, na faixa de forma de onda.
+    let mut playhead = Tick(crate::anim::glide_playhead(ui.ctx(), format!("{}.wave", monitor_view::prefix(which)), ctx.time.0 as f64, false) as i64);
     // the waveform lifts the marked audio alone, as the Drag Audio Only button does
     let source = if which == Which::Source { source_drag::payload(app, false, true) } else { None };
     let drag = source.map(|source| {
@@ -220,6 +225,7 @@ pub(crate) fn waveform(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, 
             app.stop_source();
         }
         if !output.playhead.events.is_empty() {
+            crate::anim::glide_playhead(ui.ctx(), format!("{}.wave", monitor_view::prefix(which)), playhead.0 as f64, true);
             seek(app, which, ctx.rate.snap(playhead));
         }
     }

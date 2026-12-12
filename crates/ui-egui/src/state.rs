@@ -93,18 +93,20 @@ impl Tool {
         }
     }
     /// The tool's glyph in the framework's icon set: its command's icon, which the Tools panel's
-    /// buttons, their flyout rows and the History panel's rows show.
+    /// buttons, their flyout rows and the History panel's rows show. As art it takes the Veloce
+    /// Studio set's CapCut drawings where one covers the tool (`select`, `veloce_split`,
+    /// `veloce_text`); the rest keep the catalog's meanings.
     pub fn icon(self) -> craft::behavior::cursor::IconId {
         use craft::behavior::cursor::IconId;
         IconId::new(match self {
-            Tool::Selection => "selection_arrow",
+            Tool::Selection => "select",
             Tool::TrackSelectForward => "track_select_forward",
             Tool::TrackSelectBackward => "track_select_backward",
             Tool::Ripple => "ripple_edit",
             Tool::Rolling => "rolling_edit",
             Tool::RateStretch => "rate_stretch",
             Tool::Remix => "remix",
-            Tool::Razor => "razor",
+            Tool::Razor => "veloce_split",
             Tool::Slip => "slip",
             Tool::Slide => "slide",
             Tool::Pen => "pen_tool",
@@ -112,7 +114,7 @@ impl Tool {
             Tool::Ellipse => "circle",
             Tool::Hand => "hand",
             Tool::Zoom => "zoom_in",
-            Tool::Type | Tool::VerticalType => "text",
+            Tool::Type | Tool::VerticalType => "veloce_text",
         })
     }
     pub fn from_name(s: &str) -> Option<Tool> {

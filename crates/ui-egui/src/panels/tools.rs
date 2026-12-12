@@ -1,6 +1,7 @@
 //! The Tools panel: the framework's tool rail over the app's tool groups. A grouped tool's slot shows
 //! one tool; a held press, a drag off the button or a right click opens the group to pick another.
 
+use craft::behavior::IconId;
 use craft::ui::buttons::{ActiveLook, Button};
 use craft::ui::contract::{Props as _, Tracked, clicked};
 use craft::ui::docking::{DockGrid, DockSizes};
@@ -54,14 +55,22 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     });
     // Modo Ímã da timeline magnética (Veloce Studio): alterna o snap da timeline com um clique —
     // Ímã ON (padrão CapCut: clipes se atraem e não deixam lacunas) / Ímã OFF (modo livre
-    // Premiere). O estado vive na sessão (`sequence.snap`).
+    // Premiere). O estado vive na sessão (`sequence.snap`); ao ligar, um anel ciano decai em
+    // 0,35 s (micro-interação leve, repaint só enquanto o pulso vive).
     let snap = app.session.state.snapping;
     let mode = if snap { crate::capcut::MagnetMode::Magnetic } else { crate::capcut::MagnetMode::Free };
     ui.add_space(4.0);
+    let glow = crate::anim::pulse(ui.ctx(), "timeline.magnet", snap, 0.35);
     let magnet = Button::new(mode.label())
+        .icon(IconId::new("magnet"))
         .tooltip(tl!("Magnet: snap clips to each other, to the playhead and to markers").to_string())
         .automation_key("timeline.magnet")
         .show(ui);
+    if glow > 0.0 {
+        let color = crate::capcut::ACCENT.gamma_multiply(glow * 0.8);
+        let stroke = egui::Stroke::new(1.5 + glow * 1.5, color);
+        ui.painter().rect_stroke(magnet.rect.expand(2.0 + glow * 2.0), crate::capcut::RADIUS_BUTTON, stroke, egui::StrokeKind::Inside);
+    }
     if clicked(&magnet) && let Err(error) = crate::menus::invoke(app, ui.ctx(), "sequence.snap", serde_json::json!({})) {
         app.ui.status = error;
     }

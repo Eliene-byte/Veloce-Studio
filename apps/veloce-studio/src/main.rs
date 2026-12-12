@@ -425,34 +425,109 @@ fn lock_graphics(graphics: &Mutex<Start>) -> MutexGuard<'_, Start> {
 /// test creates the device the window will.
 /// Seleção do tier de compatibilidade DirectX 11 (Windows): o primeiro adaptador físico
 /// utilizável — o wgpu cobre o hardware da geração "DirectX 11" (Intel HD 4400, NVIDIA 820M)
-/// pelo seu backend OpenGL — e, na falta dele, o rasterizador de software. Usada pelo passo de
-/// fallback da escada de gráficos, para o programa nunca fechar numa GPU legada.
+/// pelo seu backend OpenGL — e, na falta dele, o rasterizador de software WARP. Usada pelo passo
+/// de fallback da escada de gráficos, para o programa nunca fechar numa GPU legada. A cascata
+/// escolhe, nesta ordem: hardware com backend OpenGL (o caminho do tier "DX11": placas DirectX
+/// 11 e placas DirectX 10/10.1 pelos níveis de recurso 10_0/10_1 do driver), qualquer outro
+/// hardware utilizável, e por fim o WARP.
 #[cfg(target_os = "windows")]
 fn dx11_tier_adapter(adapters: &[eframe::wgpu::Adapter], surface: Option<&eframe::wgpu::Surface<'_>>) -> Result<eframe::wgpu::Adapter, String> {
     let usable = |a: &eframe::wgpu::Adapter| surface.is_none_or(|s| a.is_surface_supported(s));
-    if let Some(hardware) = adapters.iter().find(|a| usable(a) && startup::software_rasterizer(&a.get_info()).is_none()) {
-        return Ok(hardware.clone());
+    let hardware = adapters.iter().filter(|a| usable(a) && startup::software_rasterizer(&a.get_info()).is_none());
+    let pick = hardware.clone().find(|a| a.get_info().backend == eframe::wgpu::Backend::Gl).or_else(|| hardware.clone().next());
+    if let Some(adapter) = pick {
+        let info = adapter.get_info();
+        log::info!("graphics: tier DX11 escolhido {} ({:?}, {:?})", info.name, info.backend, info.device_type);
+        return Ok(adapter.clone());
     }
-    startup::software_adapter(adapters, surface)
+    warp_adapter(adapters, surface)
+}
+
+/// Força o rasterizador de software WARP do Windows (DirectX 11 WARP, o "Microsoft Basic Render
+/// Driver"): o fallback que abre o editor na CPU mesmo sem GPU compatível com shaders modernos
+/// (placas DirectX 8/9 ou sem driver utilizável). É o `force_fallback_adapter` do wgpu pelo
+/// seletor de adaptadores nativo.
+#[cfg(target_os = "windows")]
+fn warp_adapter(adapters: &[eframe::wgpu::Adapter], surface: Option<&eframe::wgpu::Surface<'_>>) -> Result<eframe::wgpu::Adapter, String> {
+    let adapter = startup::software_adapter(adapters, surface)?;
+    let info = adapter.get_info();
+    log::info!("graphics: WARP (adaptador de software) escolhido {}", info.name);
+    Ok(adapter)
+}
+
+/// O modo gráfico fixado por `VELOCE_GPU_MODE` (`auto`, `dx12`, `vulkan`, `dx11`, `warp`).
+/// `auto` (ou ausente/valor desconhecido) percorre a cascata automática DX12|VULKAN → tier
+/// DX11 (OpenGL/FL 10/10.1/11) → WARP; os demais fixam o seu degrau em toda tentativa.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+enum ForcedGpu {
+    Auto,
+    Dx12,
+    Vulkan,
+    Dx11,
+    Warp,
+}
+
+/// O modo pedido pela variável de ambiente, lido uma vez e registrado no log.
+fn forced_gpu() -> ForcedGpu {
+    static FORCED: std::sync::OnceLock<ForcedGpu> = std::sync::OnceLock::new();
+    *FORCED.get_or_init(|| {
+        let raw = std::env::var("VELOCE_GPU_MODE").unwrap_or_default();
+        let mode = match raw.trim().to_ascii_lowercase().as_str() {
+            "" | "auto" => ForcedGpu::Auto,
+            "dx12" => ForcedGpu::Dx12,
+            "vulkan" => ForcedGpu::Vulkan,
+            "dx11" => ForcedGpu::Dx11,
+            "warp" => ForcedGpu::Warp,
+            other => {
+                log::warn!("graphics: VELOCE_GPU_MODE={other:?} não é auto|dx12|vulkan|dx11|warp; usando auto");
+                ForcedGpu::Auto
+            }
+        };
+        log::info!("graphics: VELOCE_GPU_MODE={:?} ({})", mode, if raw.trim().is_empty() { "auto" } else { raw.trim() });
+        mode
+    })
 }
 
 fn apply_graphics(setup: &mut eframe::egui_wgpu::WgpuSetupCreateNew, mode: Mode) {
     startup::apply(setup, mode);
-    // Fallback DirectX 11 (tier legado — Intel HD 4400 / NVIDIA 820M): quando a escada de
-    // gráficos alcança o passo de segurança, este abre também o backend OpenGL do wgpu (o
-    // caminho suportado para hardware da geração DirectX 11) e escolhe o primeiro adaptador
-    // físico utilizável antes do rasterizador de software. Sem fechar o programa: o modo cai
-    // automaticamente e o backend escolhido fica registrado nos logs.
+    let forced = forced_gpu();
+    // A cascata de compatibilidade Windows: a escada de gráficos (`startup::apply`: default →
+    // dx12 → software) e os seus seletores de adaptador. Sem fechar o programa: o modo cai
+    // automaticamente e o caminho escolhido fica registrado nos logs.
     #[cfg(target_os = "windows")]
-    if mode == Mode::Software {
-        setup.instance_descriptor.backends = eframe::wgpu::Backends::DX12 | eframe::wgpu::Backends::GL;
-        setup.native_adapter_selector = Some(std::sync::Arc::new(dx11_tier_adapter));
+    {
+        use eframe::wgpu::Backends;
+        match forced {
+            // 1. GPUs modernas: DirectX 12 e Vulkan puros.
+            ForcedGpu::Auto => match mode {
+                Mode::Default => setup.instance_descriptor.backends = Backends::DX12 | Backends::VULKAN,
+                Mode::Dx12 => {}
+                // 2+3. O degrau de segurança cobre o tier DX11 (placas DirectX 10/10.1/11 pelo
+                // OpenGL do driver) e, sem hardware utilizável, o WARP (DirectX 9/8 na CPU).
+                Mode::Software | Mode::LowPower => {
+                    setup.instance_descriptor.backends = Backends::DX12 | Backends::VULKAN | Backends::GL;
+                    setup.native_adapter_selector = Some(std::sync::Arc::new(dx11_tier_adapter));
+                }
+            },
+            ForcedGpu::Dx12 => {
+                setup.instance_descriptor.backends = Backends::DX12;
+                setup.native_adapter_selector = None;
+            }
+            ForcedGpu::Vulkan => {
+                setup.instance_descriptor.backends = Backends::VULKAN;
+                setup.native_adapter_selector = None;
+            }
+            ForcedGpu::Dx11 => {
+                setup.instance_descriptor.backends = Backends::DX12 | Backends::VULKAN | Backends::GL;
+                setup.native_adapter_selector = Some(std::sync::Arc::new(dx11_tier_adapter));
+            }
+            ForcedGpu::Warp => {
+                setup.instance_descriptor.backends = Backends::DX12 | Backends::VULKAN | Backends::GL;
+                setup.native_adapter_selector = Some(std::sync::Arc::new(warp_adapter));
+            }
+        }
     }
-    if mode != Mode::Default {
-        log::info!("graphics: modo de fallback {:?} ativo (backends {:?})", mode.name(), setup.instance_descriptor.backends);
-    } else {
-        log::info!("graphics: backends {:?}", setup.instance_descriptor.backends);
-    }
+    log::info!("graphics: modo {:?} ativo (VELOCE_GPU_MODE={:?}), backends {:?}", mode.name(), forced, setup.instance_descriptor.backends);
     let device_descriptor = setup.device_descriptor.clone();
     setup.device_descriptor = Arc::new(move |adapter| {
         let mut descriptor = device_descriptor(adapter);

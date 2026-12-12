@@ -153,6 +153,16 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
                     app.set_mode(MODES[at.min(MODES.len() - 1)]);
                 }
             }
+            // Indicador deslizante de aba ativa (CapCut, Veloce Studio): barra de 2 px em Ciano
+            // CapCut (#00E5FF) sob a aba de modo mostrada, deslizando suavemente entre as abas
+            // (interpolação exponencial em 60 fps, ver `crate::anim`).
+            if let Some(current) = current {
+                let centers: Vec<f32> = tabs.tab_rects.iter().map(|(_, r)| r.center().x).collect();
+                if let Some((_, rect)) = tabs.tab_rects.get(current) {
+                    let shown = crate::anim::sliding_tab_x(ui.ctx(), "header.mode", &centers, current);
+                    crate::anim::paint_sliding_bar(ui.painter(), shown, rect.bottom() - 1.0, rect.width() * 0.9, crate::capcut::ACCENT);
+                }
+            }
             if show_menu_bar {
                 MenuBarUi::new(&app.menu_bar).show(ui);
             }
@@ -212,7 +222,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
                 app.set_mode(Mode::Export);
             }
             quick_actions(app, ui, project_open);
-            let full = IconButton::new(IconId::new("maximize_2"))
+            let full = IconButton::new(IconId::new("fullscreen"))
                 .label(tl!("Full screen").to_string())
                 .tooltip(tl!("Full screen").to_string())
                 .glyphs(GlyphRole::Header)

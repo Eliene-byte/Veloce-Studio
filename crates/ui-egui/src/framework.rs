@@ -93,6 +93,9 @@ impl HostServices {
 /// once from the app creator.
 #[cfg(not(target_arch = "wasm32"))]
 pub fn install(ctx: &Context, app_id: &str, services: HostServices, frame: Decision) -> Result<(), craft::ui::InstallError> {
+    // O conjunto de ícones vetoriais do Veloce Studio (estilo CapCut) entra no catálogo do
+    // processo antes da primeira passada de UI.
+    crate::icons::install();
     let HostServices { files, clipboard } = services;
     install_host(ctx, files);
     let wake = ctx.clone();
@@ -109,6 +112,7 @@ pub fn install(ctx: &Context, app_id: &str, services: HostServices, frame: Decis
 /// Installs the runtime on the web page's context, with the files and clipboard of the browser.
 #[cfg(target_arch = "wasm32")]
 pub fn install_web(ctx: &Context, services: HostServices) {
+    crate::icons::install();
     let HostServices { files, clipboard } = services;
     install_host(ctx, files);
     let wake = ctx.clone();
@@ -173,6 +177,7 @@ pub fn install_headless_with(ctx: &Context, system: Arc<dyn WindowSystem>, servi
 /// [`install_headless_with`] for a main window opened with the frame `frame` decided, as [`install`] tells the
 /// desktop app's: a harness checks the header under each platform's frame (the macOS traffic lights' room).
 pub fn install_headless_framed(ctx: &Context, system: Arc<dyn WindowSystem>, services: HostServices, frame: Option<Decision>) {
+    crate::icons::install();
     let HostServices { files, clipboard } = services;
     start_font_catalog(craft::font_catalog::app::AppFonts::default());
     install_host(ctx, files);

@@ -50,7 +50,9 @@ pub mod agents;
 pub mod appearance;
 // Kept for readers not yet migrated: automation::Registry; remove when they migrate
 pub mod automation;
+pub mod anim;
 pub mod capcut;
+pub mod icons;
 pub mod control;
 pub mod control_holds;
 pub mod dock;

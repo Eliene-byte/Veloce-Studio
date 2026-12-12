@@ -399,6 +399,7 @@ fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     let textures: Vec<_> = presets.iter().map(|p| preset_texture(app, ui.ctx(), p, 160)).collect();
     let keys: Vec<String> = presets.iter().map(|p| p.name.to_string()).collect();
     let source = keyed(&keys, |key: &String| key.clone());
+    let ctx = ui.ctx().clone();
     let out = TileGrid::new(tl!("Color Grading Presets"))
         .automation_key("effects.presetGrid")
         .aspect(16.0 / 9.0)
@@ -410,10 +411,33 @@ fn preset_grid(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
         .show_items(ui, &source, &mut |_, cx| {
             let preset = &presets[cx.at];
             let texture = textures[cx.at];
+            let ctx = ctx.clone();
             Tile::new(crate::i18n::t(preset.name).to_string())
                 .automation_key(format!("effects.presetGrid.{}", preset.name))
                 .tooltip(crate::i18n::t(preset.description).to_string())
-                .thumb(ThumbAspect::new(16, 9), move |cx, rect| cx.picture(texture, rect, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), 0.0))
+                .thumb(ThumbAspect::new(16, 9), move |cx, rect| {
+                    // Cartão CapCut (Veloce Studio): no hover a miniatura escala 1.0 → 1.03, a
+                    // borda acende em Ciano CapCut e o "+" sobe suave — interpolação exponencial
+                    // em 60 fps (o cartão inteiro aplica a preset ao ser ativado).
+                    let hovered = ctx.rect_contains_pointer(rect);
+                    let hover = ctx.animate_bool(egui::Id::new(("effects.card", preset.name)), hovered);
+                    if (hover - if hovered { 1.0 } else { 0.0 }).abs() > 0.002 {
+                        ctx.request_repaint_after(std::time::Duration::from_millis(16));
+                    }
+                    let scale = 1.0 + 0.03 * hover;
+                    let scaled = Rect::from_center_size(rect.center(), rect.size() * scale);
+                    cx.picture(texture, scaled, Rect::from_min_max(pos2(0.0, 0.0), pos2(1.0, 1.0)), 0.0);
+                    let border = egui::Stroke::new(1.25, crate::capcut::ACCENT.gamma_multiply(0.30 + 0.70 * hover));
+                    cx.data_shapes([egui::Shape::rect_stroke(scaled, crate::capcut::RADIUS_BUTTON, border, egui::StrokeKind::Inside)]);
+                    // O "+": a affordance de aplicar do CapCut, que sobe 2 pt e ganha corpo no hover.
+                    let lift = (1.0 - hover) * 2.0;
+                    let center = pos2(scaled.right() - 13.0, scaled.bottom() - 13.0 - lift);
+                    let plate = egui::Shape::circle_filled(center, 9.0, crate::capcut::ACCENT.gamma_multiply(0.20 + 0.80 * hover));
+                    let ink = egui::Stroke::new(1.75, crate::capcut::ACCENT_TEXT);
+                    let v = egui::Shape::line_segment([pos2(center.x, center.y - 4.6), pos2(center.x, center.y + 4.6)], ink);
+                    let h = egui::Shape::line_segment([pos2(center.x - 4.6, center.y), pos2(center.x + 4.6, center.y)], ink);
+                    cx.data_shapes([plate, v, h]);
+                })
         });
     if let Some(request) = &out.response.menu {
         menu(app, ui, &out.response.response, &RowKind::Lumetri(request.key.clone()), false);

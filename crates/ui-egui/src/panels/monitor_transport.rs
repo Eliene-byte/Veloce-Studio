@@ -15,7 +15,7 @@ fn entries(which: Which) -> Vec<(B, &'static str)> {
     let source = which == Which::Source;
     let proxy = B::custom_toggle("media.toggleProxies", IconId::new("proxy"), tl!("Toggle Proxies"));
     let mut items = vec![
-        (B::AddMarker, "markers.add"),
+        (B::custom("markers.add", IconId::new("veloce_marker"), tl!("Add Marker")), "markers.add"),
         (B::MarkIn, if source { "src.markIn" } else { "markers.markIn" }),
         (B::MarkOut, if source { "src.markOut" } else { "markers.markOut" }),
         (B::GoToIn, if source { "src.goIn" } else { "markers.goToIn" }),
@@ -24,9 +24,10 @@ fn entries(which: Which) -> Vec<(B, &'static str)> {
         items.push((B::custom("playhead.prevEdit", IconId::new("previous_edit"), tl!("Go to Previous Edit Point")), "playhead.prevEdit"));
     }
     items.extend([
-        (B::StepBack, if source { "src.stepBack" } else { "playhead.stepBack" }),
+        // Passo a passo com a arte CapCut do Veloce Studio (barra + triângulo).
+        (B::custom("playhead.stepBack", IconId::new("veloce_step_back"), tl!("Step Back One Frame")), if source { "src.stepBack" } else { "playhead.stepBack" }),
         (B::PlayStop, if source { "source.playback.toggle" } else { "playback.toggle" }),
-        (B::StepForward, if source { "src.stepFwd" } else { "playhead.stepForward" }),
+        (B::custom("playhead.stepForward", IconId::new("veloce_step_forward"), tl!("Step Forward One Frame")), if source { "src.stepFwd" } else { "playhead.stepForward" }),
     ]);
     if !source {
         items.push((B::custom("playhead.nextEdit", IconId::new("next_edit"), tl!("Go to Next Edit Point")), "playhead.nextEdit"));
