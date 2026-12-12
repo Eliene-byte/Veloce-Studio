@@ -1,0 +1,65 @@
+{
+  "format": "veloce.effect-presets",
+  "version": 1,
+  "presets": [
+    {
+      "name": "Veloce ▸ Color ▸ Cinema Teal & Orange",
+      "description": "Cor de cinema: sombras teal, realces laranja",
+      "keyframes": "Scale",
+      "source_duration": 2540160000000,
+      "source_size": [
+        1920,
+        1080
+      ],
+      "effects": [
+        {
+          "effect": "tint",
+          "enabled": true,
+          "params": {
+            "black": {
+              "value": {
+                "Color": [
+                  0.02,
+                  0.1,
+                  0.14,
+                  1.0
+                ]
+              }
+            },
+            "white": {
+              "value": {
+                "Color": [
+                  1.0,
+                  0.86,
+                  0.68,
+                  1.0
+                ]
+              }
+            },
+            "amount": {
+              "value": {
+                "Float": 45.0
+              }
+            }
+          }
+        },
+        {
+          "effect": "brightness_contrast",
+          "enabled": true,
+          "params": {
+            "brightness": {
+              "value": {
+                "Float": 4.0
+              }
+            },
+            "contrast": {
+              "value": {
+                "Float": 12.0
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

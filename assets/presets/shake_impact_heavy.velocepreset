@@ -1,0 +1,97 @@
+{
+  "format": "veloce.effect-presets",
+  "version": 1,
+  "presets": [
+    {
+      "name": "Veloce ▸ Shake ▸ Impact Heavy",
+      "description": "Tremor de impacto pesado para cortes de ação (camera shake + motion blur)",
+      "keyframes": "AnchorToIn",
+      "source_duration": 406425600000,
+      "source_size": [
+        1920,
+        1080
+      ],
+      "effects": [
+        {
+          "effect": "camera_shake",
+          "enabled": true,
+          "params": {
+            "amount": {
+              "value": {
+                "Float": 24.0
+              },
+              "keyframes": [
+                {
+                  "time": 0,
+                  "value": {
+                    "Float": 0.0
+                  },
+                  "interp": "EaseOut",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 25401600000,
+                  "value": {
+                    "Float": 46.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 228614400000,
+                  "value": {
+                    "Float": 24.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 406425600000,
+                  "value": {
+                    "Float": 0.0
+                  },
+                  "interp": "EaseIn",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                }
+              ]
+            },
+            "rotation": {
+              "value": {
+                "Float": 2.2
+              }
+            },
+            "zoom": {
+              "value": {
+                "Float": 7.0
+              }
+            },
+            "frequency": {
+              "value": {
+                "Float": 14.0
+              }
+            },
+            "complexity": {
+              "value": {
+                "Float": 4.0
+              }
+            },
+            "motion_blur": {
+              "value": {
+                "Float": 30.0
+              }
+            },
+            "seed": {
+              "value": {
+                "Float": 7.0
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

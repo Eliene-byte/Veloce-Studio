@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Veloce Studio">
+  <title>Veloce Studio</title>
+  <desc>Obturador de câmera estilizado formando a letra V, em gradiente Ciano Elétrico (#00E5FF) para Azul Profundo (#0077FF) sobre fundo escuro (#121214).</desc>
+  <defs>
+    <linearGradient id="veloceGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#00E5FF"/>
+      <stop offset="1" stop-color="#0077FF"/>
+    </linearGradient>
+    <linearGradient id="veloceGradAlt" x1="1" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#00E5FF"/>
+      <stop offset="1" stop-color="#0077FF"/>
+    </linearGradient>
+  </defs>
+  <!-- fundo escuro com cantos arredondados (janela fosca) -->
+  <rect x="0" y="0" width="512" height="512" rx="96" ry="96" fill="#121214"/>
+  <!-- anel do obturador -->
+  <circle cx="256" cy="256" r="176" fill="none" stroke="url(#veloceGrad)" stroke-width="28"/>
+  <!-- seis lâminas de obturador formando o "V" -->
+  <g fill="url(#veloceGrad)">
+    <!-- traço esquerdo do V (lâmina 1 e 2) -->
+    <polygon points="150,132 208,132 292,380 234,380"/>
+    <polygon points="208,132 256,132 316,326 268,326"/>
+    <!-- traço direito do V (lâmina 3 e 4) -->
+    <polygon points="362,132 304,132 220,380 278,380"/>
+    <polygon points="304,132 256,132 196,326 244,326"/>
+  </g>
+  <!-- lâminas do obturador (cinza escuro fosco, giradas em torno do centro) -->
+  <g fill="#1B1B1F" stroke="#2A2A32" stroke-width="4">
+    <polygon points="256,256 256,96 392,176"/>
+    <polygon points="256,256 412,256 332,396"/>
+    <polygon points="256,256 120,336 120,176"/>
+  </g>
+  <!-- vértice central do V em destaque -->
+  <circle cx="256" cy="380" r="26" fill="#00E5FF"/>
+</svg>

@@ -1,0 +1,34 @@
+[package]
+name = "veloce-gpu"
+description = "wgpu compositor: YUV/RGB layer sampling, linear-light premultiplied compositing in WGSL"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+veloce-color = { workspace = true }
+veloce-frame = { workspace = true }
+veloce-geom = { workspace = true }
+veloce-project = { workspace = true }
+veloce-render = { workspace = true }
+veloce-time = { workspace = true }
+wgpu = { version = "30", default-features = false, features = ["wgsl"] }
+bytemuck = "1"
+log = { workspace = true }
+pollster = "1"
+rayon = { workspace = true }
+
+[dev-dependencies]
+# The HLG → SDR reference values the shader is checked against.
+craft-color-transform = { workspace = true }
+pollster = "1"
+tempfile = "3"
+veloce-export = { workspace = true }
+image = { version = "0.25", default-features = false, features = ["png"] }
+wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
+veloce-media = { workspace = true }
+veloce-time = { workspace = true }

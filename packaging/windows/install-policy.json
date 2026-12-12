@@ -1,0 +1,27 @@
+{
+  "id": "veloce",
+  "name": "Veloce Studio",
+  "upgradeCode": "31E6FB14-9DBC-41DD-B24B-26B71FB31B62",
+  "sources": [
+    "veloce.wxs"
+  ],
+  "icon": "assets/app-icon/veloce.ico",
+  "localization": [],
+  "extensions": [
+    "UI"
+  ],
+  "payloads": [
+    "NOTICE",
+    "veloce-cli.exe",
+    "veloce.exe"
+  ],
+  "registry": [
+    [
+      "-1",
+      "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\veloce.exe",
+      "",
+      "[#FilmcraftExe]"
+    ]
+  ],
+  "mode": "dualScope"
+}

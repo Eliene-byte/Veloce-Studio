@@ -1,0 +1,39 @@
+{
+  "format": "veloce.effect-presets",
+  "version": 1,
+  "presets": [
+    {
+      "name": "Veloce ▸ Glow ▸ Dreamy Highlights",
+      "description": "Brilho onírico nos realces (VR Glow alto)",
+      "keyframes": "Scale",
+      "source_duration": 2540160000000,
+      "source_size": [
+        1920,
+        1080
+      ],
+      "effects": [
+        {
+          "effect": "vr_glow",
+          "enabled": true,
+          "params": {
+            "radius": {
+              "value": {
+                "Float": 220.0
+              }
+            },
+            "brightness": {
+              "value": {
+                "Float": 1.8
+              }
+            },
+            "saturation": {
+              "value": {
+                "Float": 1.25
+              }
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

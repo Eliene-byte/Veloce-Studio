@@ -1,0 +1,67 @@
+{
+  "format": "veloce.effect-presets",
+  "version": 1,
+  "presets": [
+    {
+      "name": "Veloce ▸ Speed ▸ Slow-Mo Ease",
+      "description": "Speed ramp suave: 100 % → 35 % (slow motion) → 100 %",
+      "keyframes": "AnchorToIn",
+      "source_duration": 762048000000,
+      "source_size": [
+        1920,
+        1080
+      ],
+      "effects": [
+        {
+          "effect": "time_remap",
+          "enabled": true,
+          "params": {
+            "speed": {
+              "value": {
+                "Float": 100.0
+              },
+              "keyframes": [
+                {
+                  "time": 0,
+                  "value": {
+                    "Float": 100.0
+                  },
+                  "interp": "EaseIn",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 254016000000,
+                  "value": {
+                    "Float": 35.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 558835200000,
+                  "value": {
+                    "Float": 35.0
+                  },
+                  "interp": "Linear",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                },
+                {
+                  "time": 762048000000,
+                  "value": {
+                    "Float": 100.0
+                  },
+                  "interp": "EaseOut",
+                  "out_influence": 0.3333333333333333,
+                  "in_influence": 0.3333333333333333
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}
