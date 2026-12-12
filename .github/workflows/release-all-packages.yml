@@ -359,7 +359,7 @@ jobs:
           PIN=$(sed -n 's/^const WASM_BINDGEN: &str = "\(.*\)";$/\1/p' xtask/src/main.rs)
           test "$WB" = "$PIN" || { echo "xtask pina wasm-bindgen $PIN, Cargo.lock tem $WB" >&2; exit 1; }
           echo "wasm-bindgen $WB"
-          cargo install wasm-bindgen-cli --version "$WB" --locked
+          cargo install wasm-bindgen-cli --version "=$WB"
 
       - name: Compilar a versão web (cargo xtask web)
         run: cargo xtask web
