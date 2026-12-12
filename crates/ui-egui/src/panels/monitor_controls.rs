@@ -247,6 +247,13 @@ fn choices(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, source_drag:
             app.request_repaint();
         }
     }
+    if which == Which::Program {
+        let compare = super::monitor_compare::load(ui.ctx());
+        let toggle = IconButton::new(IconId::new("eye")).label(tl!("Comparar Antes / Depois")).automation_key(format!("{prefix}.compare")).enabled(true);
+        if toggle.show(ui).response.clicked() {
+            super::monitor_compare::store(ui.ctx(), super::monitor_compare::Compare { on: !compare.on, ..compare });
+        }
+    }
     settings(app, ui, which);
 }
 

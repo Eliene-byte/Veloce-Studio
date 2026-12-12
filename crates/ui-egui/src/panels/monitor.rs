@@ -745,6 +745,9 @@ fn picture_video(app: &mut FilmcraftApp, ui: &mut egui::Ui, video_area: Rect, da
         let request = FrameRequest { target, rate, time, duration, prefix, compare: false };
         let prepared = prepare_picture(app, &ctx, which, &mv, &request);
         picture_canvas(app, ui, PicturePass { area: video_area, which, mv: &mv, frame: frame_size, texture: prepared.shown, reference: false, cinema, name });
+        if which == Which::Program {
+            crate::panels::monitor_compare::divider(ui, video_area);
+        }
     }
 }
 

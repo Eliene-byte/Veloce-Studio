@@ -38,6 +38,7 @@ pub mod meters;
 pub mod misc;
 pub mod mixer;
 pub mod monitor;
+pub(crate) mod monitor_compare;
 pub(crate) mod monitor_controls;
 pub(crate) mod monitor_time;
 pub(crate) mod monitor_transport;

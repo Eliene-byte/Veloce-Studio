@@ -37,6 +37,7 @@ pub mod stack_collapser;
 mod stretch;
 pub mod track;
 pub mod transitions;
+pub mod upscale_4k;
 pub mod vfx;
 
 use std::sync::Arc;

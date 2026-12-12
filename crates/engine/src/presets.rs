@@ -756,6 +756,17 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         &[("black", ParamValue::Color([0.05, 0.07, 0.09, 1.0])), ("white", ParamValue::Color([0.98, 1.0, 1.0, 1.0])), ("amount", f(18.0))],
     );
     let hdr_bc = effect("brightness_contrast", &[("brightness", f(10.0)), ("contrast", f(18.0))]);
+    // 4K AI Ultra presets: real registered effects only (the 4K pipeline itself is in render::upscale_4k).
+    let ai_sport_sharp = effect("unsharp_mask", &[("amount", f(120.0)), ("radius", f(1.2)), ("threshold", f(0.0))]);
+    let ai_sport_edge = effect("sharpen", &[("amount", f(35.0))]);
+    let ai_cinema_grain = effect("noise", &[("amount", f(3.0))]);
+    let ai_cinema_sharp = effect("unsharp_mask", &[("amount", f(40.0)), ("radius", f(0.8)), ("threshold", f(2.0))]);
+    let ai_rescue_sharp = effect("unsharp_mask", &[("amount", f(60.0)), ("radius", f(0.9)), ("threshold", f(4.0))]);
+    let ai_rescue_edge = effect("sharpen", &[("amount", f(10.0))]);
+    let ai_anime_sharp = effect("unsharp_mask", &[("amount", f(150.0)), ("radius", f(0.6)), ("threshold", f(0.0))]);
+    let ai_slowmo = effect("time_remap", &[("speed", f(50.0))]);
+    let ai_master_sharp = effect("unsharp_mask", &[("amount", f(80.0)), ("radius", f(1.0)), ("threshold", f(1.0))]);
+    let ai_master_grain = effect("noise", &[("amount", f(1.5))]);
     let mut all = vec![
         preset("Blur In", "Gaussian Blur from 60 to 0 over the first second", KeyframeMode::AnchorToIn, 10.0, vec![blur_in]),
         preset("Blur Out", "Gaussian Blur from 0 to 60 over the last second", KeyframeMode::AnchorToOut, 10.0, vec![blur_out]),
@@ -776,6 +787,12 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         preset("Veloce ▸ Flash ▸ Beat Transition", "Flash de luz branco no beat (transição por efeito)", KeyframeMode::AnchorToIn, 0.5, vec![flash]),
         preset("Veloce ▸ Color ▸ Cinema Teal & Orange", "Cor de cinema: sombras teal, realces laranja", KeyframeMode::Scale, 10.0, vec![teal_orange, teal_orange_bc]),
         preset("Veloce ▸ Color ▸ Crisp HDR Football", "HDR nítido para esportes: contraste alto e cor fria limpa", KeyframeMode::Scale, 10.0, vec![hdr_crisp, hdr_bc]),
+        preset("Veloce ▸ 4K AI Ultra ▸ Esportes & Ação", "Nitidez forte e realce de bordas para lances rápidos de esporte", KeyframeMode::Scale, 10.0, vec![ai_sport_sharp, ai_sport_edge]),
+        preset("Veloce ▸ 4K AI Ultra ▸ Restauração Cinema & Retrato Natural", "Nitidez suave com grão de filme leve para cenas e retratos", KeyframeMode::Scale, 10.0, vec![ai_cinema_sharp, ai_cinema_grain]),
+        preset("Veloce ▸ 4K AI Ultra ▸ Resgate de Vídeo Comprimido (TikTok/WhatsApp)", "Nitidez com limiar alto para não reforçar blocos de compressão", KeyframeMode::Scale, 10.0, vec![ai_rescue_sharp, ai_rescue_edge]),
+        preset("Veloce ▸ 4K AI Ultra ▸ Anime & Traço 2D", "Traço de linha nítido para animação e arte 2D", KeyframeMode::Scale, 10.0, vec![ai_anime_sharp]),
+        preset("Veloce ▸ 4K AI Ultra ▸ 120 FPS Fluid Slow-Mo", "Câmera lenta a 50 % para cenas de ação", KeyframeMode::AnchorToIn, 10.0, vec![ai_slowmo]),
+        preset("Veloce ▸ 4K AI Ultra ▸ 8K Master Remaster", "Nitidez de master com grão fino para entrega em alta resolução", KeyframeMode::Scale, 10.0, vec![ai_master_sharp, ai_master_grain]),
     ];
     all.extend(vault_presets());
     all
@@ -1582,9 +1599,9 @@ mod vault_tests {
 
     #[test]
     fn library_names_are_unique() {
-        // 19 hand-written presets + the vault's 650.
+        // 25 hand-written presets (19 + the six 4K AI Ultra presets) + the vault's total.
         let all = builtin_presets();
-        assert_eq!(all.len(), 19 + veloce_presets::after_effects_vault::total());
+        assert_eq!(all.len(), 25 + veloce_presets::after_effects_vault::total());
         let names: std::collections::BTreeSet<&str> = all.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names.len(), all.len(), "duplicate preset names");
     }
