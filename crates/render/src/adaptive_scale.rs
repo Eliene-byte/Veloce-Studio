@@ -1,8 +1,11 @@
 //! Preview resolution governor.
 //!
 //! During playback, every frame that overruns the 33 ms budget steps the preview scale one level
-//! down (1 → ½ → ¼ → ⅛) so playback stays fluid. The governor never raises the scale on its own:
-//! pausing or exporting calls [`AdaptiveScale::restore_full`], which returns to native resolution.
+//! down (1 → ½ → ¼ → ⅛) so playback stays fluid. The governor never raises the scale on its own.
+//!
+//! Each memory profile sets a base level. The preview starts at it and returns to it on pause
+//! ([`AdaptiveScale::settle`]): native resolution on 4 GB and up, ¼ on the 2 GB survival profile.
+//! Export always restores native resolution ([`AdaptiveScale::restore_full`]).
 
 /// Frame-time budget in milliseconds (about 30 fps).
 pub const FRAME_BUDGET_MS: f64 = 33.0;
@@ -40,11 +43,12 @@ impl PreviewScale {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct AdaptiveScale {
     current: PreviewScale,
+    base: PreviewScale,
 }
 
 impl Default for AdaptiveScale {
     fn default() -> Self {
-        Self { current: PreviewScale::Full }
+        Self { current: PreviewScale::Full, base: PreviewScale::Full }
     }
 }
 
@@ -52,6 +56,11 @@ impl AdaptiveScale {
     /// The scale to render the next frame at.
     pub fn scale(&self) -> PreviewScale {
         self.current
+    }
+
+    /// The level the preview starts from and returns to on pause.
+    pub fn base(&self) -> PreviewScale {
+        self.base
     }
 
     /// Feeds the duration of one played frame. Frames over budget step the scale down one level.
@@ -63,7 +72,21 @@ impl AdaptiveScale {
         self.current
     }
 
-    /// Returns to native resolution. Call on pause and before export.
+    /// Sets the base level (the memory profile's default). A different base moves the current level to it;
+    /// the same base again changes nothing, so a repeated settings apply does not reset a running preview.
+    pub fn set_base(&mut self, base: PreviewScale) {
+        if self.base != base {
+            self.base = base;
+            self.current = base;
+        }
+    }
+
+    /// Returns the preview to its base level. Call on pause.
+    pub fn settle(&mut self) {
+        self.current = self.base;
+    }
+
+    /// Returns to native resolution. Call before an export.
     pub fn restore_full(&mut self) {
         self.current = PreviewScale::Full;
     }
@@ -106,6 +129,35 @@ mod tests {
         s.restore_full();
         assert_eq!(s.scale(), PreviewScale::Full);
         assert!((s.scale().factor() - 1.0).abs() < f64::EPSILON);
+    }
+
+    #[test]
+    fn survival_base_starts_at_quarter_and_drops_straight_to_eighth() {
+        let mut s = AdaptiveScale::default();
+        s.set_base(PreviewScale::Quarter);
+        assert_eq!(s.scale(), PreviewScale::Quarter);
+        assert_eq!(s.observe_frame(40.0), PreviewScale::Eighth);
+        s.settle();
+        assert_eq!(s.scale(), PreviewScale::Quarter);
+    }
+
+    #[test]
+    fn export_restores_full_even_on_a_quarter_base() {
+        let mut s = AdaptiveScale::default();
+        s.set_base(PreviewScale::Quarter);
+        s.restore_full();
+        assert_eq!(s.scale(), PreviewScale::Full);
+        s.settle();
+        assert_eq!(s.scale(), PreviewScale::Quarter);
+    }
+
+    #[test]
+    fn repeating_the_same_base_keeps_the_running_level() {
+        let mut s = AdaptiveScale::default();
+        s.set_base(PreviewScale::Quarter);
+        s.observe_frame(40.0);
+        s.set_base(PreviewScale::Quarter);
+        assert_eq!(s.scale(), PreviewScale::Eighth);
     }
 
     #[test]

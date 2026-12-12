@@ -792,6 +792,17 @@ impl FrameServer {
         }
     }
 
+    /// Frees the cached frames down to the minimum budget, keeping the frames on screen. Called when the window
+    /// loses focus or is minimised (minimising also drops focus). Returns the budget in force, to restore with
+    /// [`FrameServer::set_cache_budget`] when focus comes back.
+    pub fn release_idle_frames(&self) -> usize {
+        let mut c = self.shared.done.lock().unwrap_or_else(PoisonError::into_inner);
+        let previous = c.budget;
+        c.budget = 16 << 20;
+        c.evict();
+        previous
+    }
+
     /// (bytes cached, budget).
     pub fn cache_usage(&self) -> (usize, usize) {
         let c = self.shared.done.lock().unwrap_or_else(PoisonError::into_inner);

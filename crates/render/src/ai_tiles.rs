@@ -50,6 +50,20 @@ pub struct Tile {
     pub padded: Rect,
 }
 
+/// Tile geometry: `core` is the tile edge and `margin` the context added on each side, both in pixels.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct TileConfig {
+    pub core: u32,
+    pub margin: u32,
+}
+
+impl TileConfig {
+    /// 256 × 256 core with a 16 px margin: the mid and high profiles.
+    pub const STANDARD: TileConfig = TileConfig { core: TILE_SIZE, margin: TILE_OVERLAP };
+    /// 128 × 128 core with an 8 px margin: the 2 GB survival profile.
+    pub const SURVIVAL: TileConfig = TileConfig { core: 128, margin: 8 };
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 struct Span {
     core_start: u32,
@@ -58,26 +72,32 @@ struct Span {
     pad_len: u32,
 }
 
-fn spans(dim: u32) -> Vec<Span> {
-    (0..dim.div_ceil(TILE_SIZE))
+fn spans(dim: u32, cfg: TileConfig) -> Vec<Span> {
+    (0..dim.div_ceil(cfg.core))
         .map(|i| {
-            let core_start = i * TILE_SIZE;
-            let core_len = TILE_SIZE.min(dim - core_start);
+            let core_start = i * cfg.core;
+            let core_len = cfg.core.min(dim - core_start);
             let core_end = core_start + core_len;
-            let pad_start = core_start.saturating_sub(TILE_OVERLAP);
-            let pad_end = core_end.saturating_add(TILE_OVERLAP).min(dim);
+            let pad_start = core_start.saturating_sub(cfg.margin);
+            let pad_end = core_end.saturating_add(cfg.margin).min(dim);
             Span { core_start, core_len, pad_start, pad_len: pad_end - pad_start }
         })
         .collect()
 }
 
-/// Splits a `width`×`height` frame into tiles. Returns an empty list for a zero-sized frame.
+/// Splits a `width`×`height` frame into 256 × 256 tiles with a 16 px margin. Returns an empty list for a
+/// zero-sized frame.
 pub fn plan_tiles(width: u32, height: u32) -> Vec<Tile> {
-    if width == 0 || height == 0 {
+    plan_tiles_with(width, height, TileConfig::STANDARD)
+}
+
+/// [`plan_tiles`] with the geometry `cfg`. Returns an empty list for a zero-sized frame or a zero core.
+pub fn plan_tiles_with(width: u32, height: u32, cfg: TileConfig) -> Vec<Tile> {
+    if width == 0 || height == 0 || cfg.core == 0 {
         return Vec::new();
     }
-    let xs = spans(width);
-    let ys = spans(height);
+    let xs = spans(width, cfg);
+    let ys = spans(height, cfg);
     let mut tiles = Vec::with_capacity(xs.len() * ys.len());
     for sy in &ys {
         for sx in &xs {
@@ -93,10 +113,15 @@ pub fn plan_tiles(width: u32, height: u32) -> Vec<Tile> {
 /// Working memory for one tile at `scale` (output side ÷ input side): the padded RGBA f32 input
 /// plus its upscaled output. Returns `None` for a non-finite or non-positive scale.
 pub fn working_bytes(scale: f64) -> Option<u64> {
+    working_bytes_with(TileConfig::STANDARD, scale)
+}
+
+/// [`working_bytes`] for the geometry `cfg`: the padded input side is `core + 2 × margin`.
+pub fn working_bytes_with(cfg: TileConfig, scale: f64) -> Option<u64> {
     if !scale.is_finite() || scale <= 0.0 {
         return None;
     }
-    let side_in = u64::from(TILE_SIZE + 2 * TILE_OVERLAP);
+    let side_in = u64::from(cfg.core) + 2 * u64::from(cfg.margin);
     let side_out = (side_in as f64 * scale).ceil() as u64;
     Some((side_in * side_in + side_out * side_out) * BYTES_PER_PIXEL)
 }
@@ -147,6 +172,28 @@ mod tests {
         let bytes = working_bytes(4.0).unwrap_or(u64::MAX);
         assert_eq!(bytes, (288 * 288 + 1152 * 1152) * 16);
         assert!(bytes < 64 * MIB);
+    }
+
+    #[test]
+    fn survival_tile_working_set_is_under_6_mb_up_to_factor_four() {
+        let bytes = working_bytes_with(TileConfig::SURVIVAL, 4.0).unwrap_or(u64::MAX);
+        assert_eq!(bytes, (144 * 144 + 576 * 576) * 16);
+        assert!(bytes < 6_000_000, "{bytes} bytes");
+    }
+
+    #[test]
+    fn survival_plan_uses_128_cores_with_an_8_px_margin() {
+        let tiles = plan_tiles_with(300, 128, TileConfig::SURVIVAL);
+        assert_eq!(tiles.len(), 3);
+        assert_eq!(tiles[0].core, Rect { x: 0, y: 0, w: 128, h: 128 });
+        assert_eq!(tiles[0].padded, Rect { x: 0, y: 0, w: 136, h: 128 });
+        assert_eq!(tiles[1].padded, Rect { x: 120, y: 0, w: 144, h: 128 });
+        assert_eq!(tiles[2].core, Rect { x: 256, y: 0, w: 44, h: 128 });
+    }
+
+    #[test]
+    fn zero_core_plans_no_tiles() {
+        assert!(plan_tiles_with(64, 64, TileConfig { core: 0, margin: 8 }).is_empty());
     }
 
     #[test]

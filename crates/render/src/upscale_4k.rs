@@ -1,6 +1,7 @@
 //! `4K AI Ultra`: a pure-Rust reconstruction pipeline for luma planes. No neural network, no downloads.
 //!
-//! [`process_luma`] runs these stages on every 256 × 256 core tile of [`ai_tiles::plan_tiles`]:
+//! [`process_luma`] runs these stages on every core tile of [`ai_tiles::plan_tiles_with`] (256 × 256 by default,
+//! 128 × 128 on the 2 GB profile):
 //! 1. temporal fusion of up to five frames around the centre: block motion at quarter-pixel precision
 //!    (exhaustive ±8 search, then refinement) and outlier rejection, so moving or occluded pixels do not
 //!    smear into ghosts ([`fuse_temporal`]);
@@ -25,7 +26,7 @@
 
 use std::f32::consts::{FRAC_PI_2, PI};
 
-use crate::ai_tiles::{Rect, TILE_SIZE, plan_tiles};
+use crate::ai_tiles::{Rect, TileConfig, plan_tiles_with};
 
 /// Source pixels of context read on each side of a core tile. A multiple of [`BLOCK`]. It covers the motion
 /// search (8 + block 8 + bilinear 1), the frequency split (2), de-blocking (1), local contrast (2) and the
@@ -337,9 +338,15 @@ fn upscale_window(src: &Plane, field: &Field, s: usize, win: (usize, usize, usiz
 /// The margin is wider than the operator's reach, so the tiles equal a whole-frame run and the seams are
 /// invisible.
 pub fn upscale_tiled(src: &Plane, s: usize) -> Result<Plane> {
+    upscale_tiled_with(src, s, TileConfig::STANDARD)
+}
+
+/// [`upscale_tiled`] with the tile geometry `cfg` of a memory profile. The margin must exceed the upscale kernel's
+/// reach (about 5 source pixels), which holds for both profiles.
+pub fn upscale_tiled_with(src: &Plane, s: usize, cfg: TileConfig) -> Result<Plane> {
     check_scale(s)?;
     let mut out = Plane::new(scaled(src.w, s)?, scaled(src.h, s)?)?;
-    for tile in plan_tiles(src.w as u32, src.h as u32) {
+    for tile in plan_tiles_with(src.w as u32, src.h as u32, cfg) {
         let (px, py, pw, ph) = rect_of(tile.padded);
         let (cx, cy, cw, ch) = rect_of(tile.core);
         let pad = src.crop(px, py, pw, ph)?;
@@ -721,6 +728,12 @@ fn run_window(frames: &[Plane], st: &Settings, core: (usize, usize, usize, usize
 /// centre one is the reference). Each 256 × 256 core tile is computed from a window with [`HALO`] pixels of
 /// context, and the core is pasted into the output.
 pub fn process_luma(frames: &[Plane], st: &Settings) -> Result<Plane> {
+    process_luma_with(frames, st, TileConfig::STANDARD)
+}
+
+/// [`process_luma`] with the core tile geometry `cfg`. Each core is computed from a window with [`HALO`] pixels of
+/// context whatever the geometry, so the stitched result does not depend on the tile size.
+pub fn process_luma_with(frames: &[Plane], st: &Settings, cfg: TileConfig) -> Result<Plane> {
     let first = frames.first().ok_or(UpscaleError::Empty)?;
     if frames.len() != st.frames {
         return Err(UpscaleError::Mismatch);
@@ -734,7 +747,7 @@ pub fn process_luma(frames: &[Plane], st: &Settings) -> Result<Plane> {
     check_unit(st.grain)?;
     let (w, h, s) = (first.w, first.h, st.scale);
     let mut out = Plane::new(scaled(w, s)?, scaled(h, s)?)?;
-    for tile in plan_tiles(w as u32, h as u32) {
+    for tile in plan_tiles_with(w as u32, h as u32, cfg) {
         let (cx, cy, cw, ch) = rect_of(tile.core);
         let x0 = cx.saturating_sub(HALO);
         let y0 = cy.saturating_sub(HALO);
@@ -755,10 +768,15 @@ pub fn process_luma(frames: &[Plane], st: &Settings) -> Result<Plane> {
 /// planes of intermediates, including the structure tensor) and the upscaled core. `None` for an out-of-range
 /// scale or zero frames.
 pub fn tile_working_bytes(scale: usize, frames: usize) -> Option<usize> {
+    tile_working_bytes_with(TileConfig::STANDARD, scale, frames)
+}
+
+/// [`tile_working_bytes`] for the core geometry `cfg`: the window is the core plus [`HALO`] on each side.
+pub fn tile_working_bytes_with(cfg: TileConfig, scale: usize, frames: usize) -> Option<usize> {
     if check_scale(scale).is_err() || frames == 0 {
         return None;
     }
-    let tile = TILE_SIZE as usize;
+    let tile = cfg.core as usize;
     let side = tile.checked_add(HALO.checked_mul(2)?)?;
     let window_floats = frames.checked_add(12)?.checked_mul(side.checked_mul(side)?)?;
     let out_side = tile.checked_mul(scale)?;
@@ -980,6 +998,30 @@ mod tests {
         let st = Preset4k::RestauracaoCinema.settings();
         let frames: Vec<Plane> = (0..st.frames).map(|k| hash_plane(40, 24, k as u64)).collect();
         assert_eq!(process_luma(&frames[..1], &st), Err(UpscaleError::Mismatch));
+    }
+
+    #[test]
+    fn survival_tiles_match_the_whole_frame() {
+        // 300 × 140 with 128-pixel cores: seams cross the frame in both directions.
+        let src = hash_plane(300, 140, 11);
+        let whole = edge_upscale_whole(&src, 2);
+        let tiled = upscale_tiled_with(&src, 2, TileConfig::SURVIVAL).expect("tiled");
+        assert!(max_abs_diff(&whole, &tiled) < 1e-5, "seam difference {}", max_abs_diff(&whole, &tiled));
+    }
+
+    #[test]
+    fn survival_pipeline_matches_the_standard_tiling() {
+        let st = Preset4k::RestauracaoCinema.settings();
+        let frames: Vec<Plane> = (0..st.frames).map(|k| hash_plane(300, 64, 30 + k as u64)).collect();
+        let small = process_luma_with(&frames, &st, TileConfig::SURVIVAL).expect("survival");
+        let standard = process_luma_with(&frames, &st, TileConfig::STANDARD).expect("standard");
+        assert!(max_abs_diff(&small, &standard) < 1e-5, "tiling difference {}", max_abs_diff(&small, &standard));
+    }
+
+    #[test]
+    fn survival_tile_working_set_is_under_6_mb_up_to_factor_four() {
+        let bytes = tile_working_bytes_with(TileConfig::SURVIVAL, 4, 5).unwrap_or(usize::MAX);
+        assert!(bytes < 6_000_000, "{bytes} bytes");
     }
 
     #[test]

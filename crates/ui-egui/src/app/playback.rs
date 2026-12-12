@@ -139,8 +139,8 @@ impl FilmcraftApp {
 
     pub fn stop(&mut self) {
         self.playback.playing = false;
-        // Pausing returns the preview to native resolution.
-        self.playback.frame_governor.restore_full();
+        // Pausing returns the preview to its base level: native resolution, or a quarter on the 2 GB profile.
+        self.playback.frame_governor.settle();
         self.playback.tts_preview = false;
         self.playback.stop_at = None;
         self.playback.rest_at = None;

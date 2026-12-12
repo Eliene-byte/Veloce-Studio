@@ -18,6 +18,25 @@ impl FilmcraftApp {
     /// stamp the project's media files on a worker thread and read the changed ones again
     /// ([`veloce_engine::media_watch`]).
     #[cfg(not(target_arch = "wasm32"))]
+    /// Losing focus (minimising drops it too) frees the cached frames down to the minimum budget; regaining focus
+    /// restores the budget in force before. A zero in the slot means nothing was released.
+    fn follow_window_focus(&mut self, ctx: &egui::Context, changed: bool, focused: bool) {
+        if !changed {
+            return;
+        }
+        let released_key = egui::Id::new("frames.releasedBudget");
+        if focused {
+            let previous: usize = ctx.data(|d| d.get_temp(released_key)).unwrap_or(0);
+            if previous > 0 {
+                self.frames.set_cache_budget(previous);
+                ctx.data_mut(|d| d.insert_temp(released_key, 0usize));
+            }
+        } else {
+            let previous = self.frames.release_idle_frames();
+            ctx.data_mut(|d| d.insert_temp(released_key, previous));
+        }
+    }
+
     pub(super) fn tick_media_refresh(&mut self, ctx: &egui::Context, now: f64) {
         if let Some(r) = self.session.poll_media_scan() {
             match r {
@@ -35,6 +54,7 @@ impl FilmcraftApp {
         let focused = self.native_window_focused.unwrap_or(false);
         let was_focused: bool = ctx.data(|d| d.get_temp(focus_key)).unwrap_or(focused);
         ctx.data_mut(|d| d.insert_temp(focus_key, focused));
+        self.follow_window_focus(ctx, focused != was_focused, focused);
         if !on || !veloce_engine::media_watch::has_media_files(&self.session.project) {
             return;
         }
