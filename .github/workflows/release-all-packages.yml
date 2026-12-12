@@ -1,0 +1,416 @@
+name: Release all packages
+
+# Builds every Veloce Studio package in parallel and publishes them as the v0.0.1 release.
+# Run it from the Actions tab: "Release all packages" > "Run workflow" (branch arena/2cad7bfe-veloce-studio).
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  VERSION: "0.0.1"
+  CARGO_TERM_COLOR: always
+
+concurrency:
+  group: release-all-packages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  # ---------------------------------------------------------------- Windows x64: portable zip + Inno Setup
+  build-windows:
+    name: Windows x64 (portátil + Setup)
+    runs-on: windows-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust estável
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compilar veloce-studio (release)
+        shell: bash
+        env:
+          # Static C runtime for this target only, as packaging/windows/package.ps1 does: no VC++ redistributable needed.
+          CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS: "-C target-feature=+crt-static"
+        run: cargo build --release -p veloce-studio
+
+      - name: Montar pasta de stage, zip portátil e Setup.exe (Inno Setup)
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = $env:VERSION
+          $root = $env:GITHUB_WORKSPACE
+
+          $exe = Join-Path $root 'target\release\veloce-studio.exe'
+          if (-not (Test-Path $exe)) { throw "Binário ausente: $exe" }
+
+          $build = Join-Path $root 'build\windows'
+          $stage = Join-Path $build 'stage'
+          $out = Join-Path $build 'out'
+          $release = Join-Path $root 'release-assets'
+          Remove-Item -Recurse -Force $build -ErrorAction SilentlyContinue
+          New-Item -ItemType Directory -Force -Path $stage, $out, $release | Out-Null
+
+          # Stage: the single source for both the portable zip and the installer.
+          Copy-Item $exe (Join-Path $stage 'veloce-studio.exe')
+          New-Item -ItemType Directory -Force -Path (Join-Path $stage 'assets') | Out-Null
+          if (Test-Path (Join-Path $root 'assets')) {
+            Copy-Item (Join-Path $root 'assets\*') (Join-Path $stage 'assets') -Recurse -Force
+          }
+          Copy-Item (Join-Path $root 'README.md') $stage
+
+          # Portable zip: veloce-studio.exe + assets\ + README.md at the archive root.
+          $zip = Join-Path $release "Veloce-Studio-v$version-Windows-x64-Portable.zip"
+          Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $zip -Force
+
+          # Inno Setup compiler: preinstalled on windows-latest; Chocolatey is the fallback.
+          function Find-Iscc {
+            $cmd = Get-Command iscc -ErrorAction SilentlyContinue
+            if ($cmd) { return $cmd.Source }
+            foreach ($p in @((Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'), (Join-Path $env:ProgramFiles 'Inno Setup 6\ISCC.exe'))) {
+              if (Test-Path $p) { return $p }
+            }
+            return $null
+          }
+          $iscc = Find-Iscc
+          if (-not $iscc) {
+            choco install innosetup --no-progress -y | Out-Host
+            $iscc = Find-Iscc
+          }
+          if (-not $iscc) { throw 'ISCC.exe (Inno Setup) não encontrado' }
+
+          # Generated script. Single-quoted here-string: Inno's braces are not expanded by PowerShell.
+          $issTemplate = @'
+          #define MyAppName "Veloce Studio"
+          #define MyAppVersion "0.0.1"
+          #define MyAppExe "veloce-studio.exe"
+          #define StageDir "__STAGE__"
+          #define OutDir "__OUT__"
+
+          [Setup]
+          AppId={{6F1B3C2A-8D4E-4A7B-9C15-3E2D7A9F0B41}
+          AppName={#MyAppName}
+          AppVersion={#MyAppVersion}
+          AppVerName={#MyAppName} {#MyAppVersion}
+          AppPublisher=Learning Machines LLC
+          AppPublisherURL=https://getartcraft.com/apps/veloce
+          DefaultDirName={autopf}\{#MyAppName}
+          DefaultGroupName={#MyAppName}
+          DisableProgramGroupPage=yes
+          OutputDir={#OutDir}
+          OutputBaseFilename=Veloce-Studio-v{#MyAppVersion}-Windows-x64-Setup
+          SetupIconFile=__ICON__
+          UninstallDisplayIcon={app}\assets\app-icon\veloce.ico
+          UninstallDisplayName={#MyAppName}
+          Compression=lzma2/max
+          SolidCompression=yes
+          WizardStyle=modern
+          ArchitecturesAllowed=x64compatible
+          ArchitecturesInstallIn64BitMode=x64compatible
+          PrivilegesRequired=admin
+          ChangesAssociations=yes
+
+          [Languages]
+          Name: "brazilianportuguese"; MessagesFile: "compiler:Languages\BrazilianPortuguese.isl"
+
+          [Tasks]
+          Name: "desktopicon"; Description: "Criar atalho na Área de Trabalho"; GroupDescription: "Atalhos:"; Flags: unchecked
+
+          [Files]
+          Source: "{#StageDir}\{#MyAppExe}"; DestDir: "{app}"; Flags: ignoreversion
+          Source: "{#StageDir}\README.md"; DestDir: "{app}"; Flags: ignoreversion
+          Source: "{#StageDir}\assets\*"; DestDir: "{app}\assets"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+          [Icons]
+          Name: "{group}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\assets\app-icon\veloce.ico"
+          Name: "{group}\Desinstalar {#MyAppName}"; Filename: "{uninstallexe}"
+          Name: "{autodesktop}\{#MyAppName}"; Filename: "{app}\{#MyAppExe}"; IconFilename: "{app}\assets\app-icon\veloce.ico"; Tasks: desktopicon
+
+          [Registry]
+          Root: HKA; Subkey: "Software\Classes\.veloce"; ValueType: string; ValueName: ""; ValueData: "VeloceStudio.Project"; Flags: uninsdeletevalue
+          Root: HKA; Subkey: "Software\Classes\VeloceStudio.Project"; ValueType: string; ValueName: ""; ValueData: "Projeto Veloce Studio"; Flags: uninsdeletekey
+          Root: HKA; Subkey: "Software\Classes\VeloceStudio.Project\DefaultIcon"; ValueType: string; ValueName: ""; ValueData: "{app}\assets\app-icon\veloce.ico"
+          Root: HKA; Subkey: "Software\Classes\VeloceStudio.Project\shell\open\command"; ValueType: string; ValueName: ""; ValueData: """{app}\{#MyAppExe}"" ""%1"""
+
+          [Run]
+          Filename: "{app}\{#MyAppExe}"; Description: "Abrir {#MyAppName}"; Flags: nowait postinstall skipifsilent
+          '@
+
+          $iconPath = Join-Path $stage 'assets\app-icon\veloce.ico'
+          $issText = $issTemplate.Replace('__STAGE__', $stage).Replace('__OUT__', $out).Replace('__ICON__', $iconPath)
+          $iss = Join-Path $out 'veloce-setup.iss'
+          # UTF-8 with BOM: the script contains accented text ("Área", "Projeto").
+          [System.IO.File]::WriteAllText($iss, $issText, [System.Text.UTF8Encoding]::new($true))
+
+          & $iscc $iss | Out-Host
+          if ($LASTEXITCODE -ne 0) { throw "ISCC falhou com código $LASTEXITCODE" }
+          Copy-Item (Join-Path $out "Veloce-Studio-v$version-Windows-x64-Setup.exe") $release
+
+          foreach ($name in @("Veloce-Studio-v$version-Windows-x64-Portable.zip", "Veloce-Studio-v$version-Windows-x64-Setup.exe")) {
+            if (-not (Test-Path (Join-Path $release $name))) { throw "Ausente: $name" }
+          }
+          Get-ChildItem $release | Format-Table Name, Length | Out-Host
+
+      - name: Enviar artefatos do Windows
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------- Linux x64: portable tar.gz + Debian package
+  build-linux:
+    name: Linux x64 (portátil + .deb)
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Dependências do sistema
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          # libclang-dev and cmake: the default `whisper` feature builds whisper.cpp with bindgen.
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev pkg-config dpkg-dev libclang-dev cmake
+
+      - name: Rust estável
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compilar veloce-studio (release)
+        run: cargo build --release -p veloce-studio
+
+      - name: Empacotar tar.gz portátil e .deb
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN=target/release/veloce-studio
+          test -x "$BIN" || { echo "binário ausente: $BIN" >&2; exit 1; }
+          echo "Dependências de biblioteca do binário:"; ldd "$BIN" | sort || true
+
+          RELEASE=release-assets
+          mkdir -p "$RELEASE"
+          BUILD=build/linux
+          rm -rf "$BUILD"; mkdir -p "$BUILD"
+
+          # Portable tar.gz: binary + assets/ + README.md under one folder.
+          PORT="Veloce-Studio-v$VERSION-Linux-x64-Portable"
+          mkdir -p "$BUILD/$PORT"
+          cp "$BIN" "$BUILD/$PORT/veloce-studio"
+          cp README.md "$BUILD/$PORT/"
+          if [ -d assets ]; then cp -r assets "$BUILD/$PORT/assets"; fi
+          tar -C "$BUILD" -czf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" "$PORT"
+
+          # Debian package: files from the repo's own desktop entry and MIME definition, renamed to veloce-studio.
+          D="$BUILD/deb"
+          mkdir -p "$D/DEBIAN" "$D/usr/bin" "$D/usr/share/applications" "$D/usr/share/mime/packages" \
+                   "$D/usr/share/icons/hicolor" "$D/usr/share/doc/veloce-studio"
+          install -m755 "$BIN" "$D/usr/bin/veloce-studio"
+          sed -e 's/^Exec=veloce /Exec=veloce-studio /' -e 's/^TryExec=veloce$/TryExec=veloce-studio/' \
+            packaging/linux/ai.storyteller.veloce.desktop > "$D/usr/share/applications/ai.storyteller.veloce.desktop"
+          install -m644 packaging/linux/ai.storyteller.veloce.mime.xml "$D/usr/share/mime/packages/ai.storyteller.veloce.mime.xml"
+          ICON_DEST="$PWD/$D/usr/share/icons/hicolor"
+          (cd assets/app-icon/hicolor && find . -name '*.png' -print0 | xargs -0 -I{} install -Dm644 {} "$ICON_DEST/{}")
+          install -m644 README.md "$D/usr/share/doc/veloce-studio/README.md"
+
+          INSTALLED_KB=$(du -sk "$D/usr" | cut -f1)
+          cat > "$D/DEBIAN/control" <<EOF
+          Package: veloce-studio
+          Version: $VERSION
+          Section: video
+          Priority: optional
+          Architecture: amd64
+          Installed-Size: $INSTALLED_KB
+          Maintainer: Learning Machines LLC <https://getartcraft.com/apps/veloce>
+          Depends: libc6, libasound2, libgtk-3-0, libwayland-client0, libxkbcommon0
+          Homepage: https://getartcraft.com/apps/veloce
+          Description: Veloce Studio, editor de vídeo não-linear
+           Timeline multitrack, correção de cor, efeitos, áudio e exportação.
+          EOF
+          cat > "$D/DEBIAN/postinst" <<'EOF'
+          #!/bin/sh
+          set -e
+          command -v update-mime-database >/dev/null 2>&1 && update-mime-database /usr/share/mime || true
+          command -v update-desktop-database >/dev/null 2>&1 && update-desktop-database /usr/share/applications || true
+          command -v gtk-update-icon-cache >/dev/null 2>&1 && gtk-update-icon-cache -q -t /usr/share/icons/hicolor || true
+          exit 0
+          EOF
+          chmod 755 "$D/DEBIAN/postinst"
+          dpkg-deb --build --root-owner-group "$D" "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
+
+          dpkg-deb -I "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
+          tar -tzf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" | head -20
+          ls -la "$RELEASE"
+
+      - name: Enviar artefatos do Linux
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-x64
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------- macOS: portable zip + DMG
+  build-macos:
+    name: macOS (portátil + .dmg)
+    runs-on: macos-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust estável
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: Compilar veloce-studio (release)
+        run: cargo build --release -p veloce-studio
+
+      - name: Montar Veloce Studio.app, zip portátil e DMG
+        shell: bash
+        run: |
+          set -euo pipefail
+          BIN=target/release/veloce-studio
+          test -x "$BIN" || { echo "binário ausente: $BIN" >&2; exit 1; }
+
+          RELEASE=release-assets
+          mkdir -p "$RELEASE"
+          BUILD=build/macos
+          rm -rf "$BUILD"; mkdir -p "$BUILD"
+
+          APP="$BUILD/Veloce Studio.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp "$BIN" "$APP/Contents/MacOS/Veloce Studio"
+          cp assets/app-icon/veloce.icns "$APP/Contents/Resources/Veloce Studio.icns"
+          # Info.plist from the repo's template (CFBundleExecutable and CFBundleIconFile match the names above).
+          sed -e "s/@VERSION@/$VERSION/g" -e "s/@SHORT_VERSION@/$VERSION/g" -e "s/@BUILD_SHA@/$GITHUB_SHA/g" \
+            packaging/macos/Info.plist.in > "$APP/Contents/Info.plist"
+          plutil -lint "$APP/Contents/Info.plist"
+          # Ad-hoc signature: Apple silicon will not run an unsigned bundle. Not notarized, so Gatekeeper asks once.
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+
+          # Portable zip: the .app + README.md, archived with ditto so the bundle keeps its attributes.
+          PORT="$BUILD/Veloce-Studio-macOS-Portable"
+          mkdir -p "$PORT"
+          cp -R "$APP" "$PORT/"
+          cp README.md "$PORT/"
+          ditto -c -k --sequesterRsrc --keepParent "$PORT" "$RELEASE/Veloce-Studio-v$VERSION-macOS-Portable.zip"
+
+          # Installer DMG: the .app next to an Applications shortcut.
+          DMG_STAGE="$BUILD/dmg"
+          mkdir -p "$DMG_STAGE"
+          cp -R "$APP" "$DMG_STAGE/"
+          ln -s /Applications "$DMG_STAGE/Applications"
+          hdiutil create -volname "Veloce Studio" -srcfolder "$DMG_STAGE" -ov -format UDZO \
+            "$RELEASE/Veloce-Studio-v$VERSION-macOS-Installer.dmg"
+
+          ls -la "$RELEASE"
+
+      - name: Enviar artefatos do macOS
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------- WebAssembly / browser (non-blocking)
+  build-web:
+    name: Web (WebAssembly)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Rust estável com wasm32
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache do Cargo
+        uses: Swatinem/rust-cache@v2
+
+      - name: wasm-bindgen CLI (versão exata do crate)
+        shell: bash
+        run: |
+          set -euo pipefail
+          # xtask pins the crate version (WASM_BINDGEN); the CLI must match it exactly.
+          WB=$(sed -n 's/^const WASM_BINDGEN: &str = "\(.*\)";$/\1/p' xtask/src/main.rs)
+          echo "wasm-bindgen $WB"
+          cargo install wasm-bindgen-cli --version "$WB" --locked
+
+      - name: Compilar a versão web (cargo xtask web)
+        run: cargo xtask web
+
+      - name: Empacotar o site estático
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p release-assets build/web
+          rm -rf build/web/Veloce-Studio-Web
+          cp -r target/web/dist build/web/Veloce-Studio-Web
+          (cd build/web && zip -qr "$GITHUB_WORKSPACE/release-assets/Veloce-Studio-v$VERSION-Web-WASM.zip" Veloce-Studio-Web)
+          unzip -l "release-assets/Veloce-Studio-v$VERSION-Web-WASM.zip" | tail -5
+
+      - name: Enviar artefatos da Web
+        uses: actions/upload-artifact@v4
+        with:
+          name: web-wasm
+          path: release-assets/
+          if-no-files-found: error
+          retention-days: 7
+
+  # ---------------------------------------------------------------- publish the v0.0.1 release
+  publish-release:
+    name: Publicar Release v0.0.1
+    needs: [build-windows, build-linux, build-macos, build-web]
+    # Runs as long as Windows built; a failed Linux, macOS or Web job leaves its files out of the release.
+    if: ${{ always() && needs.build-windows.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Baixar todos os artefatos
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+          merge-multiple: true
+
+      - name: Listar pacotes
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -la release-assets
+          echo "Resultado por job: windows=${{ needs.build-windows.result }} linux=${{ needs.build-linux.result }} macos=${{ needs.build-macos.result }} web=${{ needs.build-web.result }}"
+
+      - name: Criar a Release v0.0.1
+        uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tag_name: v0.0.1
+          name: Veloce Studio v0.0.1
+          prerelease: true
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            release-assets/*.zip
+            release-assets/*.tar.gz
+            release-assets/*.exe
+            release-assets/*.deb
+            release-assets/*.dmg
