@@ -1569,6 +1569,17 @@ mod vault_tests {
         }
     }
 
+    /// `effect_instance` falls back to a default effect for an unknown id, so the registry is checked here
+    /// directly: every lane of every vault preset must name a registered effect.
+    #[test]
+    fn every_vault_lane_names_a_registered_effect() {
+        for p in veloce_presets::after_effects_vault::presets() {
+            for lane in &p.lanes {
+                assert!(veloce_project::find_effect(lane.effect).is_some(), "{}: unknown effect {}", p.name, lane.effect);
+            }
+        }
+    }
+
     #[test]
     fn library_names_are_unique() {
         // 19 hand-written presets + the vault's 650.

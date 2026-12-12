@@ -29,11 +29,12 @@ pub enum Category {
     GlowLuz,
     CorLuts,
     TextoAnimacao,
+    Audio,
 }
 
 impl Category {
     /// Every category, in display order.
-    pub const ALL: [Category; 6] = [Category::Transicoes, Category::Shakes, Category::Velocity, Category::GlowLuz, Category::CorLuts, Category::TextoAnimacao];
+    pub const ALL: [Category; 7] = [Category::Transicoes, Category::Shakes, Category::Velocity, Category::GlowLuz, Category::CorLuts, Category::TextoAnimacao, Category::Audio];
 
     /// Display name (the second level of a preset's `▸` path).
     pub const fn label(self) -> &'static str {
@@ -44,6 +45,7 @@ impl Category {
             Category::GlowLuz => "Glow & Luz",
             Category::CorLuts => "Cor & LUTs",
             Category::TextoAnimacao => "Texto & Animação",
+            Category::Audio => "Áudio & Mixagem",
         }
     }
 
@@ -56,6 +58,7 @@ impl Category {
             Category::GlowLuz => 90,
             Category::CorLuts => 70,
             Category::TextoAnimacao => 60,
+            Category::Audio => 120,
         }
     }
 }
@@ -829,17 +832,22 @@ pub const FAMILIES: &[Family] = &[
 
 /// Every preset of the vault (650), built from the families and their variants, in table order.
 pub fn presets() -> Vec<Preset> {
-    FAMILIES.iter().flat_map(|f| f.vars.iter().map(move |v| build(f, v))).collect()
+    let mut all: Vec<Preset> = FAMILIES.iter().flat_map(|f| f.vars.iter().map(move |v| build(f, v))).collect();
+    all.extend(crate::audio_chains::presets());
+    all
 }
 
 /// How many presets a category holds.
 pub fn count(category: Category) -> usize {
+    if category == Category::Audio {
+        return crate::audio_chains::count();
+    }
     FAMILIES.iter().filter(|f| f.category == category).map(|f| f.vars.len()).sum()
 }
 
 /// How many presets the vault holds in total.
 pub fn total() -> usize {
-    FAMILIES.iter().map(|f| f.vars.len()).sum()
+    Category::ALL.iter().map(|c| count(*c)).sum()
 }
 
 /// Builds one preset: `family` at `var`'s duration and intensity.
@@ -937,13 +945,13 @@ mod tests {
         for c in Category::ALL {
             assert_eq!(count(c), c.target(), "{}", c.label());
         }
-        assert_eq!(total(), 650);
+        assert_eq!(total(), 770);
     }
 
     #[test]
     fn names_are_unique_and_every_preset_checks() {
         let all = presets();
-        assert_eq!(all.len(), 650);
+        assert_eq!(all.len(), 770);
         let names: HashSet<&str> = all.iter().map(|p| p.name.as_str()).collect();
         assert_eq!(names.len(), all.len(), "duplicate preset names");
         for p in &all {
