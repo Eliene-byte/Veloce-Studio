@@ -4049,6 +4049,7 @@ dependencies = [
  "veloce-interchange",
  "veloce-isobmff",
  "veloce-media",
+ "veloce-presets",
  "veloce-project",
  "veloce-render",
  "veloce-scopes",
@@ -4274,6 +4275,10 @@ dependencies = [
  "tempfile",
  "windows",
 ]
+
+[[package]]
+name = "veloce-presets"
+version = "1.0.0"
 
 [[package]]
 name = "veloce-project"

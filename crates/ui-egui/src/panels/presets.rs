@@ -37,7 +37,7 @@ impl PresetNode {
 fn preset_tree(presets: &[EffectPreset], filter: &str) -> PresetNode {
     let mut root = PresetNode::default();
     for (i, p) in presets.iter().enumerate() {
-        if !crate::i18n::matches_query(&p.name, filter) {
+        if !(crate::i18n::matches_query(&p.name, filter) || crate::i18n::matches_query(&p.description, filter)) {
             continue;
         }
         let parts: Vec<&str> = p.name.split(" ▸ ").map(str::trim).filter(|s| !s.is_empty()).collect();

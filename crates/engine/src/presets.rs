@@ -756,7 +756,7 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         &[("black", ParamValue::Color([0.05, 0.07, 0.09, 1.0])), ("white", ParamValue::Color([0.98, 1.0, 1.0, 1.0])), ("amount", f(18.0))],
     );
     let hdr_bc = effect("brightness_contrast", &[("brightness", f(10.0)), ("contrast", f(18.0))]);
-    vec![
+    let mut all = vec![
         preset("Blur In", "Gaussian Blur from 60 to 0 over the first second", KeyframeMode::AnchorToIn, 10.0, vec![blur_in]),
         preset("Blur Out", "Gaussian Blur from 0 to 60 over the last second", KeyframeMode::AnchorToOut, 10.0, vec![blur_out]),
         preset("Fade In", "Opacity 0 → 100 % over the first second", KeyframeMode::AnchorToIn, 10.0, vec![fade_in]),
@@ -776,7 +776,65 @@ pub fn builtin_presets() -> Vec<EffectPreset> {
         preset("Veloce ▸ Flash ▸ Beat Transition", "Flash de luz branco no beat (transição por efeito)", KeyframeMode::AnchorToIn, 0.5, vec![flash]),
         preset("Veloce ▸ Color ▸ Cinema Teal & Orange", "Cor de cinema: sombras teal, realces laranja", KeyframeMode::Scale, 10.0, vec![teal_orange, teal_orange_bc]),
         preset("Veloce ▸ Color ▸ Crisp HDR Football", "HDR nítido para esportes: contraste alto e cor fria limpa", KeyframeMode::Scale, 10.0, vec![hdr_crisp, hdr_bc]),
-    ]
+    ];
+    all.extend(vault_presets());
+    all
+}
+
+/// The After Effects vault (`veloce_presets::after_effects_vault`): 650 parametric presets, built
+/// here from constant data. A preset whose parameter does not match the registry is skipped; the
+/// vault's tests check that none is.
+fn vault_presets() -> Vec<EffectPreset> {
+    veloce_presets::after_effects_vault::presets().iter().filter_map(vault_effect_preset).collect()
+}
+
+fn vault_effect_preset(p: &veloce_presets::after_effects_vault::Preset) -> Option<EffectPreset> {
+    use veloce_presets::after_effects_vault::{Anchor, Value};
+    let mut effects: Vec<EffectInstance> = Vec::new();
+    for lane in &p.lanes {
+        let at = match effects.iter().position(|e| e.effect == lane.effect) {
+            Some(i) => i,
+            None => {
+                effects.push(effect_instance(lane.effect));
+                effects.len() - 1
+            }
+        };
+        let param = effects.get_mut(at)?.params.get_mut(lane.param)?;
+        match &lane.value {
+            Value::Colour(c) => {
+                let colour = ParamValue::Color(*c);
+                if std::mem::discriminant(&colour) != std::mem::discriminant(&param.value) {
+                    return None;
+                }
+                param.value = colour;
+            }
+            Value::Scalar(points) => set_points(param, points, |v| ParamValue::Float(f64::from(v)))?,
+            Value::Along { dir, points } => {
+                let (cx, cy) = veloce_presets::after_effects_vault::FRAME_CENTER;
+                set_points(param, points, |d| {
+                    ParamValue::Vec2(Vec2::new(f64::from(cx) + f64::from(dir.0) * f64::from(d), f64::from(cy) + f64::from(dir.1) * f64::from(d)))
+                })?
+            }
+        }
+    }
+    let keyframes = match p.anchor {
+        Anchor::Scale => KeyframeMode::Scale,
+        Anchor::In => KeyframeMode::AnchorToIn,
+        Anchor::Out => KeyframeMode::AnchorToOut,
+    };
+    Some(preset(&p.name, &p.description, keyframes, f64::from(p.seconds), effects))
+}
+
+/// Sets a parameter to `points` (one point: a constant). The value kind must match the parameter's.
+fn set_points(param: &mut Param, points: &[(f32, f32)], make: impl Fn(f32) -> ParamValue) -> Option<()> {
+    let keys: Vec<Keyframe> = points.iter().map(|&(t, v)| Keyframe::new(Tick((f64::from(t) * TICKS_PER_SECOND as f64).round() as i64), make(v))).collect();
+    let first = keys.first()?.value.clone();
+    if std::mem::discriminant(&first) != std::mem::discriminant(&param.value) {
+        return None;
+    }
+    param.value = first;
+    param.keyframes = if keys.len() > 1 { keys } else { Vec::new() };
+    Some(())
 }
 
 // ---------------------------------------------------------------- save / apply
@@ -1494,5 +1552,29 @@ mod merge_tests {
         let mut lib: Vec<(String, u32)> = Vec::new();
         merge_by_key(&mut lib, (0..200_000).map(|i| (format!("preset {i}"), i)).collect(), |x| x.0.clone());
         assert_eq!(lib.len(), 200_000);
+    }
+}
+
+#[cfg(test)]
+mod vault_tests {
+    use super::*;
+
+    #[test]
+    fn every_vault_preset_converts_and_validates() {
+        let vault = vault_presets();
+        assert_eq!(vault.len(), veloce_presets::after_effects_vault::total(), "a vault preset failed to convert");
+        for p in &vault {
+            validate_preset(p).unwrap_or_else(|e| panic!("{}: {e}", p.name));
+            assert!(p.builtin && p.source_duration.0 > 0, "{}", p.name);
+        }
+    }
+
+    #[test]
+    fn library_names_are_unique() {
+        // 19 hand-written presets + the vault's 650.
+        let all = builtin_presets();
+        assert_eq!(all.len(), 19 + veloce_presets::after_effects_vault::total());
+        let names: std::collections::BTreeSet<&str> = all.iter().map(|p| p.name.as_str()).collect();
+        assert_eq!(names.len(), all.len(), "duplicate preset names");
     }
 }

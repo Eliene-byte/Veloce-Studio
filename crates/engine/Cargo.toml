@@ -29,6 +29,7 @@ veloce-media = { workspace = true }
 craft-media = { workspace = true, features = ["mxf"] }
 veloce-codecs = { workspace = true }
 veloce-project = { workspace = true }
+veloce-presets = { workspace = true }
 veloce-edit = { workspace = true }
 veloce-render = { workspace = true }
 veloce-scopes = { workspace = true }
