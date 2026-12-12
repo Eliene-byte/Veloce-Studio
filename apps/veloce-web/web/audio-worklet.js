@@ -1,7 +1,7 @@
 // Veloce Studio web audio output (AudioWorklet). The UI thread mixes audio ahead and posts
 // interleaved stereo Float32Array blocks; this processor plays them in order and reports how many
 // frames it actually played (with its currentTime), which drives the playback clock.
-class FilmcraftOutput extends AudioWorkletProcessor {
+class VeloceOutput extends AudioWorkletProcessor {
   constructor() {
     super();
     this.queue = [];
@@ -56,4 +56,4 @@ class FilmcraftOutput extends AudioWorkletProcessor {
   }
 }
 
-registerProcessor("veloce-output", FilmcraftOutput);
+registerProcessor("veloce-output", VeloceOutput);
