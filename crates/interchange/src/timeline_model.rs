@@ -201,7 +201,7 @@ fn from_channels(channels: shared::AudioChannels) -> film::AudioChannels {
         shared::AudioChannels::Stereo => film::AudioChannels::Stereo,
         shared::AudioChannels::Surround51 => film::AudioChannels::Surround51,
         shared::AudioChannels::Adaptive => film::AudioChannels::Adaptive,
-        // Veloce Studio has no 7.1 track layout yet, although  CRAFTVELOCEFMT 's schema 22 already allows one in a
+        // Veloce Studio has no 7.1 track layout yet, although craft-fcproj-format's schema 22 already allows one in a
         // project file. Before the shared model learned it, a 7.1 layout was unknown and the track kept the default,
         // Stereo; keep that, and say so in the import report ([`report_surround71`]).
         shared::AudioChannels::Surround71 => film::AudioChannels::Stereo,

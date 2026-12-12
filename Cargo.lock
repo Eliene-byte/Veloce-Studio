@@ -1799,7 +1799,7 @@ dependencies = [
 ]
 
 [[package]]
-name = " CRAFTVELOCEFMT "
+name = "craft-fcproj-format"
 version = "0.1.0"
 source = "git+https://github.com/storytold/craft-libs?rev=f9bc79a98c309c908380f4b75015384ba6ccc324#f9bc79a98c309c908380f4b75015384ba6ccc324"
 dependencies = [
@@ -4109,7 +4109,7 @@ version = "1.0.0"
 dependencies = [
  "chrono",
  "craft-docpath",
- " CRAFTVELOCEFMT ",
+ "craft-fcproj-format",
  "veloce-media",
  "veloce-project",
  "veloce-time",

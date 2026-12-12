@@ -91,7 +91,7 @@ jobs:
           # Generated script. Single-quoted here-string: Inno's braces are not expanded by PowerShell.
           $issTemplate = @'
           #define MyAppName "Veloce Studio"
-          #define MyAppVersion "0.0.1"
+          #define MyAppVersion "__VERSION__"
           #define MyAppExe "veloce-studio.exe"
           #define StageDir "__STAGE__"
           #define OutDir "__OUT__"
@@ -146,7 +146,7 @@ jobs:
           '@
 
           $iconPath = Join-Path $stage 'assets\app-icon\veloce.ico'
-          $issText = $issTemplate.Replace('__STAGE__', $stage).Replace('__OUT__', $out).Replace('__ICON__', $iconPath)
+          $issText = $issTemplate.Replace('__VERSION__', $version).Replace('__STAGE__', $stage).Replace('__OUT__', $out).Replace('__ICON__', $iconPath)
           $iss = Join-Path $out 'veloce-setup.iss'
           # UTF-8 with BOM: the script contains accented text ("Área", "Projeto").
           [System.IO.File]::WriteAllText($iss, $issText, [System.Text.UTF8Encoding]::new($true))
@@ -183,7 +183,7 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           # libclang-dev and cmake: the default `whisper` feature builds whisper.cpp with bindgen.
-          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev pkg-config dpkg-dev libclang-dev cmake
+          sudo apt-get install -y libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev libssl-dev pkg-config dpkg-dev libclang-dev cmake
 
       - name: Rust estável
         uses: dtolnay/rust-toolchain@stable
@@ -353,8 +353,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          # xtask pins the crate version (WASM_BINDGEN); the CLI must match it exactly.
-          WB=$(sed -n 's/^const WASM_BINDGEN: &str = "\(.*\)";$/\1/p' xtask/src/main.rs)
+          # The CLI must equal the wasm-bindgen crate in Cargo.lock (the version the web build links against).
+          WB=$(awk '/^name = "wasm-bindgen"$/ {getline; gsub(/"/, "", $3); print $3; exit}' Cargo.lock)
+          test -n "$WB" || { echo "wasm-bindgen ausente do Cargo.lock" >&2; exit 1; }
+          PIN=$(sed -n 's/^const WASM_BINDGEN: &str = "\(.*\)";$/\1/p' xtask/src/main.rs)
+          test "$WB" = "$PIN" || { echo "xtask pina wasm-bindgen $PIN, Cargo.lock tem $WB" >&2; exit 1; }
           echo "wasm-bindgen $WB"
           cargo install wasm-bindgen-cli --version "$WB" --locked
 

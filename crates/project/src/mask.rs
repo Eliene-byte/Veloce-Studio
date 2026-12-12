@@ -391,7 +391,7 @@ pub struct Mask {
     pub mode: MaskMode,
     #[serde(default)]
     pub track_method: TrackMethod,
-    /// The colour range a mask may carry from schema v20 on (` CRAFTVELOCEFMT `'s `v19_to_v20`). This build
+    /// The colour range a mask may carry from schema v20 on (`craft-fcproj-format`'s `v19_to_v20`). This build
     /// does not apply it yet: it keeps the value as read, so saving the project writes it back unchanged instead of
     /// dropping it.
     #[serde(default, skip_serializing_if = "Option::is_none")]

@@ -233,7 +233,7 @@ mod tests {
     use super::*;
 
     /// The schema this build writes is the last row of the schema history in docs/project-files.md, whose rows run
-    /// 1, 2, … without a gap: a schema bump (here or in  CRAFTVELOCEFMT ) fails until the table records it, with
+    /// 1, 2, … without a gap: a schema bump (here or in craft-fcproj-format) fails until the table records it, with
     /// one migration step for each row after the first. The format example shows the same version.
     #[test]
     fn schema_version_matches_table() {
