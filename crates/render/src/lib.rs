@@ -70,6 +70,17 @@ pub const MAX_NEST_DEPTH: u32 = 8;
 /// larger than its stored media size. Real layers are decoded at or below the source size.
 pub(crate) const MAX_EFFECT_PX_SCALE: f32 = 16.0;
 
+/// Layer px → output px for one item: `scale(out) · motion · scale(1/px_scale)`, fused into one matrix
+/// by [`stack_collapser`] once per item and frame.
+pub(crate) fn layer_to_output(out_scale: f32, motion: &Affine, px_scale: f32) -> Affine {
+    let stack = [
+        Affine::scale(1.0 / px_scale as f64, 1.0 / px_scale as f64),
+        *motion,
+        Affine::scale(out_scale as f64, out_scale as f64),
+    ];
+    stack_collapser::collapse(&stack).transform
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct RenderOptions {
     /// Output scale relative to the sequence frame size (1.0 = full, 0.5 = ½ resolution…).
@@ -618,8 +629,7 @@ pub(crate) fn item_layer_ex(
         let (src, frame, n) = media_frame(item, t, sources, want, src_size)?;
         let (lw, lh) = frame.decimated_size(n);
         let px_scale = lw as f32 / src_size.0.max(1) as f32;
-        let m =
-            Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion).then_apply(&Affine::scale(1.0 / px_scale as f64, 1.0 / px_scale as f64));
+        let m = layer_to_output(opts.scale, &motion, px_scale);
         if (lw, lh) == (w, h) && identity_placement(&m) && media_interpolation(item, t, &src, seq.settings.frame_rate).is_none() {
             let cs = colorman::source_space(project, item.item, &frame);
             if !colorman::needs_management(&seq.settings.color, cs, &frame) {
@@ -636,7 +646,7 @@ pub(crate) fn item_layer_ex(
     };
     let px_scale = layer.w as f32 / src_size.0.max(1) as f32;
     // layer px → source px → sequence px → output px
-    let m = Affine::scale(opts.scale as f64, opts.scale as f64).then_apply(&motion).then_apply(&Affine::scale(1.0 / px_scale as f64, 1.0 / px_scale as f64));
+    let m = layer_to_output(opts.scale, &motion, px_scale);
     // Effect sizes scale with the picture actually decoded over the width the project stored for the
     // media; a stored width far off the file's (a damaged or crafted project) must not blow them up.
     let mask_scale = px_scale;

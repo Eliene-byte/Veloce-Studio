@@ -129,8 +129,18 @@ impl FilmcraftApp {
             || self.session.voiceover.recording()
     }
 
+    /// Feeds the frame governor the duration of the last frame while the Program plays. Skipped during
+    /// the preroll (the clock is not running yet) and while the window is hidden (no frame is shown).
+    pub(crate) fn observe_playback_frame(&mut self, dt: f32) {
+        if self.playback.playing && self.playback.preroll.is_none() && !self.playback.hidden {
+            self.playback.frame_governor.observe_frame(f64::from(dt) * 1000.0);
+        }
+    }
+
     pub fn stop(&mut self) {
         self.playback.playing = false;
+        // Pausing returns the preview to native resolution.
+        self.playback.frame_governor.restore_full();
         self.playback.tts_preview = false;
         self.playback.stop_at = None;
         self.playback.rest_at = None;

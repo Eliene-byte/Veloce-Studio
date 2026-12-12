@@ -422,6 +422,7 @@ impl FilmcraftApp {
         self.poll_native_dialog(ctx);
         self.logic_theme(ctx);
         let (now, dt) = self.logic_clock(ctx);
+        self.observe_playback_frame(dt);
         panels::meters::step(self, ctx, dt);
         panels::voiceover::step(self);
         self.theme.sync();

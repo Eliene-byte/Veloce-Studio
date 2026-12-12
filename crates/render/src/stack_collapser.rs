@@ -74,6 +74,22 @@ mod tests {
     }
 
     #[test]
+    fn layer_to_output_matches_the_original_chain() {
+        let motion = Affine::motion(Vec2::new(30.0, -12.0), Vec2::new(0.8, 1.2), 17.0, Vec2::new(5.0, 9.0));
+        for (out, px) in [(1.0f32, 1.0f32), (0.5, 2.0), (0.25, 0.125)] {
+            let original = Affine::scale(out as f64, out as f64)
+                .then_apply(&motion)
+                .then_apply(&Affine::scale(1.0 / px as f64, 1.0 / px as f64));
+            let fused = crate::layer_to_output(out, &motion, px);
+            for p in [Vec2::new(3.0, 4.0), Vec2::new(100.0, -50.0)] {
+                let (a, b) = (fused.apply(p), original.apply(p));
+                let tol = 1e-9 * (1.0 + a.x.abs().max(a.y.abs()));
+                assert!(close(a, b, tol), "out={out} px={px}: {a:?} != {b:?}");
+            }
+        }
+    }
+
+    #[test]
     fn overflowing_result_falls_back_to_identity() {
         let stack = vec![Affine::scale(1e10, 1e10); 40];
         let c = collapse(&stack);

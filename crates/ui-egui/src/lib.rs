@@ -152,6 +152,9 @@ pub enum Dialog {
 #[derive(Default)]
 pub struct Playback {
     pub playing: bool,
+    /// Preview scale while the Program plays: drops when frames overrun their budget, returns to native
+    /// resolution on pause and before export.
+    pub frame_governor: veloce_render::adaptive_scale::AdaptiveScale,
     pub speed: f64,
     pub looping: bool,
     /// Monotonic host time (s) and timeline tick when playback (re)started.

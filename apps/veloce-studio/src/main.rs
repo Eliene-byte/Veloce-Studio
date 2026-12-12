@@ -554,7 +554,33 @@ fn native_options(agent: bool) -> eframe::NativeOptions {
     if agent {
         spec = spec.automated();
     }
-    craft::ui::shell::app::native_options(&spec)
+    let mut options = craft::ui::shell::app::native_options(&spec);
+    install_surface_policy(&mut options.wgpu_options);
+    options
+}
+
+/// What the window's renderer does when a frame cannot be acquired (DirectX 11/12, Vulkan or WARP). `Lost`
+/// recreates the surface; `Outdated` reconfigures it (resize, display change, restore from minimized). Every
+/// other status skips the frame, so a minimized, occluded or failing window never panics.
+fn surface_status_action(status: &eframe::wgpu::CurrentSurfaceTexture) -> eframe::egui_wgpu::SurfaceErrorAction {
+    use eframe::egui_wgpu::SurfaceErrorAction;
+    use eframe::wgpu::CurrentSurfaceTexture;
+    match status {
+        CurrentSurfaceTexture::Lost => {
+            log::warn!("window surface lost: recreating it");
+            SurfaceErrorAction::RecreateSurface
+        }
+        CurrentSurfaceTexture::Outdated => SurfaceErrorAction::Reconfigure,
+        other => {
+            log::debug!("window frame skipped: {other:?}");
+            SurfaceErrorAction::SkipFrame
+        }
+    }
+}
+
+/// Installs [`surface_status_action`] as the window's surface-status policy.
+fn install_surface_policy(wgpu: &mut eframe::egui_wgpu::WgpuConfiguration) {
+    wgpu.on_surface_status = Arc::new(surface_status_action);
 }
 
 /// Who draws the main window's frame: the window opens with it (`native_options`) and the runtime is told it

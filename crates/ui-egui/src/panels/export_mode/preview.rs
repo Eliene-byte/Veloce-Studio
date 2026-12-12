@@ -202,6 +202,8 @@ pub(super) fn preview_column(app: &mut FilmcraftApp, ui: &mut egui::Ui, seq_id: 
                 progress.cancel.store(true, std::sync::atomic::Ordering::Relaxed);
             }
         } else {
+            // An export never runs on a reduced preview scale: native resolution is restored first.
+            app.playback.frame_governor.restore_full();
             match app.session.execute("file.exportMedia", export_params(app)) {
                 Ok(v) => app.ui.status = tlf!("Exporting {path}", path = v["path"].as_str().unwrap_or("")),
                 Err(e) => app.ui.status = e.to_string(),

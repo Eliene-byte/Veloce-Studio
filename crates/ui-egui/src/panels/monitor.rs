@@ -67,7 +67,13 @@ fn prepare_picture(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which, mv
     // Frames render at the resolution's fraction of the frame size, and the monitor scales them to
     // fit. Capping at the on-screen size made Full, 1/2 and often 1/4 render the same frame on a
     // small monitor, so the setting did nothing (#1420).
-    let scale = quantize_scale(res.scale());
+    // While the Program plays, the frame governor caps the chosen scale when frames overrun their budget.
+    let governed = if which == Which::Program && playing {
+        res.scale().min(app.playback.frame_governor.scale().factor() as f32)
+    } else {
+        res.scale()
+    };
+    let scale = quantize_scale(governed);
     let frame = rate.frame_at(time);
     let rev = match target {
         Target::Item(i) => app.item_revision(i),
