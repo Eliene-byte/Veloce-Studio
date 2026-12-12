@@ -244,7 +244,7 @@ fn choices(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, source_drag: bo
             {
                 app.ui.status = error;
             }
-            app.request_repaint();
+            ui.ctx().request_repaint();
         }
     }
     if which == Which::Program {

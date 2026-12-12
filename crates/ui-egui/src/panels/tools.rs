@@ -3,7 +3,7 @@
 
 use craft::behavior::IconId;
 use craft::ui::buttons::{ActiveLook, Button};
-use craft::ui::contract::{Props as _, Tracked, clicked};
+use craft::ui::contract::{Props as _, Show as _, Tracked, clicked};
 use craft::ui::docking::{DockGrid, DockSizes};
 use craft::ui::rails::{LastUsed, RailTool, ToolRail, ToolSlot};
 
