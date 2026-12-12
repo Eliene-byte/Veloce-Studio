@@ -27,7 +27,6 @@ pub mod lumetri_cube;
 pub mod lumetri_presets;
 pub mod luts;
 pub mod mask;
-pub mod memory_profile;
 pub mod mixer;
 pub mod multicam;
 pub mod offline;

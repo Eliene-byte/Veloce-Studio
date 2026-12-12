@@ -97,7 +97,12 @@ impl FilmcraftApp {
         self.frames.set_cache_budget(veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb) as usize * (1 << 20));
         // The RAM profile sets where the preview starts (quarter on the 2 GB profile, native otherwise).
         if let Some(profile) = veloce_platform::memory::memory_profile() {
-            self.playback.frame_governor.set_base(profile.preview_base());
+            let base = if profile.starts_at_quarter() {
+                veloce_render::adaptive_scale::PreviewScale::Quarter
+            } else {
+                veloce_render::adaptive_scale::PreviewScale::Full
+            };
+            self.playback.frame_governor.set_base(base);
         }
         self.ui.play_after_render = p.timeline.play_after_rendering;
         let hardware_changed = prev.as_ref().is_none_or(|q| q.audio_hardware != p.audio_hardware);

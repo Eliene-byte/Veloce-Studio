@@ -13,10 +13,6 @@ use crate::i18n::{I18N, lang};
 impl FilmcraftApp {
     // ---------------------------------------------------------------- frame
 
-    /// Settings ▸ Media ▸ Automatically refresh growing files: every *Refresh growing files every*
-    /// seconds, and as soon as the window comes back to the front (after a render in another app),
-    /// stamp the project's media files on a worker thread and read the changed ones again
-    /// ([`veloce_engine::media_watch`]).
     #[cfg(not(target_arch = "wasm32"))]
     /// Losing focus (minimising drops it too) frees the cached frames down to the minimum budget; regaining focus
     /// restores the budget in force before. A zero in the slot means nothing was released.
@@ -37,6 +33,11 @@ impl FilmcraftApp {
         }
     }
 
+    /// Settings ▸ Media ▸ Automatically refresh growing files: every *Refresh growing files every*
+    /// seconds, and as soon as the window comes back to the front (after a render in another app),
+    /// stamp the project's media files on a worker thread and read the changed ones again
+    /// ([`veloce_engine::media_watch`]).
+    #[cfg(not(target_arch = "wasm32"))]
     pub(super) fn tick_media_refresh(&mut self, ctx: &egui::Context, now: f64) {
         if let Some(r) = self.session.poll_media_scan() {
             match r {
