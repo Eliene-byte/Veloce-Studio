@@ -410,6 +410,8 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: v0.0.1
+          # Tag the exact commit that was built; without this the tag would point at the default branch.
+          target_commitish: ${{ github.sha }}
           name: Veloce Studio v0.0.1
           prerelease: true
           generate_release_notes: true
