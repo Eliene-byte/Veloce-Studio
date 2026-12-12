@@ -4,6 +4,9 @@ name: Release all packages
 # Run it from the Actions tab: "Release all packages" > "Run workflow" (branch arena/2cad7bfe-veloce-studio).
 
 on:
+  # Every push to main publishes or refreshes the v0.0.1 release (the tag is reused, its assets replaced).
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
