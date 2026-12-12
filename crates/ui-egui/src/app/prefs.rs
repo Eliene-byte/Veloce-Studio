@@ -94,7 +94,7 @@ impl FilmcraftApp {
             // falls back to English with the status text when the script is not covered, then `set_lang`.
             i18n::apply_language(self, ctx, &p.general.interface_language);
         }
-        self.frames.set_cache_budget(p.memory.frame_cache_mb as usize * (1 << 20));
+        self.frames.set_cache_budget(veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb) as usize * (1 << 20));
         self.ui.play_after_render = p.timeline.play_after_rendering;
         let hardware_changed = prev.as_ref().is_none_or(|q| q.audio_hardware != p.audio_hardware);
         let pitch_changed = prev.as_ref().is_some_and(|q| q.audio.maintain_pitch_shuttling != p.audio.maintain_pitch_shuttling);

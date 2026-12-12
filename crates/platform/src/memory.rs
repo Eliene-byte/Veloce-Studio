@@ -62,6 +62,24 @@ pub fn default_frame_budget_for_ram(total_bytes: u64) -> usize {
     budget_bytes.min(usize::MAX as u64) as usize
 }
 
+/// Ultra-Lite preview cache budget (MB) for a machine of `total_bytes` RAM: 256 MB up to 4 GiB,
+/// 1024 MB up to 8 GiB, `None` above that (the user's setting applies) or when RAM is unknown.
+pub fn ultra_lite_frame_cache_mb(total_bytes: u64) -> Option<u32> {
+    const GIB: u64 = 1024 * 1024 * 1024;
+    match total_bytes {
+        0 => None,
+        b if b <= 4 * GIB => Some(256),
+        b if b <= 8 * GIB => Some(1024),
+        _ => None,
+    }
+}
+
+/// The preview cache budget (MB) to actually use: the user's setting, capped by the Ultra-Lite
+/// policy when the host reports its RAM (Linux; elsewhere the setting is used unchanged).
+pub fn effective_frame_cache_mb(user_mb: u32) -> u32 {
+    total_physical_memory().and_then(ultra_lite_frame_cache_mb).map_or(user_mb, |cap| user_mb.min(cap))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -94,5 +112,21 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(32 * 1024 * 1024 * 1024), (5u64 << 29).min(usize::MAX as u64) as usize);
         // 64 GiB -> 2.5 GiB (maintainer conservative ceiling)
         assert_eq!(default_frame_budget_for_ram(64 * 1024 * 1024 * 1024), (5u64 << 29).min(usize::MAX as u64) as usize);
+    }
+}
+
+#[cfg(test)]
+mod ultra_lite_tests {
+    use super::ultra_lite_frame_cache_mb;
+
+    const GIB: u64 = 1024 * 1024 * 1024;
+
+    #[test]
+    fn ultra_lite_budget_follows_ram_tiers() {
+        assert_eq!(ultra_lite_frame_cache_mb(0), None);
+        assert_eq!(ultra_lite_frame_cache_mb(2 * GIB), Some(256));
+        assert_eq!(ultra_lite_frame_cache_mb(4 * GIB), Some(256));
+        assert_eq!(ultra_lite_frame_cache_mb(8 * GIB), Some(1024));
+        assert_eq!(ultra_lite_frame_cache_mb(16 * GIB), None);
     }
 }

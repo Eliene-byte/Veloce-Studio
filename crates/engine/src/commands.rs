@@ -3242,6 +3242,52 @@ fn build() -> Vec<CommandSpec> {
         }),
         cmd!("colors.addCustom", "Add Custom Color", [], None, r#"{"color":hex,"name":str?}"#, always, crate::palette::add),
         cmd!(
+            "markers.detectBeats",
+            "Detect Beats",
+            ["Markers"],
+            None,
+            r#"{"envelope":[number],"binSeconds":number,"sensitivity":number?,"minGapSeconds":number?}"#,
+            has_seq,
+            |s, p| {
+                let envelope = p
+                    .get("envelope")
+                    .and_then(Value::as_array)
+                    .filter(|a| !a.is_empty() && a.len() <= 2_000_000)
+                    .ok_or_else(|| bad("markers.detectBeats", "envelope must hold 1 to 2000000 numbers"))?
+                    .iter()
+                    .map(|v| v.as_f64().map_or(0.0, |x| x as f32))
+                    .collect::<Vec<f32>>();
+                let bin = p
+                    .get("binSeconds")
+                    .and_then(Value::as_f64)
+                    .filter(|b| b.is_finite() && *b > 0.0 && *b <= 10.0)
+                    .ok_or_else(|| bad("markers.detectBeats", "binSeconds must be a number from 0 to 10"))?;
+                let sensitivity = p.get("sensitivity").and_then(Value::as_f64).map_or(1.5, |x| x as f32);
+                let gap = p.get("minGapSeconds").and_then(Value::as_f64).unwrap_or(0.25);
+                let beats = crate::beats::detect_beats(&envelope, bin, sensitivity, gap);
+                let count = beats.len();
+                s.edit_sequence("Detect Beats", |q, ctx, _| {
+                    for t in beats {
+                        q.markers.push(Marker {
+                            url: String::new(),
+                            author: String::new(),
+                            custom_color: None,
+                            id: MarkerId(ctx.alloc()),
+                            start: Tick((t * TICKS_PER_SECOND as f64).round() as i64),
+                            duration: Tick::ZERO,
+                            name: "Beat".into(),
+                            comment: String::new(),
+                            kind: MarkerKind::Comment,
+                            color: Label::Green,
+                        });
+                    }
+                    q.markers.sort_by_key(|m| m.start);
+                    Ok(())
+                })?;
+                Ok(json!({"beats": count}))
+            }
+        ),
+        cmd!(
             "markers.add",
             "Add Marker",
             ["Markers"],
