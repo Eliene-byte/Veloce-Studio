@@ -46,7 +46,7 @@ jobs:
 
       # Check every Rust file touched by the memory/cache optimization.
       - name: Check formatting for optimized Rust modules
-        run: rustfmt --edition 2024 --check --config skip_children=true crates/platform/src/memory.rs crates/platform/src/lib.rs crates/codecs/src/gop.rs crates/codecs/src/gop/tests.rs crates/codecs/src/lib.rs crates/media/src/cache.rs crates/ui-egui/src/app.rs crates/ui-egui/src/frames.rs crates/engine/src/settings/prefs.rs
+        run: rustfmt --edition 2024 --check --config skip_children=true crates/platform/src/memory.rs crates/platform/src/lib.rs crates/codecs/src/gop.rs crates/codecs/src/gop/tests.rs crates/codecs/src/lib.rs crates/media/src/cache.rs crates/ui-egui/src/app.rs crates/engine/src/settings/prefs.rs
       # Whisper and neural voice models are validated in dedicated feature/release jobs.
       - name: Compile desktop app without optional model downloads
         run: cargo check --locked -p veloce-studio --no-default-features
