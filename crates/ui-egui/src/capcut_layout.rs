@@ -84,8 +84,12 @@ enum LibraryTab {
     Media,
     Effects,
     Text,
+    Ai4k,
     Audio,
 }
+
+/// The search that lists the six 4K AI Ultra presets (their names all carry this).
+const AI_4K_FILTER: &str = "4K AI Ultra";
 
 /// The tabs of the inspector block.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -97,22 +101,42 @@ enum InspectorTab {
 }
 
 fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
+    let id = egui::Id::new("capcut.library.tab");
     let tab = tab_row(
         ui,
-        egui::Id::new("capcut.library.tab"),
+        id,
         &[
             (LibraryTab::Media, "Mídia"),
             (LibraryTab::Effects, "Presets & Efeitos"),
             (LibraryTab::Text, "Texto"),
+            (LibraryTab::Ai4k, "4K AI"),
             (LibraryTab::Audio, "Áudio"),
         ],
         LibraryTab::Media,
     );
+    follow_tab_change(app, ui, id, tab);
     match tab {
         LibraryTab::Media => panels::media_browser::show(app, ui),
         LibraryTab::Effects => panels::effects::show(app, ui, rect),
         LibraryTab::Text => panels::text::show(app, ui, rect),
+        LibraryTab::Ai4k => panels::effects::show(app, ui, rect),
         LibraryTab::Audio => panels::essential_sound::show(app, ui),
+    }
+}
+
+/// On a change of library tab: the 4K AI tab lists its presets by the search; leaving it clears that search,
+/// but only if the search still holds it, so a search the user typed is never overwritten.
+fn follow_tab_change(app: &mut VeloceApp, ui: &mut Ui, id: egui::Id, tab: LibraryTab) {
+    let last_id = id.with("last");
+    let last = ui.data(|d| d.get_temp::<LibraryTab>(last_id)).unwrap_or(tab);
+    if last == tab {
+        return;
+    }
+    ui.data_mut(|d| d.insert_temp(last_id, tab));
+    if tab == LibraryTab::Ai4k {
+        app.ui.effects_search = AI_4K_FILTER.to_string();
+    } else if last == LibraryTab::Ai4k && app.ui.effects_search.trim() == AI_4K_FILTER {
+        app.ui.effects_search.clear();
     }
 }
 
