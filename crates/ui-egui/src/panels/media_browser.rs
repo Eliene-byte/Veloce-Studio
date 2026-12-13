@@ -297,9 +297,9 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
     // The first row never wraps: the path field gives way to the controls after it.
     Row::new().fill_width().show(ui, |ui, _| {
         for (icon, id, tip, enabled) in [
-            ("chevron_left", "back", tl!("Go Back"), !app.session.browser.back.is_empty()),
-            ("chevron_right", "forward", tl!("Go Forward"), !app.session.browser.forward.is_empty()),
-            ("arrow_up", "up", tl!("Up One Level"), mb::parent(&dir).is_some()),
+            ("veloce_back", "back", tl!("Go Back"), !app.session.browser.back.is_empty()),
+            ("veloce_forward", "forward", tl!("Go Forward"), !app.session.browser.forward.is_empty()),
+            ("veloce_up", "up", tl!("Up One Level"), mb::parent(&dir).is_some()),
         ] {
             let button = IconButton::new(IconId::new(icon)).label(tip).enabled(enabled).automation_key(format!("mediaBrowser.{id}")).show(ui);
             if button.clicks > 0 {
@@ -340,8 +340,8 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
             exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": kind}));
         }
         let views = [
-            MenuEntry::new("list".to_owned(), tl!("List View")).icon(IconId::new("list")).full_key("mediaBrowser.view.list"),
-            MenuEntry::new("thumbnails".to_owned(), tl!("Thumbnail View")).icon(IconId::new("grid")).full_key("mediaBrowser.view.thumbnails"),
+            MenuEntry::new("list".to_owned(), tl!("List View")).icon(IconId::new("veloce_list")).full_key("mediaBrowser.view.list"),
+            MenuEntry::new("thumbnails".to_owned(), tl!("Thumbnail View")).icon(IconId::new("veloce_grid")).full_key("mediaBrowser.view.thumbnails"),
         ];
         let view = Segmented::new(tl!("View"), Bind::given(prefs.view.clone()), &views).show(ui);
         if let Some(view) = view.value() {
@@ -409,7 +409,7 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
         if edit.value().is_some() {
             exec(app, ctx, "project.ingestSettings", json!({"enabled": ingest}));
         }
-        let settings = IconButton::new(IconId::new("settings"))
+        let settings = IconButton::new(IconId::new("veloce_settings"))
             .label(tl!("Open Ingest Settings"))
             .size(ControlSize::Sm)
             .automation_key("mediaBrowser.ingestSettings")
