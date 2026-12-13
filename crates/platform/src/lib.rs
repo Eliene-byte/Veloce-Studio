@@ -81,13 +81,7 @@ pub fn register() -> Availability {
             let budget = memory::default_frame_budget_for_ram(total_bytes);
             let (max_live_decoders, hard_recent_decoders) = memory::decoder_limits_for_ram(total_bytes);
             let gib = total_bytes as f64 / (1024.0 * 1024.0 * 1024.0);
-            log::info!(
-                "System RAM: {:.1} GiB, GOP frame budget: {} MB, decoder limits: {}/{}",
-                gib,
-                budget >> 20,
-                max_live_decoders,
-                hard_recent_decoders
-            );
+            log::info!("System RAM: {:.1} GiB, GOP frame budget: {} MB, decoder limits: {}/{}", gib, budget >> 20, max_live_decoders, hard_recent_decoders);
             veloce_codecs::set_frame_budget(budget);
             veloce_codecs::set_decoder_limits(max_live_decoders, hard_recent_decoders);
         }
