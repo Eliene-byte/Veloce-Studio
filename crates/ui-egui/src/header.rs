@@ -5,6 +5,7 @@
 use std::cell::RefCell;
 
 use craft::behavior::IconId;
+use craft::menu::MenuBarUi;
 use craft::theme::variant::Tone;
 use craft::theme::{CustomVariant, Emphasis, Tokens, VariantLook};
 use craft::ui::buttons::button::ButtonStyleKey;
@@ -47,6 +48,11 @@ pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
     // The bar only reports its Close button. The close goes the way of File ▸ Exit, so unsaved changes ask first.
     if bar.close_requested {
         ui.ctx().send_viewport_cmd(egui::ViewportCommand::Close);
+    }
+    // Keep the full command catalog visible as a compact application menu, below the title bar.
+    // The same model also feeds native menus, shortcuts and automation; this only restores its desktop presentation.
+    if app.borrow().ui.show_menu_bar {
+        MenuBarUi::new(&app.borrow().menu_bar).show(ui);
     }
 }
 
