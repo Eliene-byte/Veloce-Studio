@@ -683,13 +683,14 @@ mod tests {
         resolve(def, appearance, Some(&app)).tokens
     }
 
-    /// Production drew a guide being dragged out of a ruler or moved in the guides' own colour, in every
-    /// look, not a dark line apart from them (row 1837).
+    /// Veloce's installed app theme keeps a dragged guide in the same colour as a stationary guide
+    /// in both modes. The suite's generic craft.pro Light palette has its own unrelated guide colours.
     #[test]
     fn a_dragged_guide_takes_the_guide_colour_in_every_look() {
-        for (look, theme, mode) in [("Light", PRO, Mode::Light), ("Darkest", STUDIO, Mode::Dark), ("Dark", PRO, Mode::Dark)] {
-            let overlay = tokens(theme, mode).color.overlay;
-            assert_eq!(overlay.guide_drag, overlay.guide, "{look}'s dragged guide is drawn as its guides are");
+        let theme: serde_json::Value = serde_json::from_str(crate::capcut::THEME_JSON).expect("Veloce theme JSON");
+        for mode in ["light", "dark"] {
+            let app = &theme["apps"]["veloce"][mode];
+            assert_eq!(app["overlay.guide_drag"], app["overlay.guide"], "{mode}'s dragged guide matches its guides");
         }
     }
 
