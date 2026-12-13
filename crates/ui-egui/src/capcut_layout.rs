@@ -44,7 +44,7 @@ pub fn blocks(body: Rect) -> Blocks {
     let usable_w = (area.width() - rail_w - 3.0 * GAP).max(0.0);
     // Keep the preview dominant at every size. Narrow laptop windows give the library a little
     // more room for readable filenames; wide displays give most extra space to the preview.
-    let (library_share, player_share) = if usable_w < 900.0 {
+    let (library_share, player_share) = if usable_w < 1_000.0 {
         (0.36, 0.39)
     } else if usable_w > 1_350.0 {
         (0.27, 0.49)
