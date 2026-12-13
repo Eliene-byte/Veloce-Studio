@@ -36,7 +36,9 @@ pub struct Blocks {
 
 /// Splits the body into the four blocks. Sizes never go negative, even for a body smaller than the gaps.
 pub fn blocks(body: Rect) -> Blocks {
-    let area = body.shrink(GAP);
+    // Never invert the work area when the window is smaller than the nominal panel margins.
+    let inset = GAP.min(body.width().max(0.0) * 0.5).min(body.height().max(0.0) * 0.5);
+    let area = body.shrink(inset);
     let usable_h = (area.height() - GAP).max(0.0);
     let upper_h = usable_h * UPPER_SHARE;
     let lower_h = usable_h - upper_h;
