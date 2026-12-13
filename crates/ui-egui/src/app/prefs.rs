@@ -102,7 +102,9 @@ impl VeloceApp {
         self.frames.set_cache_budget(frame_cache_mb as usize * (1 << 20));
         // The RAM profile sets where the preview starts (quarter on the 2 GB profile, native otherwise).
         #[cfg(not(target_arch = "wasm32"))]
-        if let Some(profile) = veloce_platform::memory::memory_profile() {
+        if self.ui.preview_quality == crate::capcut::PreviewQuality::Full
+            && let Some(profile) = veloce_platform::memory::memory_profile()
+        {
             let base = if profile.starts_at_quarter() {
                 veloce_render::adaptive_scale::PreviewScale::Quarter
             } else {

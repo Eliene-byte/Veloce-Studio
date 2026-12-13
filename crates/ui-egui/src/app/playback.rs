@@ -10,6 +10,21 @@ impl VeloceApp {
     // ---------------------------------------------------------------- playback
 
     /// Finish editing/recording transport before entering read-only Export preview.
+    /// Sets the quality the player renders at (1/1, 1/2 or 1/4). While it is not 1/1 the frame governor keeps this
+    /// base, instead of the RAM profile's.
+    pub(crate) fn set_preview_quality(&mut self, quality: crate::capcut::PreviewQuality) {
+        if self.ui.preview_quality == quality {
+            return;
+        }
+        self.ui.preview_quality = quality;
+        let scale = match quality {
+            crate::capcut::PreviewQuality::Full => veloce_render::adaptive_scale::PreviewScale::Full,
+            crate::capcut::PreviewQuality::Half => veloce_render::adaptive_scale::PreviewScale::Half,
+            crate::capcut::PreviewQuality::Quarter => veloce_render::adaptive_scale::PreviewScale::Quarter,
+        };
+        self.playback.frame_governor.set_base(scale);
+    }
+
     pub(crate) fn set_mode(&mut self, mode: state::Mode) {
         if mode == state::Mode::Export && self.ui.mode != mode {
             self.stop();
