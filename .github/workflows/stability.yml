@@ -47,7 +47,7 @@ jobs:
       - name: Check formatting for latest Rust changes
         shell: bash
         run: |
-          git show --pretty=format: --name-only HEAD | grep -E '\\.rs$' > /tmp/rust-files.txt || true
+          git show --pretty=format: --name-only HEAD | grep -E '[.]rs$' > /tmp/rust-files.txt || true
           if [ ! -s /tmp/rust-files.txt ]; then
             echo "No Rust files changed in this commit."
           else
