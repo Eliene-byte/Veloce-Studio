@@ -360,12 +360,22 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
             ("caption", tl!("Captions")),
         ] {
             let selected = prefs.file_types == key;
-            let color = if selected {
-                crate::capcut::ACCENT
+            let color = if selected { crate::capcut::ACCENT } else { ui.visuals().text_color() };
+            let fill = if selected {
+                egui::Color32::from_rgb(0x2A, 0x2A, 0x32)
             } else {
-                ui.visuals().text_color()
+                egui::Color32::from_rgb(0x23, 0x23, 0x28)
             };
-            let response = ui.selectable_label(selected, egui::RichText::new(label).color(color));
+            let stroke = if selected {
+                egui::Stroke::new(1.0, crate::capcut::ACCENT)
+            } else {
+                egui::Stroke::new(1.0, egui::Color32::from_rgb(0x35, 0x35, 0x3C))
+            };
+            let response = ui.add(
+                egui::Button::new(egui::RichText::new(label).color(color))
+                    .fill(fill)
+                    .stroke(stroke),
+            );
             if response.clicked() {
                 exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": key}));
             }
