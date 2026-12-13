@@ -357,6 +357,15 @@ pub fn set_frame_budget(bytes: usize) {
     global.cache_budget_val.store(per_cache, Ordering::Relaxed);
 }
 
+/// Set the process-wide live-decoder limits for the detected RAM tier.
+pub fn set_decoder_limits(max_live: usize, hard_recent: usize) {
+    let max_live = max_live.max(1);
+    let hard_recent = hard_recent.max(max_live);
+    let global = Pool::global();
+    global.max_decoders.store(max_live, Ordering::Relaxed);
+    global.hard_decoders.store(hard_recent, Ordering::Relaxed);
+}
+
 /// Retrieve the active global frame budget in bytes.
 pub fn active_frame_budget() -> usize {
     GLOBAL_BUDGET.load(Ordering::Relaxed)
@@ -367,12 +376,12 @@ struct Pool {
     caches: Mutex<Vec<Weak<Shared>>>,
     /// Caches that hold a decoder.
     decoders: AtomicUsize,
-    max_decoders: usize,
+    max_decoders: AtomicUsize,
     idle: Duration,
     /// Caches idle at least this long are no longer in use (see [`RECENT`]).
     recent: Duration,
     /// Decoders the caches idle for [`Self::recent`] but not [`Self::idle`] may keep.
-    hard_decoders: usize,
+    hard_decoders: AtomicUsize,
     /// Bytes of the frames the caches hold.
     bytes: AtomicUsize,
     budget_val: AtomicUsize,
@@ -407,10 +416,10 @@ impl Pool {
         Self {
             caches: Mutex::new(Vec::new()),
             decoders: AtomicUsize::new(0),
-            max_decoders,
+            max_decoders: AtomicUsize::new(max_decoders),
             idle,
             recent: idle,
-            hard_decoders: max_decoders,
+            hard_decoders: AtomicUsize::new(max_decoders),
             bytes: AtomicUsize::new(0),
             budget_val: AtomicUsize::new(budget),
             cache_budget_val: AtomicUsize::new(FRAME_CACHE_CEILING),
@@ -420,7 +429,7 @@ impl Pool {
     /// Caches idle for `recent` (< the idle time) are still trimmed, down to `hard_decoders`.
     fn tiered(mut self, recent: Duration, hard_decoders: usize) -> Self {
         self.recent = recent.min(self.idle);
-        self.hard_decoders = hard_decoders.max(self.max_decoders);
+        self.hard_decoders.store(hard_decoders.max(self.max_decoders.load(Ordering::Relaxed)), Ordering::Relaxed);
         self
     }
 
@@ -464,7 +473,10 @@ impl Pool {
     fn trim_decoders(&self, me: &Shared) -> Vec<Box<dyn VideoDecoder>> {
         let mut released = Vec::new();
         // first the caches idle for long, down to the cap; then those a burst has left behind
-        for (idle, cap) in [(self.idle, self.max_decoders), (self.recent, self.hard_decoders)] {
+        for (idle, cap) in [
+            (self.idle, self.max_decoders.load(Ordering::Relaxed)),
+            (self.recent, self.hard_decoders.load(Ordering::Relaxed)),
+        ] {
             if self.decoders.load(Ordering::Relaxed) <= cap {
                 continue;
             }
