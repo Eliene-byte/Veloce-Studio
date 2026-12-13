@@ -246,7 +246,7 @@ fn inspector_tab_row(ui: &mut Ui, id: egui::Id) -> InspectorTab {
             (InspectorTab::Audio, "Áudio", "veloce_audio"),
         ] {
             let active = value == selected;
-            let (rect, response) = ui.allocate_exact_size(Vec2::new(width.min(ui.available_width().max(width)), 32.0), egui::Sense::click());
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 32.0), egui::Sense::click());
             let face = if active {
                 Color32::from_rgb(0x2A, 0x2A, 0x32)
             } else if response.hovered() {
@@ -273,25 +273,6 @@ fn inspector_tab_row(ui: &mut Ui, id: egui::Id) -> InspectorTab {
                 selected = value;
             }
             response.on_hover_text(label);
-        }
-    });
-    ui.data_mut(|d| d.insert_temp(id, selected));
-    selected
-}
-
-/// A row of selectable tabs. The chosen tab is kept in the ui's memory under `id`, so it survives frames.
-fn tab_row<T>(ui: &mut Ui, id: egui::Id, options: &[(T, &str)], default: T) -> T
-where
-    T: Copy + PartialEq + Send + Sync + 'static,
-{
-    let mut selected = ui.data(|d| d.get_temp::<T>(id)).unwrap_or(default);
-    ui.horizontal(|ui| {
-        for (value, label) in options {
-            let on = *value == selected;
-            let text = egui::RichText::new(*label).color(if on { ACCENT } else { TEXT_DIM });
-            if ui.selectable_label(on, text).clicked() {
-                selected = *value;
-            }
         }
     });
     ui.data_mut(|d| d.insert_temp(id, selected));
