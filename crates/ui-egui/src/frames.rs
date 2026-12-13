@@ -400,8 +400,8 @@ struct PlanCache {
 }
 
 impl PlanCache {
-    const MAX: usize = 96;
-    const BUDGET: usize = 1 << 30;
+    const MAX: usize = 48;
+    const BUDGET: usize = 128 << 20;
 
     fn get(&mut self, k: &FrameKey) -> Option<Arc<GpuPlan>> {
         self.clock += 1;
@@ -779,6 +779,12 @@ pub fn keeps_playback_job(off: i64, dir: i64, span: i64, behind: i64) -> bool {
     if ahead >= 0 { ahead < span } else { ahead >= behind.saturating_neg() }
 }
 
+/// Keep frame rendering concurrency within both the CPU and RAM budgets.
+fn recommended_frame_workers(total_ram: u64, cpu_count: usize) -> usize {
+    let ram_limit = veloce_platform::memory::decoder_limits_for_ram(total_ram).0;
+    cpu_count.max(1).min(ram_limit).clamp(1, 4)
+}
+
 impl FrameServer {
     /// Settings ▸ Memory ▸ frame cache budget (bytes); evicts down to it right away.
     pub fn set_cache_budget(&self, bytes: usize) {
@@ -847,7 +853,9 @@ impl FrameServer {
 
     /// The default number of frame workers for this machine.
     pub fn default_workers() -> usize {
-        std::thread::available_parallelism().map(|n| n.get().clamp(2, 6)).unwrap_or(3)
+        let cpus = std::thread::available_parallelism().map_or(2, |n| n.get());
+        let ram = veloce_platform::memory::total_physical_memory().unwrap_or(0);
+        recommended_frame_workers(ram, cpus)
     }
 
     pub fn set_context(&self, ctx: &egui::Context) {
@@ -2015,6 +2023,15 @@ mod tests {
         assert!((cost - 0.028).abs() < 1e-6 && (latency - 0.028).abs() < 1e-6, "cost {cost}, latency {latency}");
         // Nothing ran yet.
         assert!(source_estimate(&[]).is_none());
+    }
+
+    #[test]
+    fn frame_worker_count_respects_cpu_and_ram_limits() {
+        assert_eq!(super::recommended_frame_workers(2 << 30, 8), 1);
+        assert_eq!(super::recommended_frame_workers(8 << 30, 8), 2);
+        assert_eq!(super::recommended_frame_workers(16 << 30, 8), 3);
+        assert_eq!(super::recommended_frame_workers(64 << 30, 8), 4);
+        assert_eq!(super::recommended_frame_workers(64 << 30, 1), 1);
     }
 
     #[test]
