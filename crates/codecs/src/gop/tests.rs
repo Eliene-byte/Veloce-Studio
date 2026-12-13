@@ -12,6 +12,14 @@ fn open_gop_sync_walks_a_long_chain_of_leading_pictures_without_recursing() {
 }
 
 use super::*;
+
+#[test]
+fn ram_tier_frame_budgets_are_not_raised_to_the_old_256_mb_floor() {
+    assert_eq!(clamp_frame_budgets(96 << 20), (96 << 20, 96 << 20));
+    assert_eq!(clamp_frame_budgets(128 << 20), (128 << 20, 96 << 20));
+    assert_eq!(clamp_frame_budgets(192 << 20), (192 << 20, 96 << 20));
+    assert_eq!(clamp_frame_budgets(384 << 20), (384 << 20, 144 << 20));
+}
 use crate::video::DecodedFrame;
 use std::collections::VecDeque;
 
