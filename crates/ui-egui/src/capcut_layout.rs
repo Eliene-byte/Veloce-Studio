@@ -42,7 +42,7 @@ pub fn blocks(body: Rect) -> Blocks {
     let usable_h = (area.height() - GAP).max(0.0);
     let upper_h = usable_h * UPPER_SHARE;
     let lower_h = usable_h - upper_h;
-    let rail_w = 64.0_f32.min(area.width() * 0.10).max(48.0_f32.min(area.width()));
+    let rail_w = 76.0_f32.min(area.width() * 0.11).max(52.0_f32.min(area.width()));
     let usable_w = (area.width() - rail_w - 3.0 * GAP).max(0.0);
     // Keep the preview dominant at every size. Narrow laptop windows give the library a little
     // more room for readable filenames; wide displays give most extra space to the preview.
@@ -95,13 +95,24 @@ enum LibraryTab {
     #[default]
     Media,
     Effects,
+    Filters,
+    Transitions,
     Text,
+    Captions,
+    Templates,
     Ai4k,
     Audio,
 }
 
-/// The search that lists the six 4K AI Ultra presets (their names all carry this).
-const AI_4K_FILTER: &str = "4K AI Ultra";
+/// Search terms applied when a tool category is selected. These reuse the existing searchable preset library.
+fn tab_search(tab: LibraryTab) -> Option<&'static str> {
+    match tab {
+        LibraryTab::Ai4k => Some("4K AI Ultra"),
+        LibraryTab::Transitions => Some("transição"),
+        LibraryTab::Filters => Some("filtro"),
+        _ => None,
+    }
+}
 
 /// The tabs of the inspector block.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -127,7 +138,11 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
             (LibraryTab::Media, "Mídia"),
             (LibraryTab::Audio, "Áudio"),
             (LibraryTab::Text, "Texto"),
+            (LibraryTab::Captions, "Legendas"),
+            (LibraryTab::Templates, "Modelos"),
             (LibraryTab::Effects, "Efeitos"),
+            (LibraryTab::Transitions, "Transições"),
+            (LibraryTab::Filters, "Filtros"),
             (LibraryTab::Ai4k, "4K AI"),
         ] {
             let active = selected == tab;
@@ -148,9 +163,9 @@ fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
     let tab = selected_library_tab(ui);
     match tab {
         LibraryTab::Media => panels::media_browser::show(app, ui),
-        LibraryTab::Effects => panels::effects::show(app, ui, rect),
-        LibraryTab::Text => panels::text::show(app, ui, rect),
-        LibraryTab::Ai4k => panels::effects::show(app, ui, rect),
+        LibraryTab::Effects | LibraryTab::Filters | LibraryTab::Transitions | LibraryTab::Ai4k => panels::effects::show(app, ui, rect),
+        LibraryTab::Text | LibraryTab::Captions => panels::text::show(app, ui, rect),
+        LibraryTab::Templates => panels::graphics_templates::essential_graphics(app, ui, rect),
         LibraryTab::Audio => panels::essential_sound::show(app, ui),
     }
 }
@@ -164,9 +179,11 @@ fn follow_tab_change(app: &mut VeloceApp, ui: &mut Ui, id: egui::Id, tab: Librar
         return;
     }
     ui.data_mut(|d| d.insert_temp(last_id, tab));
-    if tab == LibraryTab::Ai4k {
-        app.ui.effects_search = AI_4K_FILTER.to_string();
-    } else if last == LibraryTab::Ai4k && app.ui.effects_search.trim() == AI_4K_FILTER {
+    if let Some(query) = tab_search(tab) {
+        app.ui.effects_search = query.to_string();
+    } else if let Some(previous_query) = tab_search(last)
+        && app.ui.effects_search.trim().eq_ignore_ascii_case(previous_query)
+    {
         app.ui.effects_search.clear();
     }
 }
