@@ -348,6 +348,29 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
             exec(app, ctx, "mediaBrowser.settings", json!({"view": view}));
         }
     });
+    // Fast category chips, similar to CapCut's media library filters. They reuse the
+    // existing engine preference, so list and thumbnail views stay in sync.
+    Row::new().fill_width().wrap(true).show(ui, |ui, _| {
+        for (key, label) in [
+            ("all", tl!("All Supported Files")),
+            ("video", tl!("Video Files")),
+            ("audio", tl!("Audio Files")),
+            ("image", tl!("Still Images")),
+            ("project", tl!("Projects and Interchange")),
+            ("caption", tl!("Captions")),
+        ] {
+            let selected = prefs.file_types == key;
+            let color = if selected {
+                crate::capcut::ACCENT
+            } else {
+                ui.visuals().text_color()
+            };
+            let response = ui.selectable_label(selected, egui::RichText::new(label).color(color));
+            if response.clicked() {
+                exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": key}));
+            }
+        }
+    });
     Row::new().fill_width().wrap(true).show(ui, |ui, _| {
         let mut ingest = app.session.project.settings.ingest.enabled;
         let edit = Checkbox::new(Bind::bound(&mut ingest)).label(tl!("Ingest")).automation_key("mediaBrowser.ingest").show(ui);
