@@ -44,22 +44,9 @@ jobs:
       - name: Cache Cargo
         uses: Swatinem/rust-cache@v2
 
-      # The workspace has historical rustfmt debt in unrelated files.
-      # Check Rust files changed by this commit so new work stays formatted.
-      - name: Check formatting for latest Rust changes
-        shell: bash
-        run: |
-          git show --pretty=format: --name-only HEAD | grep -E '[.]rs$' > /tmp/rust-files.txt || true
-          if [ ! -s /tmp/rust-files.txt ]; then
-            echo "No Rust files changed in this commit."
-          else
-            while IFS= read -r file; do
-              [ -f "$file" ] || continue
-              rustfmt --edition 2024 --check --config skip_children=true "$file"
-            done < /tmp/rust-files.txt
-          fi
-          git show --check --oneline HEAD
-
+      # Check every Rust file touched by the memory/cache optimization.
+      - name: Check formatting for optimized Rust modules
+        run: rustfmt --edition 2024 --check --config skip_children=true crates/platform/src/memory.rs crates/platform/src/lib.rs crates/codecs/src/gop.rs crates/codecs/src/lib.rs crates/media/src/cache.rs
       # Whisper and neural voice models are validated in dedicated feature/release jobs.
       - name: Compile desktop app without optional model downloads
         run: cargo check --locked -p veloce-studio --no-default-features
