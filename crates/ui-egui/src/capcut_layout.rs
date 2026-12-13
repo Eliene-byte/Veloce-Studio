@@ -6,6 +6,10 @@
 
 use crate::VeloceApp;
 use crate::capcut::{ACCENT, TEXT_DIM};
+use craft::behavior::IconId;
+use craft::ui::primitives::{IconSpec, paint_icon};
+use craft::ui::runtime::env::Env;
+use craft::ui::style::DataColor;
 use crate::panels;
 use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2};
 
@@ -127,43 +131,60 @@ fn selected_library_tab(ui: &Ui) -> LibraryTab {
     ui.data(|d| d.get_temp::<LibraryTab>(egui::Id::new("capcut.library.tab"))).unwrap_or_default()
 }
 
-/// Compact tool rail, like CapCut's left navigation. It uses text-only controls so it stays crisp
-/// at low DPI and does not require loading extra icon textures.
+/// Compact CapCut-inspired tool rail. Each tool uses its own bundled SVG above the label;
+/// selected and hovered states are painted locally, without allocating GPU textures per icon.
 fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
     let id = egui::Id::new("capcut.library.tab");
     let mut selected = selected_library_tab(ui);
     let mut activated = None;
+    let env = Env::of(ui);
     ui.vertical_centered(|ui| {
         ui.add_space(4.0);
-        for (tab, label) in [
-            (LibraryTab::Media, "Mídia"),
-            (LibraryTab::Audio, "Áudio"),
-            (LibraryTab::Text, "Texto"),
-            (LibraryTab::Captions, "Legendas"),
-            (LibraryTab::Templates, "Modelos"),
-            (LibraryTab::Effects, "Efeitos"),
-            (LibraryTab::Transitions, "Transições"),
-            (LibraryTab::Filters, "Filtros"),
-            (LibraryTab::Ai4k, "4K AI"),
+        for (tab, label, glyph) in [
+            (LibraryTab::Media, "Mídia", "media"),
+            (LibraryTab::Audio, "Áudio", "veloce_audio"),
+            (LibraryTab::Text, "Texto", "veloce_text"),
+            (LibraryTab::Captions, "Legendas", "veloce_text"),
+            (LibraryTab::Templates, "Modelos", "presets"),
+            (LibraryTab::Effects, "Efeitos", "effects"),
+            (LibraryTab::Transitions, "Transições", "transitions"),
+            (LibraryTab::Filters, "Filtros", "filters"),
+            (LibraryTab::Ai4k, "4K AI", "adjust"),
         ] {
             let active = selected == tab;
-            let response = ui.add_sized(
-                [ui.available_width().max(42.0), 38.0],
-                egui::Button::new(egui::RichText::new(label).color(if active { ACCENT } else { TEXT_DIM }))
-                    .fill(if active { Color32::from_rgb(0x2A, 0x2A, 0x32) } else { Color32::TRANSPARENT })
-                    .stroke(egui::Stroke::NONE),
-            );
+            let width = ui.available_width().max(42.0);
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 54.0), egui::Sense::click());
+            let face = if active {
+                Color32::from_rgb(0x2A, 0x2A, 0x32)
+            } else if response.hovered() {
+                Color32::from_rgb(0x24, 0x24, 0x2A)
+            } else {
+                Color32::TRANSPARENT
+            };
+            ui.painter().rect_filled(rect, 7.0, face);
             if active {
-                let marker = Rect::from_min_size(
-                    response.rect.left_top() + egui::vec2(2.0, 8.0),
-                    Vec2::new(3.0, (response.rect.height() - 16.0).max(0.0)),
-                );
+                let marker = Rect::from_min_size(rect.left_top() + egui::vec2(2.0, 9.0), Vec2::new(3.0, rect.height() - 18.0));
                 ui.painter().rect_filled(marker, 2.0, ACCENT);
             }
+            let ink = if active { ACCENT } else { TEXT_DIM };
+            let icon = IconSpec::svg(IconId::new(glyph)).data_color(DataColor::new(ink));
+            let icon_rect = Rect::from_center_size(
+                Pos2::new(rect.center().x, rect.top() + 19.0),
+                Vec2::splat(20.0),
+            );
+            paint_icon(ui.painter(), &env.tokens, env.direction, icon_rect, &icon);
+            ui.painter().text(
+                Pos2::new(rect.center().x, rect.top() + 41.0),
+                egui::Align2::CENTER_CENTER,
+                label,
+                egui::FontId::proportional(10.5),
+                ink,
+            );
             if response.clicked() {
                 selected = tab;
                 activated = Some(tab);
             }
+            response.on_hover_text(label);
         }
     });
     ui.data_mut(|d| d.insert_temp(id, selected));
