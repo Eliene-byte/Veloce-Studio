@@ -51,6 +51,17 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
     pub fn insert(&self, k: K, frame: Arc<VideoFrame>) {
         let bytes = frame.byte_size();
         let mut g = self.inner.lock().unwrap_or_else(|e| e.into_inner());
+
+        // A single oversized frame must never evict the useful working set just to be discarded
+        // by the budget trim. Remove an older copy of this key, then let the caller use the frame
+        // without retaining it in the shared cache.
+        if bytes > self.budget {
+            if let Some(old) = g.map.remove(&k) {
+                g.bytes -= old.bytes;
+            }
+            return;
+        }
+
         g.clock += 1;
         let stamp = g.clock;
         if let Some(old) = g.map.insert(k, Entry { frame, bytes, stamp }) {
@@ -127,6 +138,17 @@ impl<K: Eq + Hash + Clone> FrameCache<K> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn oversized_frames_are_not_retained_or_allowed_to_flush_the_cache() {
+        let c: FrameCache<u32> = FrameCache::new(16);
+        c.insert(1, Arc::new(VideoFrame::rgba8(2, 2, vec![0; 16])));
+        c.insert(2, Arc::new(VideoFrame::rgba8(3, 2, vec![0; 24])));
+        assert!(c.get(&1).is_some());
+        assert!(c.get(&2).is_none());
+        assert_eq!(c.stats().0, 1);
+        assert_eq!(c.bytes(), 16);
+    }
 
     #[test]
     fn evicts_lru() {
