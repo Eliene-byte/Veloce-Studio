@@ -19,7 +19,7 @@ pub fn glide(prev: f64, target: f64, dt: f32, speed: f32) -> f64 {
 /// buscas) em ~1/22 s, e acompanha na hora quando o usuário arrasta a agulha (`grabbed`),
 /// pois a manipulação direta nunca deve ter atraso. O estado vive na memória temporária do
 /// egui, sem tocar no esquema de sessão.
-pub fn glide_playhead(ctx: &Context, key: impl std::hash::Hash, target: f64, grabbed: bool) -> f64 {
+pub fn glide_playhead(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug, target: f64, grabbed: bool) -> f64 {
     let id = Id::new(("veloce.anim.playhead", key));
     let dt = ctx.input(|i| i.stable_dt);
     let prev = ctx.data_mut(|d| d.get_temp::<f64>(id)).unwrap_or(target);
@@ -34,7 +34,7 @@ pub fn glide_playhead(ctx: &Context, key: impl std::hash::Hash, target: f64, gra
 
 /// Um pulso que decai de 1.0 a 0 em `seconds` a cada vez que `fire` muda para `true`
 /// (transição de borda). Enquanto o pulso vive, o frame pede repaint (16 ms); depois, silêncio.
-pub fn pulse(ctx: &Context, key: impl std::hash::Hash, fire: bool, seconds: f32) -> f32 {
+pub fn pulse(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug, fire: bool, seconds: f32) -> f32 {
     let id = Id::new(("veloce.anim.pulse", key));
     #[derive(Clone, Copy)]
     struct Pulse {
@@ -59,7 +59,7 @@ pub fn pulse(ctx: &Context, key: impl std::hash::Hash, fire: bool, seconds: f32)
 /// A barra ciano de aba ativa que desliza (CapCut): devolve a posição x (em pt) da barra de
 /// 2 px sob a aba ativa, deslizando suavemente de onde estava. `tabs` são as posições centrais
 /// das abas, em ordem; `active` é o índice da aba ativa.
-pub fn sliding_tab_x(ctx: &Context, key: impl std::hash::Hash, tabs: &[f32], active: usize) -> f32 {
+pub fn sliding_tab_x(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug, tabs: &[f32], active: usize) -> f32 {
     let Some(&target) = tabs.get(active) else { return 0.0 };
     let id = Id::new(("veloce.anim.tabBar", key));
     let dt = ctx.input(|i| i.stable_dt);
@@ -84,7 +84,7 @@ pub fn paint_sliding_bar(painter: &egui::Painter, x_center: f32, y_top: f32, wid
 /// Uma gaveta expansível que abre e fecha deslizando: a altura mostrada interpola de 0 ao
 /// tamanho natural (ou de volta), com recorte do conteúdo durante a transição. `open` é o
 /// estado pedido; devolve o quanto abrir (0.0..=1.0) para o chamador pintar o conteúdo.
-pub fn drawer_open(ctx: &Context, key: impl std::hash::Hash, open: bool, natural_height: f32) -> f32 {
+pub fn drawer_open(ctx: &Context, key: impl std::hash::Hash + std::fmt::Debug, open: bool, natural_height: f32) -> f32 {
     let id = Id::new(("veloce.anim.drawer", key));
     let dt = ctx.input(|i| i.stable_dt);
     let prev = ctx.data_mut(|d| d.get_temp::<f32>(id)).unwrap_or(if open { 1.0 } else { 0.0 });

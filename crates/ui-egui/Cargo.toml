@@ -77,9 +77,6 @@ craft-asr = { workspace = true }
 pollster = "1"
 veloce-audio-dsp = { workspace = true, features = ["test-util"] }
 veloce-codecs = { workspace = true }
-# the bench registers OS hardware decoders as the desktop app does (dev-dependency only: ui-egui
-# itself stays OS-independent and web-portable)
-veloce-platform = { workspace = true }
 veloce-interchange = { workspace = true }
 veloce-testkit = { workspace = true }
 # A dependency's dev-dependencies do not propagate through egui_kittest: name the fonts this
@@ -98,6 +95,8 @@ toml = "1"
 # The updater downloads and installs through `getrandom`, which has no wasm support. The file panels the frame
 # pumps (`craft::dialogs`) are native only.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+# RAM profile and frame cache budget from the host (the web build has no RAM report and does not link it).
+veloce-platform = { workspace = true }
 # Connected displays, to choose where Full Screen on Monitor opens (Apache-2.0).
 display-info = "0.5.10"
 # Agents in the open window (`automation-agents`): the agent link (control server, token, connection file), the

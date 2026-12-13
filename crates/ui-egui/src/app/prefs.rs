@@ -94,8 +94,14 @@ impl VeloceApp {
             // falls back to English with the status text when the script is not covered, then `set_lang`.
             i18n::apply_language(self, ctx, &p.general.interface_language);
         }
-        self.frames.set_cache_budget(veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb) as usize * (1 << 20));
+        // The web build has no RAM report, so the user's setting applies unchanged (as `effective_frame_cache_mb` does without one).
+        #[cfg(not(target_arch = "wasm32"))]
+        let frame_cache_mb = veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb);
+        #[cfg(target_arch = "wasm32")]
+        let frame_cache_mb = p.memory.frame_cache_mb;
+        self.frames.set_cache_budget(frame_cache_mb as usize * (1 << 20));
         // The RAM profile sets where the preview starts (quarter on the 2 GB profile, native otherwise).
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(profile) = veloce_platform::memory::memory_profile() {
             let base = if profile.starts_at_quarter() {
                 veloce_render::adaptive_scale::PreviewScale::Quarter

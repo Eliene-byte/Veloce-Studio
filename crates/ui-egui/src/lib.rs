@@ -12,7 +12,7 @@
 pub const UPDATE_APP: craft::update::app::App = craft::update::app::App {
     icon_png: Some(include_bytes!("../../../assets/app-icon/hicolor/128x128/apps/ai.storyteller.veloce.png")),
     accent: Some([0x8b, 0x5c, 0xf6]),
-    ..craft::update::suite::VELOCE
+    ..craft::update::app::App::new("veloce-studio", "Veloce Studio", "Edição de vídeo, cor e som", "Eliene-byte/Veloce-Studio")
 };
 
 /// Raises the deliberate fault of `ui.debug.injectPanic` (`panic_next_frame`), which checks that the UI pass's

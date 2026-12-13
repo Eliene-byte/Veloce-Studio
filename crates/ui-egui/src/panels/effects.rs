@@ -400,6 +400,9 @@ fn preset_grid(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let keys: Vec<String> = presets.iter().map(|p| p.name.to_string()).collect();
     let source = keyed(&keys, |key: &String| key.clone());
     let ctx = ui.ctx().clone();
+    // The layer and clip of this grid: the card hover test is `Ui::rect_contains_pointer`, taken from the context.
+    let layer = ui.layer_id();
+    let clip = ui.clip_rect();
     let out = TileGrid::new(tl!("Color Grading Presets"))
         .automation_key("effects.presetGrid")
         .aspect(16.0 / 9.0)
@@ -419,7 +422,7 @@ fn preset_grid(app: &mut VeloceApp, ui: &mut egui::Ui) {
                     // Cartão CapCut (Veloce Studio): no hover a miniatura escala 1.0 → 1.03, a
                     // borda acende em Ciano CapCut e o "+" sobe suave — interpolação exponencial
                     // em 60 fps (o cartão inteiro aplica a preset ao ser ativado).
-                    let hovered = ctx.rect_contains_pointer(rect);
+                    let hovered = ctx.rect_contains_pointer(layer, clip.intersect(rect));
                     let hover = ctx.animate_bool(egui::Id::new(("effects.card", preset.name)), hovered);
                     if (hover - if hovered { 1.0 } else { 0.0 }).abs() > 0.002 {
                         ctx.request_repaint_after(std::time::Duration::from_millis(16));
