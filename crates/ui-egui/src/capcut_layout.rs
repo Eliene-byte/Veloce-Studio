@@ -138,6 +138,11 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
     let mut selected = selected_library_tab(ui);
     let mut activated = None;
     let env = Env::of(ui);
+    // Nine tools must remain visible on common 768px-tall notebook displays. Size each
+    // entry from the actual rail height instead of allowing the last tools to be clipped.
+    let item_height = ((ui.available_height() - 8.0).max(0.0) / 9.0).clamp(42.0, 54.0);
+    let icon_size = (item_height * 0.37).clamp(16.0, 20.0);
+    let label_y = item_height * 0.77;
     ui.vertical_centered(|ui| {
         ui.add_space(4.0);
         for (tab, label, glyph) in [
@@ -153,7 +158,7 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
         ] {
             let active = selected == tab;
             let width = ui.available_width().max(42.0);
-            let (rect, response) = ui.allocate_exact_size(Vec2::new(width, 54.0), egui::Sense::click());
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(width, item_height), egui::Sense::click());
             let face = if active {
                 Color32::from_rgb(0x2A, 0x2A, 0x32)
             } else if response.hovered() {
@@ -169,15 +174,15 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
             let ink = if active { ACCENT } else { TEXT_DIM };
             let icon = IconSpec::svg(IconId::new(glyph)).data_color(DataColor::new(ink));
             let icon_rect = Rect::from_center_size(
-                Pos2::new(rect.center().x, rect.top() + 19.0),
-                Vec2::splat(20.0),
+                Pos2::new(rect.center().x, rect.top() + item_height * 0.34),
+                Vec2::splat(icon_size),
             );
             paint_icon(ui.painter(), &env.tokens, env.direction, icon_rect, &icon);
             ui.painter().text(
-                Pos2::new(rect.center().x, rect.top() + 41.0),
+                Pos2::new(rect.center().x, rect.top() + label_y),
                 egui::Align2::CENTER_CENTER,
                 label,
-                egui::FontId::proportional(10.5),
+                egui::FontId::proportional((item_height * 0.195).clamp(9.0, 10.5)),
                 ink,
             );
             if response.clicked() {
