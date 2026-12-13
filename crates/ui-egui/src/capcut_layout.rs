@@ -83,6 +83,7 @@ enum LibraryTab {
     #[default]
     Media,
     Effects,
+    Text,
     Audio,
 }
 
@@ -99,12 +100,18 @@ fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
     let tab = tab_row(
         ui,
         egui::Id::new("capcut.library.tab"),
-        &[(LibraryTab::Media, "Mídia"), (LibraryTab::Effects, "Presets & Efeitos"), (LibraryTab::Audio, "Áudio")],
+        &[
+            (LibraryTab::Media, "Mídia"),
+            (LibraryTab::Effects, "Presets & Efeitos"),
+            (LibraryTab::Text, "Texto"),
+            (LibraryTab::Audio, "Áudio"),
+        ],
         LibraryTab::Media,
     );
     match tab {
         LibraryTab::Media => panels::media_browser::show(app, ui),
         LibraryTab::Effects => panels::effects::show(app, ui, rect),
+        LibraryTab::Text => panels::text::show(app, ui, rect),
         LibraryTab::Audio => panels::essential_sound::show(app, ui),
     }
 }
