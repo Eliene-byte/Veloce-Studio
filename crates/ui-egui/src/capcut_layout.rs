@@ -1,0 +1,196 @@
+//! The CapCut edit layout: four floating glass blocks over the dark canvas.
+//!
+//! The library (30 %) and the player (44 %) share the upper band, the inspector (26 %) closes it, and the
+//! timeline takes the lower band. Each block reuses the panel that already draws its content, so the editing
+//! behaviour is unchanged while the Premiere dock is taken out of the edit path.
+
+use crate::VeloceApp;
+use crate::capcut::{ACCENT, TEXT_DIM};
+use crate::panels;
+use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2};
+
+/// The canvas behind the blocks (#0A0B0E).
+const CANVAS: Color32 = Color32::from_rgb(0x0A, 0x0B, 0x0E);
+/// The translucent glass of every block: rgba(22, 24, 30, 228).
+const GLASS: Color32 = Color32::from_rgba_unmultiplied(22, 24, 30, 228);
+/// The luminous edge of every block: rgba(255, 255, 255, 20), 1 px.
+const EDGE: Color32 = Color32::from_rgba_unmultiplied(255, 255, 255, 20);
+/// Corner radius of every block.
+const RADIUS_BLOCK: f32 = 12.0;
+/// Space between blocks and around the layout.
+const GAP: f32 = 8.0;
+/// Inner padding of a block's content.
+const INSET: f32 = 10.0;
+/// Share of the height below the top margin given to the upper band.
+const UPPER_SHARE: f32 = 0.56;
+/// Share of the upper band's width for each block (library, player, inspector).
+const LIBRARY_SHARE: f32 = 0.30;
+const PLAYER_SHARE: f32 = 0.44;
+
+/// The four block rectangles of the layout.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Blocks {
+    pub library: Rect,
+    pub player: Rect,
+    pub inspector: Rect,
+    pub timeline: Rect,
+}
+
+/// Splits the body into the four blocks. Sizes never go negative, even for a body smaller than the gaps.
+pub fn blocks(body: Rect) -> Blocks {
+    let area = body.shrink(GAP);
+    let usable_h = (area.height() - GAP).max(0.0);
+    let upper_h = usable_h * UPPER_SHARE;
+    let lower_h = usable_h - upper_h;
+    let usable_w = (area.width() - 2.0 * GAP).max(0.0);
+    let library_w = usable_w * LIBRARY_SHARE;
+    let player_w = usable_w * PLAYER_SHARE;
+    let inspector_w = usable_w - library_w - player_w;
+    let top = area.top();
+    let library = Rect::from_min_size(Pos2::new(area.left(), top), Vec2::new(library_w, upper_h));
+    let player = Rect::from_min_size(Pos2::new(library.right() + GAP, top), Vec2::new(player_w, upper_h));
+    let inspector = Rect::from_min_size(Pos2::new(player.right() + GAP, top), Vec2::new(inspector_w, upper_h));
+    let timeline = Rect::from_min_size(Pos2::new(area.left(), top + upper_h + GAP), Vec2::new(area.width(), lower_h));
+    Blocks { library, player, inspector, timeline }
+}
+
+/// Draws the edit layout into `body`.
+pub fn show(app: &mut VeloceApp, ui: &mut Ui, body: Rect) {
+    ui.painter().rect_filled(body, 0.0, CANVAS);
+    let b = blocks(body);
+    block(ui, b.library, "capcut-library", |ui, rect| library(app, ui, rect));
+    block(ui, b.player, "capcut-player", |ui, rect| {
+        panels::monitor::show(app, ui, rect, panels::monitor::Which::Program);
+    });
+    block(ui, b.inspector, "capcut-inspector", |ui, rect| inspector(app, ui, rect));
+    block(ui, b.timeline, "capcut-timeline", |ui, rect| panels::timeline::show(app, ui, rect));
+}
+
+/// One glass block: the frame, then its content in a child ui inset by [`INSET`], clipped to the block.
+fn block(ui: &mut Ui, rect: Rect, salt: &'static str, add: impl FnOnce(&mut Ui, Rect)) {
+    let painter = ui.painter();
+    painter.rect_filled(rect, RADIUS_BLOCK, GLASS);
+    painter.rect_stroke(rect, RADIUS_BLOCK, Stroke::new(1.0, EDGE), egui::StrokeKind::Inside);
+    let inner = rect.shrink(INSET);
+    let mut child = ui.new_child(egui::UiBuilder::new().max_rect(inner).id_salt(salt));
+    child.set_clip_rect(rect);
+    add(&mut child, inner);
+}
+
+/// The tabs of the library block.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum LibraryTab {
+    #[default]
+    Media,
+    Effects,
+    Audio,
+}
+
+/// The tabs of the inspector block.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+enum InspectorTab {
+    #[default]
+    Video,
+    Color,
+    Audio,
+}
+
+fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
+    let tab = tab_row(
+        ui,
+        egui::Id::new("capcut.library.tab"),
+        &[(LibraryTab::Media, "Mídia"), (LibraryTab::Effects, "Presets & Efeitos"), (LibraryTab::Audio, "Áudio")],
+        LibraryTab::Media,
+    );
+    match tab {
+        LibraryTab::Media => panels::media_browser::show(app, ui),
+        LibraryTab::Effects => panels::effects::show(app, ui, rect),
+        LibraryTab::Audio => panels::essential_sound::show(app, ui),
+    }
+}
+
+fn inspector(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
+    let tab = tab_row(
+        ui,
+        egui::Id::new("capcut.inspector.tab"),
+        &[(InspectorTab::Video, "Vídeo"), (InspectorTab::Color, "Cor"), (InspectorTab::Audio, "Áudio")],
+        InspectorTab::Video,
+    );
+    match tab {
+        InspectorTab::Video => panels::effect_controls::show(app, ui, rect),
+        InspectorTab::Color => panels::lumetri::show(app, ui, rect),
+        InspectorTab::Audio => panels::essential_sound::show(app, ui),
+    }
+}
+
+/// A row of selectable tabs. The chosen tab is kept in the ui's memory under `id`, so it survives frames.
+fn tab_row<T>(ui: &mut Ui, id: egui::Id, options: &[(T, &str)], default: T) -> T
+where
+    T: Copy + PartialEq + Send + Sync + 'static,
+{
+    let mut selected = ui.data(|d| d.get_temp::<T>(id)).unwrap_or(default);
+    ui.horizontal(|ui| {
+        for (value, label) in options {
+            let on = *value == selected;
+            let text = egui::RichText::new(*label).color(if on { ACCENT } else { TEXT_DIM });
+            if ui.add(egui::SelectableLabel::new(on, text)).clicked() {
+                selected = *value;
+            }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, selected));
+    selected
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn inside(outer: Rect, inner: Rect) -> bool {
+        const EPS: f32 = 1e-3;
+        inner.left() >= outer.left() - EPS
+            && inner.right() <= outer.right() + EPS
+            && inner.top() >= outer.top() - EPS
+            && inner.bottom() <= outer.bottom() + EPS
+    }
+
+    #[test]
+    fn blocks_stay_inside_the_body_and_do_not_overlap_horizontally() {
+        let body = Rect::from_min_size(Pos2::new(0.0, 42.0), Vec2::new(1600.0, 900.0));
+        let b = blocks(body);
+        for r in [b.library, b.player, b.inspector, b.timeline] {
+            assert!(inside(body, r), "block {r:?} leaves the body");
+            assert!(r.width() >= 0.0 && r.height() >= 0.0);
+        }
+        assert!(b.library.right() + GAP <= b.player.left() + 1e-3);
+        assert!(b.player.right() + GAP <= b.inspector.left() + 1e-3);
+    }
+
+    #[test]
+    fn the_upper_band_splits_30_44_26_of_the_width() {
+        let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0));
+        let b = blocks(body);
+        let usable = b.library.width() + b.player.width() + b.inspector.width();
+        assert!((b.library.width() / usable - 0.30).abs() < 1e-3);
+        assert!((b.player.width() / usable - 0.44).abs() < 1e-3);
+        assert!((b.inspector.width() / usable - 0.26).abs() < 1e-3);
+    }
+
+    #[test]
+    fn the_timeline_takes_the_lower_band_below_the_upper_blocks() {
+        let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0));
+        let b = blocks(body);
+        assert!(b.timeline.top() >= b.library.bottom());
+        assert!(b.timeline.top() >= b.player.bottom());
+        assert!(b.timeline.top() >= b.inspector.bottom());
+    }
+
+    #[test]
+    fn a_tiny_body_never_yields_negative_sizes() {
+        let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(4.0, 4.0));
+        let b = blocks(body);
+        for r in [b.library, b.player, b.inspector, b.timeline] {
+            assert!(r.width() >= 0.0 && r.height() >= 0.0);
+        }
+    }
+}

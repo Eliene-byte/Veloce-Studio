@@ -52,6 +52,7 @@ pub mod appearance;
 pub mod automation;
 pub mod anim;
 pub mod capcut;
+mod capcut_layout;
 pub mod icons;
 pub mod control;
 pub mod control_holds;
