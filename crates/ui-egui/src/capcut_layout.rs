@@ -24,7 +24,7 @@ const INSET: f32 = 8.0;
 /// CapCut-like balance: the timeline gets enough height for several visible tracks.
 const UPPER_SHARE: f32 = 0.64;
 
-/// The four block rectangles of the layout.
+/// The five panel rectangles of the layout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Blocks {
     pub navigation: Rect,
@@ -254,7 +254,7 @@ mod tests {
     fn the_timeline_gets_sixty_four_percent_of_the_vertical_space() {
         let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1366.0, 768.0));
         let b = blocks(body);
-        let available = b.library.height() + GAP + b.timeline.height();
+        let available = b.library.height() + b.timeline.height();
         assert!((b.library.height() / available - 0.64).abs() < 1e-3);
     }
 
@@ -271,7 +271,7 @@ mod tests {
     fn a_tiny_body_never_yields_negative_sizes() {
         let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(4.0, 4.0));
         let b = blocks(body);
-        for r in [b.library, b.player, b.inspector, b.timeline] {
+        for r in [b.navigation, b.library, b.player, b.inspector, b.timeline] {
             assert!(r.width() >= 0.0 && r.height() >= 0.0);
         }
     }
