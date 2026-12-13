@@ -195,7 +195,8 @@ pub fn frame_cache_cap_mb(total_bytes: u64) -> Option<u32> {
 /// The preview cache budget (MB) to actually use: the user's setting, capped by the RAM profile when the host
 /// reports its RAM. Without a report the setting is used unchanged.
 pub fn effective_frame_cache_mb(user_mb: u32) -> u32 {
-    memory_profile().map_or(user_mb, |profile| user_mb.min(profile.cache_cap_mb()))
+    // If RAM cannot be queried, prefer a conservative desktop default over the old 1.5 GiB setting.
+    memory_profile().map_or(user_mb.min(192), |profile| user_mb.min(profile.cache_cap_mb()))
 }
 
 #[cfg(test)]
