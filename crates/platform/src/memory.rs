@@ -166,7 +166,7 @@ pub fn memory_profile() -> Option<RamProfile> {
 /// Compute a recommended GOP frame cache budget (in bytes) for a machine of `total_bytes` RAM.
 ///
 /// The base is 1 GiB, scaled up on large machines as before. The result is then capped by the RAM profile
-/// (96 MB on the survival profile, 256 MB on the mid profile, 384 MB above that). On 32-bit targets, or when the
+/// (96 MB on the survival profile, 128 MB on the mid profile, 192 MB above that). On 32-bit targets, or when the
 /// RAM is unknown, the frame budget default applies.
 pub fn default_frame_budget_for_ram(total_bytes: u64) -> usize {
     if usize::BITS <= 32 {
@@ -271,10 +271,10 @@ mod tests {
         assert_eq!(frame_cache_cap_mb(0), None);
         assert_eq!(frame_cache_cap_mb(2 * GIB), Some(96));
         assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES), Some(96));
-        assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(256));
+        assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(128));
         assert_eq!(frame_cache_cap_mb(4 * GIB), Some(128));
-        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(256));
-        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(384));
+        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(128));
+        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(192));
         assert_eq!(frame_cache_cap_mb(8 * GIB), Some(192));
         assert_eq!(frame_cache_cap_mb(16 * GIB), Some(192));
     }
