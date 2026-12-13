@@ -192,11 +192,15 @@ pub fn frame_cache_cap_mb(total_bytes: u64) -> Option<u32> {
     RamProfile::from_total_bytes(total_bytes).map(RamProfile::cache_cap_mb)
 }
 
-/// The preview cache budget (MB) to actually use: the user's setting, capped by the RAM profile when the host
-/// reports its RAM. Without a report the setting is used unchanged.
+/// The preview cache budget (MB) to actually use for an explicit RAM amount.
+/// Unknown RAM gets the conservative 192 MB desktop ceiling.
+pub fn effective_frame_cache_mb_for_ram(user_mb: u32, total_bytes: u64) -> u32 {
+    frame_cache_cap_mb(total_bytes).map_or(user_mb.min(192), |cap| user_mb.min(cap))
+}
+
+/// The preview cache budget (MB) to actually use: the user's setting, capped by the detected RAM tier.
 pub fn effective_frame_cache_mb(user_mb: u32) -> u32 {
-    // If RAM cannot be queried, prefer a conservative desktop default over the old 1.5 GiB setting.
-    memory_profile().map_or(user_mb.min(192), |profile| user_mb.min(profile.cache_cap_mb()))
+    effective_frame_cache_mb_for_ram(user_mb, total_physical_memory().unwrap_or(0))
 }
 
 #[cfg(test)]
@@ -265,6 +269,16 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(8 * GIB), 192 << 20);
         assert_eq!(default_frame_budget_for_ram(16 * GIB), 192 << 20);
         assert_eq!(default_frame_budget_for_ram(64 * GIB), 192 << 20);
+    }
+
+    #[test]
+    fn effective_preview_cache_respects_ram_and_user_limits() {
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 2 * GIB), 96);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 4 * GIB), 128);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 8 * GIB), 192);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 32 * GIB), 192);
+        assert_eq!(effective_frame_cache_mb_for_ram(64, 8 * GIB), 64);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 0), 192);
     }
 
     #[test]
