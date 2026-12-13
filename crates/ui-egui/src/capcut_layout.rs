@@ -152,9 +152,6 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
                     .fill(if active { Color32::from_rgb(0x2A, 0x2A, 0x32) } else { Color32::TRANSPARENT })
                     .stroke(egui::Stroke::NONE),
             );
-            if response.hovered() && !active {
-                ui.painter().rect_filled(response.rect, 5.0, Color32::from_rgb(0x24, 0x24, 0x2A));
-            }
             if active {
                 let marker = Rect::from_min_size(
                     response.rect.left_top() + egui::vec2(2.0, 8.0),
