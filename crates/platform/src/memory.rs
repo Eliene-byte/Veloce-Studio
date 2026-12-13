@@ -46,8 +46,8 @@ impl RamProfile {
     pub const fn cache_cap_mb(self) -> u32 {
         match self {
             Self::Survival2G => 96,
-            Self::Mid4G => 256,
-            Self::High8G => 384,
+            Self::Mid4G => 128,
+            Self::High8G => 192,
         }
     }
 
@@ -236,7 +236,7 @@ mod tests {
 
     #[test]
     fn mid_and_high_profiles_use_bounded_tiles_and_native_preview() {
-        for (p, cap) in [(RamProfile::Mid4G, 256), (RamProfile::High8G, 384)] {
+        for (p, cap) in [(RamProfile::Mid4G, 128), (RamProfile::High8G, 192)] {
             assert_eq!(p.cache_cap_mb(), cap);
             if p == RamProfile::Mid4G {
                 assert_eq!((p.tile_core(), p.tile_margin()), (256, 16));
@@ -258,12 +258,12 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(0), 1 << 30);
         // 2 GB survival profile: 96 MB.
         assert_eq!(default_frame_budget_for_ram(2 * GIB), 96 << 20);
-        // 4 GB mid profile: 256 MB.
-        assert_eq!(default_frame_budget_for_ram(4 * GIB), 256 << 20);
-        // 8 GB and up: 384 MB, never more.
-        assert_eq!(default_frame_budget_for_ram(8 * GIB), 384 << 20);
-        assert_eq!(default_frame_budget_for_ram(16 * GIB), 384 << 20);
-        assert_eq!(default_frame_budget_for_ram(64 * GIB), 384 << 20);
+        // 4 GB mid profile: 128 MB.
+        assert_eq!(default_frame_budget_for_ram(4 * GIB), 128 << 20);
+        // 8 GB and up: 192 MB, never more.
+        assert_eq!(default_frame_budget_for_ram(8 * GIB), 192 << 20);
+        assert_eq!(default_frame_budget_for_ram(16 * GIB), 192 << 20);
+        assert_eq!(default_frame_budget_for_ram(64 * GIB), 192 << 20);
     }
 
     #[test]
@@ -272,10 +272,10 @@ mod tests {
         assert_eq!(frame_cache_cap_mb(2 * GIB), Some(96));
         assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES), Some(96));
         assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(256));
-        assert_eq!(frame_cache_cap_mb(4 * GIB), Some(256));
+        assert_eq!(frame_cache_cap_mb(4 * GIB), Some(128));
         assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(256));
         assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(384));
-        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(384));
-        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(384));
+        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(192));
+        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(192));
     }
 }
