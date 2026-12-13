@@ -113,12 +113,7 @@ fn query_total_physical_memory() -> Option<u64> {
     /// `CREATE_NO_WINDOW`: the query runs without flashing a console window.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let output = std::process::Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory",
-        ])
+        .args(["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
