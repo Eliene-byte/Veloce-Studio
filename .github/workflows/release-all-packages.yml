@@ -276,7 +276,9 @@ jobs:
           dpkg-deb --build --root-owner-group "$D" "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
 
           dpkg-deb -I "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
-          tar -tzf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" | head -20
+          # List into a file first: `| head` closes the pipe early and, under pipefail, tar fails with a write error.
+          tar -tzf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" > "$BUILD/listing.txt"
+          head -n 20 "$BUILD/listing.txt"
           ls -la "$RELEASE"
 
       - name: Enviar artefatos do Linux
