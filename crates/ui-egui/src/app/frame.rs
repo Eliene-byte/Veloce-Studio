@@ -168,7 +168,7 @@ impl VeloceApp {
                 let _ = DropVeil::new(tl!("Import").to_string()).positional().show_with_files(ui, |ui, files| {
                     dropped = files.map(|files| files.files.clone()).unwrap_or_default();
                     match app.ui.mode {
-                        state::Mode::Edit => app.dock_area(ui, rect),
+                        state::Mode::Edit => crate::capcut_layout::show(app, ui, rect),
                         state::Mode::Home => panels::home::show(app, ui),
                         state::Mode::Import => panels::import_mode::show(app, ui),
                         state::Mode::Export => panels::export_mode::show(app, ui),
