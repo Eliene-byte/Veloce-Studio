@@ -217,7 +217,7 @@ mod tests {
     }
 
     #[test]
-    fn mid_and_high_profiles_keep_256_tiles_and_native_preview() {
+    fn mid_and_high_profiles_use_bounded_tiles_and_native_preview() {
         for (p, cap) in [(RamProfile::Mid4G, 256), (RamProfile::High8G, 384)] {
             assert_eq!(p.cache_cap_mb(), cap);
             if p == RamProfile::Mid4G {
@@ -244,8 +244,8 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(4 * GIB), 256 << 20);
         // 8 GB and up: 384 MB, never more.
         assert_eq!(default_frame_budget_for_ram(8 * GIB), 384 << 20);
-        assert_eq!(default_frame_budget_for_ram(16 * GIB), 900 << 20);
-        assert_eq!(default_frame_budget_for_ram(64 * GIB), 900 << 20);
+        assert_eq!(default_frame_budget_for_ram(16 * GIB), 384 << 20);
+        assert_eq!(default_frame_budget_for_ram(64 * GIB), 384 << 20);
     }
 
     #[test]
@@ -257,7 +257,7 @@ mod tests {
         assert_eq!(frame_cache_cap_mb(4 * GIB), Some(256));
         assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(256));
         assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(384));
-        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(900));
-        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(900));
+        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(384));
+        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(384));
     }
 }
