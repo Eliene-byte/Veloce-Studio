@@ -1,8 +1,8 @@
-//! The CapCut edit layout: four floating glass blocks over the dark canvas.
+//! The Veloce edit layout: a compact, opaque, four-panel workspace inspired by CapCut Desktop.
 //!
-//! The library (30 %) and the player (44 %) share the upper band, the inspector (26 %) closes it, and the
-//! timeline takes the lower band. Each block reuses the panel that already draws its content, so the editing
-//! behaviour is unchanged while the Premiere dock is taken out of the edit path.
+//! The media library, preview and inspector share the upper area; the timeline gets a larger lower area.
+//! Panel proportions adapt to the available width so modest notebook displays keep the preview usable.
+//! Existing panels and engine commands are reused: this module changes presentation, not project semantics.
 
 use crate::VeloceApp;
 use crate::capcut::{ACCENT, TEXT_DIM};
@@ -11,21 +11,18 @@ use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2};
 
 /// The canvas behind the blocks (#0A0B0E).
 const CANVAS: Color32 = Color32::from_rgb(0x0A, 0x0B, 0x0E);
-/// The translucent glass of every block: rgba(22, 24, 30, 228), premultiplied for a const.
-const GLASS: Color32 = Color32::from_rgba_premultiplied(20, 21, 27, 228);
-/// The luminous edge of every block: rgba(255, 255, 255, 20), 1 px, premultiplied for a const.
-const EDGE: Color32 = Color32::from_rgba_premultiplied(20, 20, 20, 20);
-/// Corner radius of every block.
-const RADIUS_BLOCK: f32 = 12.0;
-/// Space between blocks and around the layout.
-const GAP: f32 = 8.0;
-/// Inner padding of a block's content.
-const INSET: f32 = 10.0;
-/// Share of the height below the top margin given to the upper band.
-const UPPER_SHARE: f32 = 0.56;
-/// Share of the upper band's width for each block (library, player, inspector).
-const LIBRARY_SHARE: f32 = 0.30;
-const PLAYER_SHARE: f32 = 0.44;
+/// Opaque panel fill: avoids backdrop blur and expensive transparency on integrated GPUs.
+const GLASS: Color32 = Color32::from_rgb(0x1B, 0x1B, 0x1F);
+/// Subtle one-pixel panel boundary.
+const EDGE: Color32 = Color32::from_rgb(0x30, 0x30, 0x36);
+/// Compact corner radius used by the editor's panels.
+const RADIUS_BLOCK: f32 = 8.0;
+/// Small, consistent separation between panels.
+const GAP: f32 = 6.0;
+/// Inner padding keeps more room for actual editing controls on small screens.
+const INSET: f32 = 8.0;
+/// CapCut-like balance: the timeline gets enough height for several visible tracks.
+const UPPER_SHARE: f32 = 0.64;
 
 /// The four block rectangles of the layout.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -43,8 +40,17 @@ pub fn blocks(body: Rect) -> Blocks {
     let upper_h = usable_h * UPPER_SHARE;
     let lower_h = usable_h - upper_h;
     let usable_w = (area.width() - 2.0 * GAP).max(0.0);
-    let library_w = usable_w * LIBRARY_SHARE;
-    let player_w = usable_w * PLAYER_SHARE;
+    // Keep the preview dominant at every size. Narrow laptop windows give the library a little
+    // more room for readable filenames; wide displays give most extra space to the preview.
+    let (library_share, player_share) = if usable_w < 1_000.0 {
+        (0.36, 0.39)
+    } else if usable_w > 1_500.0 {
+        (0.27, 0.49)
+    } else {
+        (0.30, 0.44)
+    };
+    let library_w = usable_w * library_share;
+    let player_w = usable_w * player_share;
     let inspector_w = usable_w - library_w - player_w;
     let top = area.top();
     let library = Rect::from_min_size(Pos2::new(area.left(), top), Vec2::new(library_w, upper_h));
@@ -198,13 +204,33 @@ mod tests {
     }
 
     #[test]
-    fn the_upper_band_splits_30_44_26_of_the_width() {
+    fn wide_displays_give_the_preview_more_room() {
         let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1600.0, 900.0));
         let b = blocks(body);
         let usable = b.library.width() + b.player.width() + b.inspector.width();
-        assert!((b.library.width() / usable - 0.30).abs() < 1e-3);
-        assert!((b.player.width() / usable - 0.44).abs() < 1e-3);
-        assert!((b.inspector.width() / usable - 0.26).abs() < 1e-3);
+        assert!((b.library.width() / usable - 0.27).abs() < 1e-3);
+        assert!((b.player.width() / usable - 0.49).abs() < 1e-3);
+        assert!((b.inspector.width() / usable - 0.24).abs() < 1e-3);
+        assert!(b.player.width() > b.library.width());
+    }
+
+    #[test]
+    fn narrow_notebook_windows_keep_all_three_panels_inside_the_body() {
+        let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1024.0, 768.0));
+        let b = blocks(body);
+        let usable = b.library.width() + b.player.width() + b.inspector.width();
+        assert!((b.library.width() / usable - 0.36).abs() < 1e-3);
+        assert!((b.player.width() / usable - 0.39).abs() < 1e-3);
+        assert!((b.inspector.width() / usable - 0.25).abs() < 1e-3);
+        assert!(inside(body, b.library) && inside(body, b.player) && inside(body, b.inspector) && inside(body, b.timeline));
+    }
+
+    #[test]
+    fn the_timeline_gets_sixty_four_percent_of_the_vertical_space() {
+        let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1366.0, 768.0));
+        let b = blocks(body);
+        let available = b.library.height() + GAP + b.timeline.height();
+        assert!((b.library.height() / available - 0.64).abs() < 1e-3);
     }
 
     #[test]
