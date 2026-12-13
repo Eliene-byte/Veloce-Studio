@@ -36,7 +36,7 @@ use craft::ui::runtime::env::with_env;
 use egui::{Rect, Response};
 use veloce_scopes::{self as sc, Brightness, ColorSpace, ParadeType, Params, Scale, ScopeKind, Signal, Targets, WaveformType};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::frames::{FrameKey, Target};
 use crate::panels::panel_state::{SCOPE_PRESETS, ScopesState};
 use crate::scope_worker::Done;
@@ -70,7 +70,7 @@ struct SignalOut {
 
 /// Whether the newest signal the scope worker finished for `slot` (`"program"`, `"reference"`)
 /// holds PQ code values: `None` until the worker has made one.
-pub fn worker_signal_pq(app: &FilmcraftApp, slot: &str) -> Option<bool> {
+pub fn worker_signal_pq(app: &VeloceApp, slot: &str) -> Option<bool> {
     let (_, done) = app.scope_worker.result(&format!("signal-{slot}"))?;
     done.downcast_ref::<SignalOut>().map(|o| o.pq)
 }
@@ -79,7 +79,7 @@ pub fn worker_signal_pq(app: &FilmcraftApp, slot: &str) -> Option<bool> {
 /// the frame workers at priority `prio`) or, for Rec. 2100 scopes of an HDR sequence, a small
 /// working-space render. Both are turned into a signal on the scope worker, never in the UI pass;
 /// until the new frame's signal is there the last one stays.
-pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, frame: i64, st: &ScopesState, prio: u32) -> Option<ScopeFrame> {
+pub fn frame_signal(app: &mut VeloceApp, ctx: &egui::Context, slot: &str, frame: i64, st: &ScopesState, prio: u32) -> Option<ScopeFrame> {
     let seq_id = app.session.state.active_sequence?;
     let q = app.session.active_sequence()?;
     let hdr_seq = q.settings.color.working.is_hdr();
@@ -130,7 +130,7 @@ pub fn frame_signal(app: &mut FilmcraftApp, ctx: &egui::Context, slot: &str, fra
 }
 
 /// The Video Scopes panel.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let st = app.ui.panels.scopes.clone();
     let ctx = ui.ctx().clone();
     let frame = app.session.state.active_sequence.map(|_| app.session.sequence_rate().frame_at(app.session.playhead()));
@@ -138,7 +138,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     let prio = if app.playback.playing { 40 } else { 2 };
     let sf = frame.and_then(|f| frame_signal(app, &ctx, "program", f, &st, prio));
     let space = sf.as_ref().map_or_else(|| st.color_space.resolve(false), |s| s.space);
-    let viewer: &FilmcraftApp = app;
+    let viewer: &VeloceApp = app;
     let mut footer_picks = Vec::new();
     let body = Stack::new().fill().gap(Gap::None).footer(|ui, _| footer_picks = footer(ui, &st, space)).show_at(ui, rect, |ui, _| {
         let view = ScopesView { slot: "program", key: "scopes", outline: None };
@@ -460,7 +460,7 @@ pub struct ScopesView<'a> {
 
 /// The scopes `shown` of `sf` in `view`, counted on the scope worker in the view's slot. Until the counts of this
 /// frame and these settings land, the slot's last counts stay; with no frame the cells show they have no data.
-pub fn show_scopes(app: &FilmcraftApp, ui: &mut egui::Ui, view: ScopesView<'_>, shown: &[ScopeKind], sf: Option<&ScopeFrame>, st: &ScopesState) -> Response {
+pub fn show_scopes(app: &VeloceApp, ui: &mut egui::Ui, view: ScopesView<'_>, shown: &[ScopeKind], sf: Option<&ScopeFrame>, st: &ScopesState) -> Response {
     let ScopesView { slot, key, outline } = view;
     // one slot per set of scopes shown, so a job for one set never replaces the last counts of another
     let wslot = format!("counts-{slot}-{:x}", hash_of(shown));

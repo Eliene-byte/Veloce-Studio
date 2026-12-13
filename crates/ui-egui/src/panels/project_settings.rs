@@ -7,7 +7,7 @@ use craft::ui::runtime::{env::UnitKind, requests::PathKind};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// The scratch disks: the key and the translated label.
 fn disks() -> [(&'static str, &'static str); 4] {
@@ -28,7 +28,7 @@ fn pairs(values: &[(&str, &'static str)]) -> Vec<(String, craft::ui::runtime::en
 }
 
 /// Open the Project Settings dialog the menu item `menu_id` names.
-pub(crate) fn open(app: &mut FilmcraftApp, ctx: &egui::Context, menu_id: &str) -> Result<Value, String> {
+pub(crate) fn open(app: &mut VeloceApp, ctx: &egui::Context, menu_id: &str) -> Result<Value, String> {
     let settings = app.session.project.settings.clone();
     let general = app.session.execute("file.projectSettings.general", json!({})).map_err(|e| e.to_string())?;
     let scratch = veloce_engine::project_tools::scratch_paths(&app.session);
@@ -169,7 +169,7 @@ struct ProjectSettingsForm {
 }
 
 impl FormOwner for ProjectSettingsForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let text = |key| fields.text(key).unwrap_or_default();
         let path = |key| fields.text(key).filter(|s| !s.is_empty());

@@ -3,7 +3,7 @@
 use craft::behavior::EditEvent;
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Runs one edit event of a value gesture through `command`. Begin records `session.undo_mark()`
 /// and runs the command with `begin: true, merge: merge_key`; Update runs it with
@@ -13,7 +13,7 @@ use crate::FilmcraftApp;
 /// submitted with Enter): its value is the edit, where a begun gesture's commit only ends it.
 ///
 /// `params` carries no `merge` or `begin` key; the gesture owns both.
-pub(crate) fn run<V>(app: &mut FilmcraftApp, event: &EditEvent<V>, command: &str, params: Value, merge_key: &str) -> Result<Value, String> {
+pub(crate) fn run<V>(app: &mut VeloceApp, event: &EditEvent<V>, command: &str, params: Value, merge_key: &str) -> Result<Value, String> {
     let commit_only = matches!(event, EditEvent::Commit { id, .. } if !app.edit_marks.contains_key(id));
     track(app, event);
     let (merge, begin) = match event {
@@ -38,7 +38,7 @@ pub(crate) fn run<V>(app: &mut FilmcraftApp, event: &EditEvent<V>, command: &str
 ///
 /// A cancel because the document moved under the gesture (an undo, a change by the app) only
 /// forgets the mark: a revert would take that change back too.
-pub(crate) fn track<V>(app: &mut FilmcraftApp, event: &EditEvent<V>) {
+pub(crate) fn track<V>(app: &mut VeloceApp, event: &EditEvent<V>) {
     match event {
         EditEvent::Begin { id, .. } => {
             let mark = app.session.undo_mark();
@@ -78,20 +78,20 @@ mod tests {
     }
 
     /// The first clip of the demo project and the opacity it holds.
-    fn demo() -> (FilmcraftApp, u64) {
+    fn demo() -> (VeloceApp, u64) {
         let mut session = veloce_engine::Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         let clip = session.active_sequence().unwrap().video_tracks[0].items[0].id.0;
-        (FilmcraftApp::new(session, &egui::Context::default()), clip)
+        (VeloceApp::new(session, &egui::Context::default()), clip)
     }
 
-    fn opacity(app: &FilmcraftApp, clip: u64) -> f64 {
+    fn opacity(app: &VeloceApp, clip: u64) -> f64 {
         let sequence = app.session.active_sequence().unwrap();
         let item = sequence.find_item(veloce_project::ClipId(clip)).unwrap().1;
         item.effects.iter().find(|e| e.effect == "opacity").unwrap().params["opacity"].value.as_f64().unwrap()
     }
 
-    fn set(app: &mut FilmcraftApp, clip: u64, event: &EditEvent<f64>, value: f64, merge_key: &str) {
+    fn set(app: &mut VeloceApp, clip: u64, event: &EditEvent<f64>, value: f64, merge_key: &str) {
         let params = json!({"clip": clip, "effect": "opacity", "param": "opacity", "value": value});
         run(app, event, "effects.setParam", params, merge_key).unwrap();
     }
@@ -118,7 +118,7 @@ mod tests {
     fn each_gesture_is_its_own_undo_step() {
         let (mut app, clip) = demo();
         let start = opacity(&app, clip);
-        let steps = |app: &FilmcraftApp| app.session.history.undo.len();
+        let steps = |app: &VeloceApp| app.session.history.undo.len();
         let base = steps(&app);
 
         // two gestures under one merge key: two steps

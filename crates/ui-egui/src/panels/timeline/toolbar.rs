@@ -16,7 +16,7 @@ use craft::ui::runtime::env::Env;
 use egui::{Response, Ui};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Shows the Nest toggle, the toolbar's lead member, lit while sequences edit in as nests. The response
 /// goes back through the lead slot to [`after`], which runs the command.
@@ -32,7 +32,7 @@ pub(crate) fn nest(ui: &mut Ui, on: bool) -> Response {
 
 /// Maps what the framework's toolbar buttons reported to engine commands. The commands toggle, so no
 /// `on` parameter is sent.
-pub(crate) fn after(app: &mut FilmcraftApp, ctx: &egui::Context, toolbar: &TimelineToolbar) {
+pub(crate) fn after(app: &mut VeloceApp, ctx: &egui::Context, toolbar: &TimelineToolbar) {
     // The lead slot's members come back in the order `toolbar_lead` returned them: Nest first.
     if toolbar.lead.first().is_some_and(Response::clicked) {
         run(app, "sequence.nestSequences", json!({}));
@@ -52,7 +52,7 @@ pub(crate) fn after(app: &mut FilmcraftApp, ctx: &egui::Context, toolbar: &Timel
 }
 
 /// Runs an engine command; a failure goes to the status line.
-fn run(app: &mut FilmcraftApp, command: &str, params: serde_json::Value) {
+fn run(app: &mut VeloceApp, command: &str, params: serde_json::Value) {
     if let Err(e) = app.session.execute(command, params) {
         app.ui.status = e.to_string();
     }
@@ -69,7 +69,7 @@ fn mode_key(mode: ThumbnailMode) -> &'static str {
 
 /// The Timeline display settings popover opened from `opener`: it stays open while options toggle
 /// and closes on a click outside or on a track-height action.
-pub(crate) fn settings(app: &mut FilmcraftApp, ui: &mut Ui, opener: &Response) {
+pub(crate) fn settings(app: &mut VeloceApp, ui: &mut Ui, opener: &Response) {
     let sizes = TrackSizes::of(&Env::of(ui).tokens);
     // `opened_by` hangs the popover from the button but never opens it: the button's click toggles the open flag the
     // popover is bound to, and an outside press, Escape or a track-height action write it false.

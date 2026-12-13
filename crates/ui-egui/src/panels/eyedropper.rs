@@ -7,7 +7,7 @@ use serde_json::json;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::frames::{FrameKey, Rgba, Target};
 use crate::state::Eyedropper;
 
@@ -40,13 +40,13 @@ struct SamplingFrame {
 }
 
 /// The names of the effects on `clip` in the active sequence, in order.
-fn effects_of(app: &FilmcraftApp, clip: u64) -> Option<Vec<String>> {
+fn effects_of(app: &VeloceApp, clip: u64) -> Option<Vec<String>> {
     let (_, item) = app.session.active_sequence()?.find_item(veloce_project::ClipId(clip))?;
     Some(item.effects.iter().map(|e| e.effect.clone()).collect())
 }
 
 /// Arm the tool for a colour parameter.
-pub fn arm(app: &mut FilmcraftApp, target: Eyedropper) {
+pub fn arm(app: &mut VeloceApp, target: Eyedropper) {
     let mut session = EyedropperSession { effects: effects_of(app, target.clip), ..Default::default() };
     let frame = Arc::clone(&session.frame);
     let missing = Arc::clone(&session.missing);
@@ -97,7 +97,7 @@ fn sampling_key(seq: veloce_project::ItemId, frame: i64, revision: u64, armed: &
 }
 
 /// Request the sampling frame while the eyedropper is armed, and complete a click that waited for it.
-pub fn prepare(app: &mut FilmcraftApp) {
+pub fn prepare(app: &mut VeloceApp) {
     if let Ok(mut slot) = app.eyedropper.frame.lock() {
         *slot = None;
     }
@@ -172,18 +172,18 @@ pub fn prepare(app: &mut FilmcraftApp) {
 }
 
 /// The framework eyedropper tool while armed.
-pub fn tool(app: &mut FilmcraftApp) -> Option<&mut dyn CanvasTool> {
+pub fn tool(app: &mut VeloceApp) -> Option<&mut dyn CanvasTool> {
     app.eyedropper.tool.as_mut().map(|tool| tool as &mut dyn CanvasTool)
 }
 
 /// Disarm the tool: clear the armed parameter and the session.
-pub fn disarm(app: &mut FilmcraftApp) {
+pub fn disarm(app: &mut VeloceApp) {
     app.ui.eyedropper = None;
     app.eyedropper = EyedropperSession::default();
 }
 
 /// Clear the armed state and the slot after a pick or a dismissal.
-pub fn finish(app: &mut FilmcraftApp) {
+pub fn finish(app: &mut VeloceApp) {
     let Some(tool) = app.eyedropper.tool.as_mut() else { return };
     let cancelled = tool.cancelled();
     let pick = tool.take();
@@ -202,7 +202,7 @@ pub fn finish(app: &mut FilmcraftApp) {
 }
 
 /// Write the picked `value` to the armed parameter, while the armed clip still has the effects it had when armed.
-fn apply(app: &mut FilmcraftApp, armed: &Eyedropper, value: [f32; 4]) {
+fn apply(app: &mut VeloceApp, armed: &Eyedropper, value: [f32; 4]) {
     if app.eyedropper.effects.as_ref().is_some_and(|known| Some(known) != effects_of(app, armed.clip).as_ref()) {
         app.ui.status = tl!("Eyedropper: the clip's effects changed; arm it again").to_string();
         return;

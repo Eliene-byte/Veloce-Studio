@@ -27,7 +27,7 @@ use veloce_project::{ClipId, EffectDef, EffectInstance, TrackItem};
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::graphics::unscale;
 use crate::state::Tool;
 
@@ -99,13 +99,13 @@ fn offset_through(m: &Affine, d: craft::behavior::kurbo::Vec2) -> Vec2 {
 
 /// Sequence pixels → the Program canvas's document, which is in square units: a sequence with non-square pixels is
 /// its pixel aspect times as wide there. The identity for square pixels.
-fn canvas_square(app: &FilmcraftApp) -> Affine {
+fn canvas_square(app: &VeloceApp) -> Affine {
     let par = crate::panels::monitor_view::pixel_aspect(app, crate::panels::monitor::Which::Program);
     Affine::scale(if par.is_finite() && par > 0.0 { par } else { 1.0 }, 1.0)
 }
 
 /// The box of effect `e` (Motion or Transform) of clip `it` at media time `mt`, in Program canvas document units.
-fn placement(app: &FilmcraftApp, it: &TrackItem, e: &EffectInstance, mt: Tick, frame: (u32, u32)) -> Option<Placement> {
+fn placement(app: &VeloceApp, it: &TrackItem, e: &EffectInstance, mt: Tick, frame: (u32, u32)) -> Option<Placement> {
     let seq = app.session.active_sequence()?;
     let project = &app.session.project;
     let size = veloce_render::source_size(project, it.item).unwrap_or(frame);
@@ -157,7 +157,7 @@ fn placement(app: &FilmcraftApp, it: &TrackItem, e: &EffectInstance, mt: Tick, f
 
 /// The selected effect (its clip and index), its clip and its definition, while it is an enabled
 /// effect of a selected clip under the playhead.
-fn selected_effect(app: &FilmcraftApp) -> Option<(Target, &TrackItem, &EffectInstance, &'static EffectDef)> {
+fn selected_effect(app: &VeloceApp) -> Option<(Target, &TrackItem, &EffectInstance, &'static EffectDef)> {
     let sel = app.session.state.selected_effect.as_ref()?;
     if !app.session.state.selection.contains(&sel.clip) {
         return None;
@@ -174,7 +174,7 @@ fn selected_effect(app: &FilmcraftApp) -> Option<(Target, &TrackItem, &EffectIns
 
 /// The selected effect (its clip and index) and its box in document units, while it is Motion or
 /// Transform of a selected clip under the playhead.
-pub(crate) fn selected_placement(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, &'static EffectDef, Placement)> {
+pub(crate) fn selected_placement(app: &VeloceApp, frame: (u32, u32)) -> Option<(Target, &'static EffectDef, Placement)> {
     let (sel, it, e, def) = selected_effect(app).filter(|s| s.3.id == "motion" || s.3.id == "transform")?;
     let pl = placement(app, it, e, it.effect_time_at(app.session.playhead()), frame)?;
     Some((sel, def, pl))
@@ -182,7 +182,7 @@ pub(crate) fn selected_placement(app: &FilmcraftApp, frame: (u32, u32)) -> Optio
 
 /// The selected effect's box (or Corner Pin's corners) on the Program canvas, while the Selection
 /// tool is on and neither the mask pen nor the eyedropper holds the canvas.
-pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, frame: (u32, u32)) {
+pub(crate) fn canvas_controls(app: &mut VeloceApp, ui: &mut egui::Ui, frame: (u32, u32)) {
     if app.ui.tool != Tool::Selection || app.mask_pen.is_some() || crate::panels::eyedropper::tool(app).is_some() {
         return;
     }
@@ -197,7 +197,7 @@ pub(crate) fn canvas_controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, frame: 
 
 /// The Motion or Transform box of `sel`: its drags set the effect's parameters, a click outside
 /// lets go of it and a double click inside selects the Motion of the clip under the pointer.
-fn motion_box(app: &mut FilmcraftApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, def: &'static EffectDef, pl: Placement) {
+fn motion_box(app: &mut VeloceApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, def: &'static EffectDef, pl: Placement) {
     let state = pl.state();
     // no skew or distort gesture: Transform's skew is drawn, not dragged
     let rules = BoxRules::default().with_scale_origin(ScaleOrigin::Reference).with_aspect_linked(pl.uniform).with_allow(BoxAllow::new(true, false, false));
@@ -281,7 +281,7 @@ fn changes_for(pl: &Placement, effect: &str, part: BoxPart, start: &BoxState, no
 /// Runs `changes` (parameter and value) on `target` as the edit `event`: the event goes with the
 /// first change and the others join its gesture as updates, so a drag is one undo step under
 /// `merge`. A `Set` (an arrow key) is no gesture, so each of its changes is a step of its own.
-fn run_changes(app: &mut FilmcraftApp, event: EditEvent<()>, target: &Value, changes: Vec<(&'static str, Value)>, merge: &str) {
+fn run_changes(app: &mut VeloceApp, event: EditEvent<()>, target: &Value, changes: Vec<(&'static str, Value)>, merge: &str) {
     let id = event.id();
     let mut first = Some(event.clone());
     for (param, value) in changes {
@@ -301,7 +301,7 @@ fn run_changes(app: &mut FilmcraftApp, event: EditEvent<()>, target: &Value, cha
 }
 
 /// Runs a command that is not a value edit, with an error on the status line.
-fn execute(app: &mut FilmcraftApp, command: &str, params: Value) {
+fn execute(app: &mut VeloceApp, command: &str, params: Value) {
     if let Err(err) = app.session.execute(command, params) {
         app.ui.status = err.to_string();
     }
@@ -309,7 +309,7 @@ fn execute(app: &mut FilmcraftApp, command: &str, params: Value) {
 
 /// Selects the topmost clip whose picture is under the document point `doc` and its Motion, as a
 /// double click on the Program picture does; false when there is none.
-pub(crate) fn select_clip_at(app: &mut FilmcraftApp, doc: Vec2) -> bool {
+pub(crate) fn select_clip_at(app: &mut VeloceApp, doc: Vec2) -> bool {
     let Some(clip) = clip_under(app, doc) else { return false };
     if !app.session.state.selection.contains(&clip)
         && let Err(err) = app.session.execute("timeline.select", json!({"clips": [clip.0]}))
@@ -335,7 +335,7 @@ struct Pins {
 }
 
 /// The selected Corner Pin's corners, in Program canvas document units.
-fn selected_pins(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, Pins)> {
+fn selected_pins(app: &VeloceApp, frame: (u32, u32)) -> Option<(Target, Pins)> {
     let (sel, it, e, _) = selected_effect(app).filter(|s| s.3.id == "corner_pin")?;
     let seq = app.session.active_sequence()?;
     let project = &app.session.project;
@@ -356,7 +356,7 @@ fn selected_pins(app: &FilmcraftApp, frame: (u32, u32)) -> Option<(Target, Pins)
 
 /// Corner Pin's distort box: a corner moves its pin, the inside moves all four. Outside the box the
 /// canvas's tool keeps the pointer.
-fn pin_box(app: &mut FilmcraftApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, pins: Pins) {
+fn pin_box(app: &mut VeloceApp, ui: &mut egui::Ui, room: egui::Rect, sel: Target, pins: Pins) {
     let quad = pins.at.map(doc_point);
     // The reference point is where the clip's centre lands, as the box carries it while a corner distorts the box.
     // The corners' mean drifts from it, and a given state other than the one the box emitted cancels its drag.
@@ -408,7 +408,7 @@ fn pin_changes(pins: &Pins, part: BoxPart, start: &BoxState, now: &BoxState) -> 
 }
 
 /// The top-most clip at the playhead whose picture is under the document point `p`.
-fn clip_under(app: &FilmcraftApp, p: Vec2) -> Option<ClipId> {
+fn clip_under(app: &VeloceApp, p: Vec2) -> Option<ClipId> {
     let seq = app.session.active_sequence()?;
     let t = app.session.playhead();
     let frame = (seq.settings.width, seq.settings.height);

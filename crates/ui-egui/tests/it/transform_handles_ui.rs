@@ -11,7 +11,7 @@ use std::sync::mpsc::channel;
 use crate::support::{Drive, demo_session, driver, save_settled_shot, start};
 use veloce_project::{ClipId, ParamValue};
 use veloce_time::Tick;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -20,7 +20,7 @@ impl Driver {
     fn demo() -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let shots = std::env::var_os("VELOCE_UI_SHOTS").map(std::path::PathBuf::from);
         // frames 1/60 s apart, so that two clicks make a double-click
         let mut b = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).with_step_dt(1.0 / 60.0).with_max_steps(10_000);

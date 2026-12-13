@@ -1,5 +1,5 @@
 //! Export a captured monitor frame.
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 use craft::ui::contract::Bind;
 use craft::ui::dialog::{PromptChoice, StandardPrompt};
@@ -14,7 +14,7 @@ fn clean(name: &str) -> String {
 }
 
 /// Opens the frame export settings for the captured monitor frame.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context, params: &Value) -> Result<Value, String> {
     let target = frame_export_target(&app.session, params).map_err(|e| e.to_string())?;
     let (rate, drop_frame) = if target.source {
         let view = veloce_engine::clip_ops::source_view(&app.session, target.item).ok_or("Source clip is unavailable")?;
@@ -110,7 +110,7 @@ impl Owner {
         (std::path::Path::new(&folder).join(format!("{stem}.{ext}")).to_string_lossy().into_owned(), ext)
     }
 
-    fn export(&self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn export(&self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let (path, ext) = Self::path(fields);
         let depth = fields.text("depth").and_then(|s| s.parse::<u8>().ok()).unwrap_or(8);
@@ -131,7 +131,7 @@ impl Owner {
 }
 
 impl FormOwner for Owner {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let (path, _) = Self::path(&result.fields);
         match app.session.services.file_size(&path) {
             Ok(_) => {
@@ -142,7 +142,7 @@ impl FormOwner for Owner {
             Err(e) => Accepted::Refused(format!("Cannot check export destination: {e}")),
         }
     }
-    fn confirmed(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
+    fn confirmed(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult, choice: PromptChoice) -> Accepted {
         if choice == PromptChoice::Proceed {
             self.export(app, ctx, result)
         } else {

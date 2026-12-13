@@ -1,6 +1,6 @@
 use crate::support::demo_session;
 use veloce_time::Tick;
-use veloce_ui_egui::{FilmcraftApp, menus};
+use veloce_ui_egui::{VeloceApp, menus};
 use serde_json::json;
 
 #[test]
@@ -14,7 +14,7 @@ fn program_range_playback_rests_on_inclusive_out_frame() {
 
     let mut harness = crate::support::harness().with_size(egui::vec2(1280.0, 800.0)).with_step_dt(0.25).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(session, &egui::Context::default())
+        VeloceApp::new(session, &egui::Context::default())
     });
     harness.step();
     let ctx = harness.ctx.clone();

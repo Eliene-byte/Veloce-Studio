@@ -1,4 +1,4 @@
-//! The shared harness of the scripted UI tests: the real `FilmcraftApp` runs headless under
+//! The shared harness of the scripted UI tests: the real `VeloceApp` runs headless under
 //! `egui_kittest` and is driven through the JSON control channel (`docs/control-protocol.md`).
 //!
 //! Each test file keeps its own `Driver` (its fields and the helpers that are genuinely its own),
@@ -17,12 +17,12 @@ use std::time::{Duration, Instant};
 
 use egui_kittest::{Harness, HarnessBuilder};
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 /// The harness every scripted test drives.
-pub type AppHarness = Harness<'static, FilmcraftApp>;
+pub type AppHarness = Harness<'static, VeloceApp>;
 
 /// A fresh session with the demo project open.
 pub fn demo_session() -> Session {
@@ -51,7 +51,7 @@ pub fn harness<S>() -> HarnessBuilder<S> {
 }
 
 /// The usual harness: a 1600×980 window that may take up to 10 000 steps to settle.
-pub fn builder() -> HarnessBuilder<FilmcraftApp> {
+pub fn builder() -> HarnessBuilder<VeloceApp> {
     harness().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000)
 }
 
@@ -66,17 +66,17 @@ pub fn shots_dir() -> Option<PathBuf> {
 }
 
 /// `b` with a wgpu renderer when [`snapshot_dir`] is set.
-pub fn with_snapshots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_snapshots(b: HarnessBuilder<VeloceApp>) -> HarnessBuilder<VeloceApp> {
     if snapshot_dir().is_some() { b.wgpu() } else { b }
 }
 
 /// `b` with a wgpu renderer at 1 pixel per point when [`shots_dir`] is set.
-pub fn with_shots(b: HarnessBuilder<FilmcraftApp>) -> HarnessBuilder<FilmcraftApp> {
+pub fn with_shots(b: HarnessBuilder<VeloceApp>) -> HarnessBuilder<VeloceApp> {
     if shots_dir().is_some() { b.wgpu().with_pixels_per_point(1.0) } else { b }
 }
 
 /// Build the harness around `app`, with the headless framework (theme, fonts) installed.
-pub fn build(b: HarnessBuilder<FilmcraftApp>, app: FilmcraftApp) -> AppHarness {
+pub fn build(b: HarnessBuilder<VeloceApp>, app: VeloceApp) -> AppHarness {
     b.build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
         app
@@ -84,12 +84,12 @@ pub fn build(b: HarnessBuilder<FilmcraftApp>, app: FilmcraftApp) -> AppHarness {
 }
 
 /// The app on `session`, listening on a control channel; returns the harness and the sender.
-pub fn launch(session: Session, b: HarnessBuilder<FilmcraftApp>) -> (AppHarness, Sender<ControlRequest>) {
+pub fn launch(session: Session, b: HarnessBuilder<VeloceApp>) -> (AppHarness, Sender<ControlRequest>) {
     let (tx, rx) = channel();
     // built on the harness's own context: what the app keeps of it (the theme store's repaint) wakes this harness
     let harness = b.build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
-        FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+        VeloceApp::new(session, &cc.egui_ctx).with_control(rx)
     });
     (harness, tx)
 }
@@ -390,7 +390,7 @@ impl veloce_engine::Services for MemoryServices {
 }
 
 /// The demo's Footage bin and its media items.
-pub fn demo_footage(app: &FilmcraftApp) -> (u64, Vec<u64>) {
+pub fn demo_footage(app: &VeloceApp) -> (u64, Vec<u64>) {
     let bin = app
         .session
         .project
@@ -504,7 +504,7 @@ pub trait Drive {
     }
 
     /// The app under test.
-    fn app(&mut self) -> &mut FilmcraftApp {
+    fn app(&mut self) -> &mut VeloceApp {
         self.parts().0.state_mut()
     }
 
@@ -648,7 +648,7 @@ pub trait Launch: Drive + Sized {
     fn from_parts(harness: AppHarness, tx: Sender<ControlRequest>) -> Self;
 
     /// The app on `session`, built from `b`, after its first frames.
-    fn open(session: Session, b: HarnessBuilder<FilmcraftApp>) -> Self {
+    fn open(session: Session, b: HarnessBuilder<VeloceApp>) -> Self {
         let (harness, tx) = launch(session, b);
         start(Self::from_parts(harness, tx))
     }

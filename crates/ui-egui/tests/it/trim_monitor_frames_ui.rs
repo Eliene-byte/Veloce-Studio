@@ -3,7 +3,7 @@
 //! newest request used to replace the other's waiting or running decode (one "view" per target
 //! and size), so while the monitor kept asking for both they cancelled each other until one
 //! decode happened to finish within a refresh. Each picture now has its own view. The real
-//! `FilmcraftApp` under `egui_kittest`.
+//! `VeloceApp` under `egui_kittest`.
 
 use std::sync::mpsc::Sender;
 use std::time::{Duration, Instant};
@@ -13,12 +13,12 @@ use egui_kittest::Harness;
 use veloce_engine::Session;
 use veloce_project::ItemId;
 use veloce_time::Tick;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::control::ControlRequest;
 use serde_json::{Value, json};
 
 struct Driver {
-    harness: Harness<'static, FilmcraftApp>,
+    harness: Harness<'static, VeloceApp>,
     _tx: Sender<ControlRequest>,
 }
 

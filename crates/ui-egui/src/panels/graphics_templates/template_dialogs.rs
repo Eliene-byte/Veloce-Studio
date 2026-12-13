@@ -10,7 +10,7 @@ use craft::ui::text::TextField;
 use veloce_project::graphic::{self, layer_display_name, layer_indices};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
 
 #[derive(Clone)]
@@ -65,7 +65,7 @@ struct ExportForm {
 }
 
 impl FormOwner for ExportForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let controls: Vec<Value> = self
             .controls
@@ -100,7 +100,7 @@ impl FormOwner for ExportForm {
 struct ReplaceForm;
 
 impl FormOwner for ReplaceForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let params = json!({"from": fields.text("from").unwrap_or_default(), "to": fields.text("to").unwrap_or_default()});
         match app.session.execute("file.replaceFonts", params) {
@@ -267,7 +267,7 @@ fn build_replace(ctx: &egui::Context, used: Vec<(String, String, usize)>) -> Hos
 }
 
 /// Routes commands whose empty arguments open a template-related dialog.
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let empty = params.as_object().is_none_or(|m| m.is_empty());
     match id {
         "graphics.template.install" if params.get("path").is_none() => {

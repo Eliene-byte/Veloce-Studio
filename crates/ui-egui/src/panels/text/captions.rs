@@ -1,7 +1,7 @@
 //! The Captions tab: the caption list with editable times and text, the tool bar, the track choice, the
 //! empty state and the track style strip.
 
-use super::{FilmcraftApp, Rect, Value, json, run};
+use super::{VeloceApp, Rect, Value, json, run};
 use craft::behavior::{DisplayOrder, EditEvent, ItemSource, Selection, SelectionChange};
 use craft::font_catalog::Catalog;
 use craft::font_manager::picker::FontPicker;
@@ -51,7 +51,7 @@ impl DisplayOrder<veloce_project::ClipId> for CaptionRows<'_> {
 }
 impl ItemSource<veloce_project::ClipId> for CaptionRows<'_> {}
 
-pub(super) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub(super) fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let project = app.session.project.clone();
     let Some(seq) = app.session.state.active_sequence.and_then(|id| project.sequence(id)) else {
         let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect));
@@ -277,7 +277,7 @@ struct StyleMenu {
 
 /// The Save Caption Style Preset form, bound to the track it was opened for: picking another track meanwhile does not
 /// change what it saves. Automation keys `text.captions.style.preset.name`, `.ok`, `.cancel`.
-fn open_preset_save(app: &mut FilmcraftApp, ctx: &egui::Context, track: u64) {
+fn open_preset_save(app: &mut VeloceApp, ctx: &egui::Context, track: u64) {
     use crate::panels::command_forms::{self, Accepted, ActionDone, FormOwner};
     use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind, ParamResult};
 
@@ -288,10 +288,10 @@ fn open_preset_save(app: &mut FilmcraftApp, ctx: &egui::Context, track: u64) {
         epoch: u64,
     }
     impl FormOwner for SavePreset {
-        fn each_pass(&mut self, app: &mut FilmcraftApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
+        fn each_pass(&mut self, app: &mut VeloceApp, _: &egui::Context, _: &mut HostedParamDialog) -> ActionDone {
             if app.session.document_epoch == self.epoch { ActionDone::Stay } else { ActionDone::Close }
         }
-        fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+        fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
             if app.session.document_epoch != self.epoch {
                 return Accepted::Close;
             }

@@ -16,9 +16,9 @@ use veloce_time::Tick;
 use serde_json::{Value, json};
 
 use super::{effect_time_now, selected_clips, timeline_time_of};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
-fn command(app: &mut FilmcraftApp, name: &str, params: serde_json::Value) -> bool {
+fn command(app: &mut VeloceApp, name: &str, params: serde_json::Value) -> bool {
     match app.session.execute(name, params) {
         Ok(_) => true,
         Err(error) => {
@@ -28,7 +28,7 @@ fn command(app: &mut FilmcraftApp, name: &str, params: serde_json::Value) -> boo
     }
 }
 
-fn properties_nav(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick, effect: &str, param: &str) {
+fn properties_nav(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick, effect: &str, param: &str) {
     let p = it.effect(effect).and_then(|e| e.param(param));
     let previous = p.and_then(|p| p.prev_keyframe(mt));
     let next = p.and_then(|p| p.next_keyframe(mt));
@@ -70,7 +70,7 @@ struct Prop<'a> {
 }
 
 /// The field of `prop` showing `value`; `other` is the index and value of the other half of a two-number value.
-fn number(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, prop: Prop<'_>, value: f64, other: Option<(usize, f64)>) {
+fn number(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, prop: Prop<'_>, value: f64, other: Option<(usize, f64)>) {
     let Prop { effect, param, label, range, step, decimals, unit } = prop;
     let mut shown = Some(value);
     let key = match other {
@@ -113,7 +113,7 @@ fn number(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackIte
 /// Applies `effect` to the clip together with the first value of an edit (`event`, a Begin or a Set): one undo step
 /// that a cancelled gesture takes back whole, so a cancelled first scrub leaves no new effect. A scrub's later values
 /// fold into that step.
-fn apply_with(app: &mut FilmcraftApp, event: &EditEvent<Option<f64>>, clip: ClipId, effect: &str, params: Value, merge: &str) -> bool {
+fn apply_with(app: &mut VeloceApp, event: &EditEvent<Option<f64>>, clip: ClipId, effect: &str, params: Value, merge: &str) -> bool {
     // The gesture's undo mark, taken before the effect is applied.
     crate::value_edit::track(app, event);
     let Value::Object(mut params) = params else { return false };
@@ -144,7 +144,7 @@ fn apply_with(app: &mut FilmcraftApp, event: &EditEvent<Option<f64>>, clip: Clip
 }
 
 /// The labelled row of `prop` at media time `mt`, with its keyframe navigator when `nav`.
-fn row(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick, prop: Prop<'_>, nav: bool) {
+fn row(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, mt: Tick, prop: Prop<'_>, nav: bool) {
     let Prop { effect, param, label, .. } = prop;
     let value = it.effect(effect).and_then(|e| e.param(param)).map(|p| p.value_at(mt)).unwrap_or(ParamValue::Float(0.0));
     // The body and the trailing navigator run one after the other, each borrowing the app in turn.
@@ -157,7 +157,7 @@ fn row(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, 
     field.show(ui, |ui, _| {
         Row::new().show(ui, |ui, _| {
             let mut guard = app.borrow_mut();
-            let app: &mut FilmcraftApp = &mut guard;
+            let app: &mut VeloceApp = &mut guard;
             match &value {
                 ParamValue::Float(v) => number(app, ui, clip, it, prop, *v, None),
                 ParamValue::Vec2(v) => {
@@ -172,13 +172,13 @@ fn row(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, 
 }
 
 fn section(
-    app: &mut FilmcraftApp,
+    app: &mut VeloceApp,
     ui: &mut egui::Ui,
     name: &str,
     clip: ClipId,
     it: &TrackItem,
     reset_effect: &str,
-    mut body: impl FnMut(&mut FilmcraftApp, &mut egui::Ui),
+    mut body: impl FnMut(&mut VeloceApp, &mut egui::Ui),
 ) {
     let key = format!("props:{name}");
     let mut open = !app.ui.collapsed_fx.contains(&key);
@@ -213,7 +213,7 @@ fn section(
 const LABEL_COLUMN: f32 = 132.0;
 
 /// Shows the selected clip's Properties inspector.
-pub fn properties_panel(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub fn properties_panel(app: &mut VeloceApp, ui: &mut egui::Ui, rect: egui::Rect) {
     let clips = selected_clips(app);
     let mut child = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("props-clip"));
     let Some((clip, it, kind)) = clips.first().cloned() else {

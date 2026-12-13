@@ -13,7 +13,7 @@ use veloce_project::{ClipId, ItemId, Sequence, TrackId, TrackKind};
 use veloce_time::{Tick, TimeRange};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::drag::DragPayload;
 use crate::panels::source_drag::SourceDrag;
 
@@ -63,7 +63,7 @@ enum Dest {
 
 /// The destination of `item` at `spot`, refusing a row or a new track of a kind the item (or the
 /// source selection) does not carry.
-fn destination(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<Dest> {
+fn destination(app: &VeloceApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<Dest> {
     let carries = |kind: TrackKind| {
         source.is_none_or(|s| match kind {
             TrackKind::Video => s.video,
@@ -133,7 +133,7 @@ pub(crate) fn move_bands(ghosts: &[(ClipId, TrackKind, Tick, Tick)]) -> Vec<Drop
 }
 
 /// The duration the item takes as a drop, and the source range placement counts lanes over.
-fn spans(app: &FilmcraftApp, seq: &Sequence, item: ItemId, source: Option<SourceDrag>) -> (Tick, TimeRange) {
+fn spans(app: &VeloceApp, seq: &Sequence, item: ItemId, source: Option<SourceDrag>) -> (Tick, TimeRange) {
     let rate = seq.settings.frame_rate;
     let still = app.session.prefs.timeline.still_duration(rate);
     let is_still = app.session.project.item(item).and_then(|i| i.as_media()).is_some_and(|m| m.info.kind == veloce_media::MediaKind::Still);
@@ -143,7 +143,7 @@ fn spans(app: &FilmcraftApp, seq: &Sequence, item: ItemId, source: Option<Source
     (dur, source.map_or(TimeRange::new(Tick::ZERO, dur), |s| s.range))
 }
 
-fn item_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<DropPreview> {
+fn item_preview(app: &VeloceApp, seq: &Sequence, spot: &Spot, item: ItemId, source: Option<SourceDrag>) -> Option<DropPreview> {
     let dest = destination(app, seq, spot, item, source)?;
     let (dur, range) = spans(app, seq, item, source);
     let lanes = app.session.placement_lanes(item, range, source.is_none_or(|s| s.video), source.is_none_or(|s| s.audio));
@@ -156,7 +156,7 @@ fn video_row<'s>(seq: &'s Sequence, spot: &Spot) -> Option<&'s veloce_project::T
     seq.track(TrackId(spot.track?.0)).filter(|t| t.kind == TrackKind::Video)
 }
 
-fn template_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot) -> Option<DropPreview> {
+fn template_preview(app: &VeloceApp, seq: &Sequence, spot: &Spot) -> Option<DropPreview> {
     // A rule has no time axis, so the outline covers the default still duration
     let span = TimeRange::new(spot.at, app.session.prefs.timeline.still_duration(seq.settings.frame_rate));
     Some(match video_row(seq, spot) {
@@ -200,7 +200,7 @@ struct TransitionPlan {
 
 /// Snaps the drop to the cut: Start at Cut, Center at Cut or End at Cut, by where the drop is
 /// relative to it (beyond half the transition's span). `None` on a wrong-kind or locked track.
-fn transition_plan(app: &FilmcraftApp, seq: &Sequence, effect: &str, l: &Landing, at: Tick) -> Option<TransitionPlan> {
+fn transition_plan(app: &VeloceApp, seq: &Sequence, effect: &str, l: &Landing, at: Tick) -> Option<TransitionPlan> {
     let kind = transition_kind(effect)?;
     if kind != l.kind || l.locked {
         return None;
@@ -225,7 +225,7 @@ fn transition_plan(app: &FilmcraftApp, seq: &Sequence, effect: &str, l: &Landing
     Some(TransitionPlan { params, range: TimeRange::new(tr.start, tr.duration), cut, label })
 }
 
-fn effect_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, effect: &str) -> Option<DropPreview> {
+fn effect_preview(app: &VeloceApp, seq: &Sequence, spot: &Spot, effect: &str) -> Option<DropPreview> {
     let l = landing(seq, spot)?;
     if transition_kind(effect).is_some() {
         let plan = transition_plan(app, seq, effect, &l, spot.at)?;
@@ -236,7 +236,7 @@ fn effect_preview(app: &FilmcraftApp, seq: &Sequence, spot: &Spot, effect: &str)
 
 /// The preview rule of the items, sources, templates, effects and Media Browser files dragged over
 /// the Timeline; bins are refused.
-pub(crate) fn rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, DragPayload>) -> Option<DropPreview> + '_ {
+pub(crate) fn rule(app: &VeloceApp) -> impl Fn(&DropHover<'_, DragPayload>) -> Option<DropPreview> + '_ {
     move |hover| {
         let seq = app.session.active_sequence()?;
         let spot = Spot::of_hover(hover);
@@ -266,7 +266,7 @@ fn paths_of(files: &OsFiles) -> Vec<String> {
 
 /// The preview rule of OS files over the Timeline: a placeholder where they would start, only while
 /// dropping imports to the Timeline and at least one file has a path.
-pub(crate) fn files_rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, OsFiles>) -> Option<DropPreview> + '_ {
+pub(crate) fn files_rule(app: &VeloceApp) -> impl Fn(&DropHover<'_, OsFiles>) -> Option<DropPreview> + '_ {
     move |hover| {
         if !app.session.prefs.timeline.drop_import_to_timeline || paths_of(hover.payload).is_empty() {
             return None;
@@ -277,7 +277,7 @@ pub(crate) fn files_rule(app: &FilmcraftApp) -> impl Fn(&DropHover<'_, OsFiles>)
 }
 
 /// Runs a released drop: places items, sources and OS files, applies templates and effects.
-pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: &TimelineDrop<Arc<dyn Any + Send + Sync>>) {
+pub(crate) fn apply(app: &mut VeloceApp, ctx: &egui::Context, drop: &TimelineDrop<Arc<dyn Any + Send + Sync>>) {
     let spot = Spot::of_drop(drop);
     if let Some(payload) = drop.payload.downcast_ref::<DragPayload>() {
         match payload {
@@ -293,12 +293,12 @@ pub(crate) fn apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: &Timeline
     }
 }
 
-fn fail(app: &mut FilmcraftApp, e: impl ToString) {
+fn fail(app: &mut VeloceApp, e: impl ToString) {
     app.ui.status = e.to_string();
 }
 
 /// Places the dropped items as one edit: several selected items go back to back.
-fn place_items(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId], source: Option<SourceDrag>) {
+fn place_items(app: &mut VeloceApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId], source: Option<SourceDrag>) {
     let Some(first) = items.first() else { return };
     let params = {
         let Some(seq) = app.session.active_sequence() else { return };
@@ -327,7 +327,7 @@ fn place_items(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: 
     }
 }
 
-fn apply_template(app: &mut FilmcraftApp, spot: &Spot, template: &str) {
+fn apply_template(app: &mut VeloceApp, spot: &Spot, template: &str) {
     let mut params = json!({"template": template, "time": spot.at.0});
     if let Some(seq) = app.session.active_sequence()
         && let Some(track) = video_row(seq, spot)
@@ -340,7 +340,7 @@ fn apply_template(app: &mut FilmcraftApp, spot: &Spot, template: &str) {
     }
 }
 
-fn apply_effect(app: &mut FilmcraftApp, spot: &Spot, effect: &str) {
+fn apply_effect(app: &mut VeloceApp, spot: &Spot, effect: &str) {
     let (clip, transition) = {
         let Some(seq) = app.session.active_sequence() else { return };
         let Some(l) = landing(seq, spot) else { return };
@@ -373,7 +373,7 @@ fn apply_effect(app: &mut FilmcraftApp, spot: &Spot, effect: &str) {
 
 /// Imports the dropped files that have a path and places the new items end to end from the drop
 /// point, as one edit.
-fn place_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, files: &OsFiles) {
+fn place_files(app: &mut VeloceApp, ctx: &egui::Context, spot: &Spot, files: &OsFiles) {
     let paths = paths_of(files);
     if paths.is_empty() {
         return;
@@ -384,7 +384,7 @@ fn place_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, files: 
 
 /// Places Media Browser files: a file already in the project as its item, the others imported
 /// first, so a drag imports only what is new (#1360).
-fn place_browser_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, paths: &[std::path::PathBuf]) {
+fn place_browser_files(app: &mut VeloceApp, ctx: &egui::Context, spot: &Spot, paths: &[std::path::PathBuf]) {
     let paths: Vec<String> = paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
     let items = browser_items(app, ctx, &paths);
     place_imported(app, ctx, spot, &items);
@@ -393,8 +393,8 @@ fn place_browser_files(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot,
 /// Media Browser files as items, in the order they were dragged: a file already in the project as
 /// its item, the others imported first. A file that does not import is left out; an import its path
 /// does not lead back to still goes in, after the rest.
-fn browser_items(app: &mut FilmcraftApp, ctx: &egui::Context, paths: &[String]) -> Vec<ItemId> {
-    let known = |app: &FilmcraftApp, path: &String| veloce_engine::media_browser::item_for_path(&app.session, path.as_str());
+fn browser_items(app: &mut VeloceApp, ctx: &egui::Context, paths: &[String]) -> Vec<ItemId> {
+    let known = |app: &VeloceApp, path: &String| veloce_engine::media_browser::item_for_path(&app.session, path.as_str());
     let fresh: Vec<String> = paths.iter().filter(|p| known(app, p).is_none()).cloned().collect();
     let imported = if fresh.is_empty() { Vec::new() } else { app.import_paths(ctx, fresh) };
     let mut items: Vec<ItemId> = paths.iter().filter_map(|p| known(app, p)).collect();
@@ -407,7 +407,7 @@ fn browser_items(app: &mut FilmcraftApp, ctx: &egui::Context, paths: &[String]) 
 }
 
 /// Places `items` back to back from the drop, over the dropped-on row and its pair.
-fn place_imported(app: &mut FilmcraftApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId]) {
+fn place_imported(app: &mut VeloceApp, ctx: &egui::Context, spot: &Spot, items: &[ItemId]) {
     if items.is_empty() {
         return;
     }
@@ -478,7 +478,7 @@ impl DropTarget<OsFiles> for EmptyTarget {
 
 /// Makes the first sequence from a drop on the empty Timeline: project items in selection order in one
 /// undo step; files are imported, the first makes the sequence and the rest follow it back to back.
-pub(crate) fn empty_apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: EmptyDrop) {
+pub(crate) fn empty_apply(app: &mut VeloceApp, ctx: &egui::Context, drop: EmptyDrop) {
     match drop {
         EmptyDrop::Items(items) => {
             let ids: Vec<u64> = items.iter().map(|i| i.0).collect();
@@ -500,13 +500,13 @@ pub(crate) fn empty_apply(app: &mut FilmcraftApp, ctx: &egui::Context, drop: Emp
 /// Makes a sequence from the first of `items` and places the rest back to back after it, each from
 /// the end of what is placed so far: the length the placement gave a clip (a still's is the Still
 /// Image Default Duration), not its media's.
-fn sequence_from(app: &mut FilmcraftApp, items: &[ItemId]) {
+fn sequence_from(app: &mut VeloceApp, items: &[ItemId]) {
     let Some((first, rest)) = items.split_first() else { return };
     if let Err(e) = app.session.execute("file.newSequence", json!({"fromItem": first.0})) {
         fail(app, e);
         return;
     }
-    let end = |app: &FilmcraftApp| app.session.active_sequence().map_or(Tick::ZERO, |q| q.duration());
+    let end = |app: &VeloceApp| app.session.active_sequence().map_or(Tick::ZERO, |q| q.duration());
     for item in rest {
         let params = json!({"item": item.0, "time": end(app).0, "insert": false});
         if let Err(e) = app.session.execute("timeline.place", params) {

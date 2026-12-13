@@ -295,7 +295,10 @@ fn av1() {
 
 /// Read the owning Block's lacing bits, not the sample's index within its lace (RFC 9559 §10.3).
 fn block_lacing_flags(bytes: &[u8], sample: &Sample) -> u8 {
-    use element_ids::{BLOCK, BLOCK_GROUP, SIMPLE_BLOCK};
+    // EBML element IDs (RFC 9559). craft-media keeps its `ids` module private, so they are declared here.
+    const BLOCK_GROUP: u32 = 0xA0;
+    const BLOCK: u32 = 0xA1;
+    const SIMPLE_BLOCK: u32 = 0xA3;
 
     let offset = usize::try_from(sample.block_offset).unwrap();
     let element = ebml::Children::new(&bytes[offset..]).next().expect("sample's block element");

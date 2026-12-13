@@ -1,13 +1,13 @@
 //! Headless UI test of gaps in the Timeline (#648, #668): clicking empty time between two clips
 //! selects the gap (drawn as a light block), and Delete, Backspace or the gap's right-click menu
-//! (Ripple Delete) closes it, as in Premiere Pro. The real `FilmcraftApp` under `egui_kittest`,
+//! (Ripple Delete) closes it, as in Premiere Pro. The real `VeloceApp` under `egui_kittest`,
 //! driven over the control channel.
 
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, demo_session, driver, start};
 use veloce_engine::project::ClipId;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver!(Driver);
@@ -31,7 +31,7 @@ impl Driver {
         let v1 = &s.active_sequence().unwrap().video_tracks[0];
         let (a, b) = (v1.items[0].id, v1.items[1].id);
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let mut builder = crate::support::harness().with_size(egui::vec2(1600.0, 980.0)).with_max_steps(10_000);
         if std::env::var_os("VELOCE_UI_SHOTS").is_some() {
             builder = builder.wgpu();

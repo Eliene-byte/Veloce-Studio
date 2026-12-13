@@ -7,7 +7,7 @@ use std::sync::mpsc::channel;
 use crate::support::{Drive, builder, demo_session, driver, save_snapshot, start, with_snapshots};
 use craft::host::{Files, Picked, ScriptedFiles};
 use veloce_engine::{FsServices, Services, Session};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::state::Mode;
 use serde_json::{Value, json};
 
@@ -33,7 +33,7 @@ impl Driver {
         let files = Arc::new(ScriptedFiles::held());
         let installed = files.clone();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let harness = with_snapshots(builder()).build_eframe(move |cc| {
             let mut services = veloce_ui_egui::framework::HostServices::headless();
             services.files = installed;

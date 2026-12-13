@@ -22,13 +22,13 @@ use craft::ui::notices::{Notice, NoticeAction, NoticeLayout};
 use craft::ui::style::TypeRole;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::state::SpeechDownload;
 
 /// Run `command` (a transcription) once the speech model it needs is there: when it is missing, ask to download it in
 /// the Transcript tab, which runs `command` after the download, and return true. False: nothing to download (run the
 /// command now).
-pub(crate) fn request(app: &mut FilmcraftApp, command: &str, params: Value) -> bool {
+pub(crate) fn request(app: &mut VeloceApp, command: &str, params: Value) -> bool {
     if !veloce_engine::transcript::speech_available() {
         return false;
     }
@@ -60,7 +60,7 @@ pub(crate) fn request(app: &mut FilmcraftApp, command: &str, params: Value) -> b
 }
 
 /// Brings the Transcript tab forward, where the notice shows.
-fn show_tab(app: &mut FilmcraftApp) {
+fn show_tab(app: &mut VeloceApp) {
     app.ui.text_tab = "Transcript".into();
     app.show_panel(crate::dock::PanelKind::Text);
 }
@@ -68,7 +68,7 @@ fn show_tab(app: &mut FilmcraftApp) {
 /// `transcript.generate` from the interface (the Transcript tab's Transcribe, a menu or a shortcut) without the speech
 /// model: asks to download it first. From `engine.execute` the command goes on to the engine, which says the model is
 /// missing.
-pub(crate) fn route(app: &mut FilmcraftApp, id: &str, params: &Value, menu: bool) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, id: &str, params: &Value, menu: bool) -> Option<Result<Value, String>> {
     if !menu || id != "transcript.generate" || !request(app, id, params.clone()) {
         return None;
     }
@@ -77,7 +77,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, id: &str, params: &Value, menu: bool
 }
 
 /// Run the transcription the download was for, unless another project was opened meanwhile.
-fn transcribe_after(app: &mut FilmcraftApp, ctx: &egui::Context, d: &SpeechDownload) {
+fn transcribe_after(app: &mut VeloceApp, ctx: &egui::Context, d: &SpeechDownload) {
     if d.epoch != app.session.document_epoch {
         app.ui.status = tl!("The speech model is downloaded. Another project was opened meanwhile, so nothing was transcribed.").into();
         return;
@@ -89,7 +89,7 @@ fn transcribe_after(app: &mut FilmcraftApp, ctx: &egui::Context, d: &SpeechDownl
 
 /// The download's progress, after the panels in every pass: stops it on Cancel, starts it on Download, and transcribes
 /// once it has finished.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(mut d) = app.ui.speech_download.take() else { return };
     let Some(m) = veloce_engine::transcript::find_model(&d.model) else { return };
     let job = d.job.and_then(|id| app.session.jobs.iter().find(|j| j.id == id));
@@ -154,7 +154,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
 
 /// The notice, while a download is asked for or running: the model's facts and licences with Download, or the
 /// download's progress with Cancel. What is pressed is left for [`poll`].
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let Some(d) = app.ui.speech_download.as_ref() else { return };
     let Some(m) = veloce_engine::transcript::find_model(&d.model) else { return };
     let mb = crate::panels::settings::mb;

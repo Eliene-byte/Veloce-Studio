@@ -13,7 +13,7 @@ use craft::platform::open::{FileIntake, Intake};
 use craft::window::system::NoWindows;
 use veloce_engine::{Services, Session};
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     control::ControlRequest,
     framework::{self, HostServices},
     state::Mode,
@@ -45,7 +45,7 @@ impl Driver {
         session.execute("file.newSequence", json!({"name": "Mix", "audio": 2, "video": 1})).unwrap();
         let (tx, rx) = channel();
         let (intake, sender) = FileIntake::new(Wake::new(|| {}));
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx).with_intake(sender);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx).with_intake(sender);
         let files = Arc::new(ScriptedFiles::held().in_browser());
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

@@ -5,9 +5,9 @@ use std::sync::Arc;
 use crate::support::demo_session;
 use egui::{Event, Key, Modifiers, vec2};
 use egui_kittest::Harness;
-use veloce_ui_egui::{FilmcraftApp, dock::PanelKind, state::Tool};
+use veloce_ui_egui::{VeloceApp, dock::PanelKind, state::Tool};
 
-fn key(h: &mut Harness<'_, FilmcraftApp>, key: Key, modifiers: Modifiers) {
+fn key(h: &mut Harness<'_, VeloceApp>, key: Key, modifiers: Modifiers) {
     for pressed in [true, false] {
         h.event(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
         h.step();
@@ -21,7 +21,7 @@ fn tool_shortcuts_pick_tools_and_traversal_changes_nothing() {
     let session = demo_session();
     let project = session.project.clone();
     let playheads = session.state.playheads.clone();
-    let app = FilmcraftApp::new(session, &egui::Context::default());
+    let app = VeloceApp::new(session, &egui::Context::default());
     let mut h = crate::support::harness().with_size(vec2(1200.0, 800.0)).build_eframe(move |cc| {
         veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
         app

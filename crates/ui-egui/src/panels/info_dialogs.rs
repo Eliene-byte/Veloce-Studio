@@ -9,17 +9,17 @@ use craft::ui::primitives::IconSpec;
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 struct ReadOnly;
 
 impl FormOwner for ReadOnly {
-    fn accept(&mut self, _: &mut FilmcraftApp, _: &egui::Context, _: &ParamResult) -> Accepted {
+    fn accept(&mut self, _: &mut VeloceApp, _: &egui::Context, _: &ParamResult) -> Accepted {
         Accepted::Close
     }
 }
 
-fn open_read_only(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str, rows: Vec<Param>) {
+fn open_read_only(app: &mut VeloceApp, ctx: &egui::Context, command: &str, rows: Vec<Param>) {
     let Some((title, key, ok)): Option<(&'static str, &'static str, &'static str)> = super::menu_dialogs::meta(command) else { return };
     let form = HostedParamDialog::new(ctx, key, DialogFields::new(), move |fields| {
         ParamDialog::new(key, title, rows.clone())
@@ -38,7 +38,7 @@ fn string(value: &Value) -> String {
 }
 
 /// Open the Properties dialog for `info`.
-pub(crate) fn open_properties(app: &mut FilmcraftApp, ctx: &egui::Context, info: &Value) {
+pub(crate) fn open_properties(app: &mut VeloceApp, ctx: &egui::Context, info: &Value) {
     let mut rows = Vec::new();
     for (index, file) in info.as_array().into_iter().flatten().enumerate() {
         rows.push(Param::section(string(&file["name"])));
@@ -84,7 +84,7 @@ pub(crate) fn open_properties(app: &mut FilmcraftApp, ctx: &egui::Context, info:
 }
 
 /// Open the Source Settings dialog.
-pub(crate) fn open_source_settings(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_source_settings(app: &mut VeloceApp, ctx: &egui::Context) {
     match app.session.execute("clip.sourceSettings", json!({})) {
         Ok(info) => open_read_only(
             app,
@@ -101,7 +101,7 @@ pub(crate) fn open_source_settings(app: &mut FilmcraftApp, ctx: &egui::Context) 
 
 /// Open the report dialog: production's plain report, the app's name, a line per check with its mark, then each list
 /// written out as one wrapped line, closed by its one Close button.
-pub(crate) fn open_report(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_report(app: &mut VeloceApp, ctx: &egui::Context) {
     let report = super::menu_commands::system_report(app);
     let name = string(&report["app"]);
     // The app's name is the report's first plain line, in the body weight as the lines under it (production's).

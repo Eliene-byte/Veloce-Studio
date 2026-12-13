@@ -7,7 +7,7 @@ use craft::window::system::NoWindows;
 use veloce_engine::Session;
 use veloce_time::{FrameRate, Tick};
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     dock::PanelKind,
     framework::{self, HostServices},
 };
@@ -35,7 +35,7 @@ impl Driver {
         );
         s.execute("source.open", json!({"item":item.0})).unwrap();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let files = Arc::new(ScriptedFiles::held());
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

@@ -258,7 +258,7 @@ Each codec README has the full fixture matrix and the measured results.
 
 ### Scripted UI tests (headless)
 
-`crates/ui-egui/tests/it/scripted.rs` runs the real `FilmcraftApp` under
+`crates/ui-egui/tests/it/scripted.rs` runs the real `VeloceApp` under
 [`egui_kittest`](https://docs.rs/egui_kittest) (`build_eframe`): no window, no GPU, no OS event loop.
 A small `Driver` opens the demo project, sends requests through the same control channel agents use
 (`ControlRequest` into the app's `ControlChannel`, exactly as the TCP server does) and steps egui

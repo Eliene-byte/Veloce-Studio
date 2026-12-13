@@ -42,7 +42,7 @@ use veloce_project::Label;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value, json};
 
-use crate::{AudioDevices, Dialog, FilmcraftApp, appearance};
+use crate::{AudioDevices, Dialog, VeloceApp, appearance};
 
 /// The open window: current page and the preferences being edited (the whole preferences
 /// document, as `prefs.get` returns it).
@@ -120,7 +120,7 @@ const APPEARANCE_KEYS: &[&str] = &[
 ];
 
 /// Open the dialog on a category page.
-pub fn open(app: &mut FilmcraftApp, page: &str) -> Result<Value, String> {
+pub fn open(app: &mut VeloceApp, page: &str) -> Result<Value, String> {
     let cat = settings::category(page).ok_or_else(|| format!("unknown settings category `{page}`"))?;
     app.ui.settings = Some(SettingsDraft { page: cat.id.into(), values: app.session.prefs.to_value(), ..Default::default() });
     app.dialog = Some(Dialog::Preferences);
@@ -128,7 +128,7 @@ pub fn open(app: &mut FilmcraftApp, page: &str) -> Result<Value, String> {
 }
 
 /// `app.settings.<category>` (and the older `app.preferences[.autoSave]` ids).
-pub fn route(app: &mut FilmcraftApp, id: &str) -> Option<Result<Value, String>> {
+pub fn route(app: &mut VeloceApp, id: &str) -> Option<Result<Value, String>> {
     if let Some(page) = id.strip_prefix("app.settings.") {
         return Some(open(app, page));
     }
@@ -145,7 +145,7 @@ fn mode_choice(mode: Mode) -> ModeChoice {
 
 /// Choose a theme from View ▸ Appearance or `ui.set`: the suite's mode becomes the theme's and the theme fills that
 /// mode's slot. `saved` is a saved theme name (`darkest`, `dark`, `light`).
-pub fn set_theme(app: &mut FilmcraftApp, ctx: &egui::Context, saved: &str) {
+pub fn set_theme(app: &mut VeloceApp, ctx: &egui::Context, saved: &str) {
     let (id, mode) = appearance::theme_for(saved);
     let slot = if mode == Mode::Light { SelectionChange::theme_light(id) } else { SelectionChange::theme_dark(id) };
     app.theme.change(SelectionChange::mode(mode_choice(mode)).then(slot));
@@ -154,7 +154,7 @@ pub fn set_theme(app: &mut FilmcraftApp, ctx: &egui::Context, saved: &str) {
 
 /// The header's appearance button and View ▸ Appearance ▸ Next Appearance Mode: System, Light, Dark,
 /// then System again. The light and dark theme choices are kept.
-pub fn cycle_appearance(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn cycle_appearance(app: &mut VeloceApp, ctx: &egui::Context) {
     let next = match app.theme.shown().mode {
         Some(ModeChoice::Light) => ModeChoice::Dark,
         Some(ModeChoice::Dark) => ModeChoice::System,
@@ -165,7 +165,7 @@ pub fn cycle_appearance(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// The favourite themes as a context menu, in a stable light-then-dark order.
-pub fn appearance_context_menu(app: &mut FilmcraftApp, ui: &mut Ui) {
+pub fn appearance_context_menu(app: &mut VeloceApp, ui: &mut Ui) {
     if MenuItem::new(tl!("Appearance Settings…")).show(ui).ran
         && let Err(error) = open(app, "appearance")
     {
@@ -190,7 +190,7 @@ pub fn appearance_context_menu(app: &mut FilmcraftApp, ui: &mut Ui) {
 }
 
 /// Patch the open dialog's draft (`ui.set {"settings": {"page": "trim", "values": {key: value}}}`).
-pub fn patch(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+pub fn patch(app: &mut VeloceApp, p: &Value) -> Result<(), String> {
     let d = app.ui.settings.as_mut().ok_or("the Settings dialog is not open")?;
     // Settings › AI Integrations names the folders agents may use: control input doesn't fill it in
     // for the person's next OK (`person_only_agent_settings` covers clicks and typing). The check reads
@@ -278,7 +278,7 @@ fn button_row(id: &str) -> Option<(&'static str, &'static str)> {
 /// The settings as the framework's preferences window edits them: rows from the engine's schema over the draft, with
 /// the pages' custom parts drawn here.
 pub struct SettingsModel<'a> {
-    app: &'a mut FilmcraftApp,
+    app: &'a mut VeloceApp,
     ctx: egui::Context,
     draft: SettingsDraft,
     /// `(label name, shown name, colour in the draft)` of every label, for the Label rows.
@@ -286,7 +286,7 @@ pub struct SettingsModel<'a> {
 }
 
 impl<'a> SettingsModel<'a> {
-    fn new(app: &'a mut FilmcraftApp, ctx: egui::Context, mut draft: SettingsDraft) -> Self {
+    fn new(app: &'a mut VeloceApp, ctx: egui::Context, mut draft: SettingsDraft) -> Self {
         if draft.devices.is_none() {
             draft.devices = Some(app.audio.as_ref().map(|a| a.devices()).unwrap_or_default());
         }
@@ -785,7 +785,7 @@ impl<'a> SettingsModel<'a> {
 }
 
 /// A picked preset file imported into the presets folder and chosen in the draft.
-fn import_picked(app: &mut FilmcraftApp, picked: Picked) {
+fn import_picked(app: &mut VeloceApp, picked: Picked) {
     let Some(path) = picked.first_path() else { return };
     let imported = app.session.import_label_preset(&path);
     let Some(d) = app.ui.settings.as_mut() else { return };
@@ -800,7 +800,7 @@ fn import_picked(app: &mut FilmcraftApp, picked: Picked) {
 }
 
 /// The dialog's labels written to the picked file.
-fn export_picked(app: &mut FilmcraftApp, picked: &Picked, labels: &settings::LabelPrefs) {
+fn export_picked(app: &mut VeloceApp, picked: &Picked, labels: &settings::LabelPrefs) {
     let Some(path) = picked.first_path() else { return };
     let message = match settings::LabelPreset::export(&path, labels) {
         Ok(_) => tlf!("Exported to {path}", path = path.to_string_lossy()),
@@ -997,7 +997,7 @@ const AGENTS: &str = "integrations";
 /// OK: the draft's changes saved, the agent settings first ([`apply_agent_settings`]). A save that
 /// fails after the session took the values (`Session::set_prefs` sets them, then writes the file) is
 /// tried again by the next OK, which would otherwise find no difference and close.
-fn save(app: &mut FilmcraftApp, d: &mut SettingsDraft) -> Result<(), String> {
+fn save(app: &mut VeloceApp, d: &mut SettingsDraft) -> Result<(), String> {
     let mut changes = Map::new();
     diff("", &app.session.prefs.to_value(), &d.values, &mut changes);
     // The saved theme selection is the theme store's, kept current while the dialog is open: the
@@ -1021,7 +1021,7 @@ fn save(app: &mut FilmcraftApp, d: &mut SettingsDraft) -> Result<(), String> {
 /// OK, before the agent settings are saved: Settings › AI Integrations names the folders agents may
 /// use, so only the person changes it. Values control input changed, or an OK control input clicked,
 /// are not saved: they go back to the saved ones, and the window stays open and says why.
-fn person_only_agent_settings(app: &FilmcraftApp, d: &mut SettingsDraft, changes: &mut Map<String, Value>) -> Result<(), String> {
+fn person_only_agent_settings(app: &VeloceApp, d: &mut SettingsDraft, changes: &mut Map<String, Value>) -> Result<(), String> {
     let touched = changes.keys().any(|key| key == AGENTS || key.starts_with("integrations."));
     if !touched || !(d.agents_by_control || app.synthetic_pass) {
         return Ok(());
@@ -1036,7 +1036,7 @@ fn person_only_agent_settings(app: &FilmcraftApp, d: &mut SettingsDraft, changes
 /// OK: the agent settings go through [`veloce_engine::Session::set_agent_settings`], since no
 /// command may change them (an agent could widen its own folders); the rest of `changes` stays for
 /// `prefs.set`.
-fn apply_agent_settings(app: &mut FilmcraftApp, values: &Value, changes: &mut Map<String, Value>) -> Result<(), String> {
+fn apply_agent_settings(app: &mut VeloceApp, values: &Value, changes: &mut Map<String, Value>) -> Result<(), String> {
     let before = changes.len();
     changes.retain(|key, _| key != AGENTS && !key.starts_with("integrations."));
     if changes.len() == before {
@@ -1075,7 +1075,7 @@ fn show_color_dialog(ui: &mut Ui, picking: &mut Option<ColorPick>) -> Option<(St
 const PREFERENCES_SHADE: u8 = 100;
 
 /// Draw the window; returns whether it stays open.
-pub fn show(app: &mut FilmcraftApp, ui: &mut Ui) -> bool {
+pub fn show(app: &mut VeloceApp, ui: &mut Ui) -> bool {
     let Some(mut draft) = app.ui.settings.take() else { return false };
     let mut state = std::mem::take(&mut draft.window);
     state.selected = draft.page.clone();
@@ -1119,8 +1119,8 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut Ui) -> bool {
 mod tests {
     use super::*;
 
-    fn app() -> FilmcraftApp {
-        FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default())
+    fn app() -> VeloceApp {
+        VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default())
     }
 
     /// An agent can't let itself in: a request over the agent link or `--control` (both run through
@@ -1200,7 +1200,7 @@ mod tests {
         std::fs::create_dir(&file).unwrap();
         let mut session = veloce_engine::Session::default();
         session.prefs_path = Some(file.clone());
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         open(&mut app, "autoSave").unwrap();
         let mut d = app.ui.settings.take().unwrap();
         put(&mut d.values, "autoSave.maxVersions", json!(7));
@@ -1249,9 +1249,9 @@ mod tests {
     #[test]
     fn ui_scale_overrides_the_system_scale_and_auto_restores_it() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         // a frame applying the settings, then the next one, where a new zoom takes effect
-        let pass = |app: &mut FilmcraftApp| {
+        let pass = |app: &mut VeloceApp| {
             let mut input = egui::RawInput::default();
             input.viewports.entry(egui::ViewportId::ROOT).or_default().native_pixels_per_point = Some(1.5);
             ctx.run_ui(input.clone(), |ui| app.apply_prefs(ui.ctx())).textures_delta.clear();
@@ -1272,7 +1272,7 @@ mod tests {
     #[test]
     fn appearance_button_cycles_modes_without_losing_theme_choices() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         set_theme(&mut app, &ctx, "dark");
         let (dark, _) = appearance::theme_for("dark");
         assert_eq!(app.theme.shown().mode, Some(ModeChoice::Dark));
@@ -1292,9 +1292,9 @@ mod tests {
     #[test]
     fn an_unpersisted_app_keeps_its_theme_pick_to_itself() {
         let ctx = egui::Context::default();
-        let mut picker = FilmcraftApp::new(veloce_engine::Session::default(), &ctx);
+        let mut picker = VeloceApp::new(veloce_engine::Session::default(), &ctx);
         set_theme(&mut picker, &ctx, "light");
-        let settle = |app: &mut FilmcraftApp, done: fn(&FilmcraftApp) -> bool| {
+        let settle = |app: &mut VeloceApp, done: fn(&VeloceApp) -> bool| {
             for _ in 0..200 {
                 app.theme.sync();
                 if done(app) {
@@ -1305,7 +1305,7 @@ mod tests {
         };
         settle(&mut picker, |app| !app.theme.is_pending());
         assert_eq!(picker.theme.shown().mode, Some(ModeChoice::Light));
-        let mut other = FilmcraftApp::new(veloce_engine::Session::default(), &ctx);
+        let mut other = VeloceApp::new(veloce_engine::Session::default(), &ctx);
         settle(&mut other, |app| app.theme.selection_read());
         assert_ne!(other.theme.shown().mode, Some(ModeChoice::Light), "the other app took up the first one's pick");
     }

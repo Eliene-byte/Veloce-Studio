@@ -7,7 +7,7 @@ use craft::ui::layout_components::Stack;
 use craft::ui::runtime::env::with_env;
 use veloce_time::{TimeDisplay, format_time};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 fn line(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, value: String) {
     Field::new(label).value(value.clone()).show(ui, |ui, _| {
@@ -16,7 +16,7 @@ fn line(ui: &mut egui::Ui, label: impl Into<craft::ui::runtime::env::Label>, val
 }
 
 /// Shows the selected item's metadata, sequence and UI statistics.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let target = super::metadata::target(app);
     let item = target.and_then(|id| app.session.project.item(id)).cloned();
     // A subclip has no media of its own: its rows describe the media its chain of subclips ends in, as the Metadata

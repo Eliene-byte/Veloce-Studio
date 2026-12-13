@@ -27,7 +27,7 @@ use veloce_project::{AutomationMode, InputMap, Sequence, Track, TrackId};
 use veloce_time::{TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 pub(crate) mod show_hide;
 
@@ -89,7 +89,7 @@ fn volume_field<'a>(label: &'static str, value: f64, key: String) -> craft::ui::
 /// One effect of a pass, run in order after the row.
 enum Act {
     Command(String, Value),
-    Apply(Box<dyn FnOnce(&mut FilmcraftApp)>),
+    Apply(Box<dyn FnOnce(&mut VeloceApp)>),
 }
 
 /// The effects a mixer pass queues: the controls push them while the row is drawn, and one
@@ -123,7 +123,7 @@ impl Actions {
         });
     }
 
-    fn apply(&mut self, run: impl FnOnce(&mut FilmcraftApp) + 'static) {
+    fn apply(&mut self, run: impl FnOnce(&mut VeloceApp) + 'static) {
         self.0.push(Act::Apply(Box::new(run)));
     }
 }
@@ -142,7 +142,7 @@ impl Ctx<'_> {
 }
 
 /// The value a control shows: a held override, else the automation (or static value) at the playhead.
-fn shown(app: &FilmcraftApp, tr: &Track, lane: &str, now: veloce_time::Tick) -> f64 {
+fn shown(app: &VeloceApp, tr: &Track, lane: &str, now: veloce_time::Tick) -> f64 {
     app.session.previews.live.get(tr.id, lane).map(|o| o.value).unwrap_or_else(|| tr.lane_value(lane, now))
 }
 
@@ -164,7 +164,7 @@ fn targets(seq: &Sequence, id: TrackId) -> Vec<&Track> {
 
 /// Meter Input(s) Only (`mixer.meterInputOnly`, `{"on":bool?}`): sets the option, or toggles it
 /// without `on`. Parameters that are neither an object nor null are an error.
-pub(crate) fn set_meter_input_only(app: &mut FilmcraftApp, params: &Value) -> Result<Value, String> {
+pub(crate) fn set_meter_input_only(app: &mut VeloceApp, params: &Value) -> Result<Value, String> {
     if !params.is_object() && !params.is_null() {
         return Err("command parameters must be an object".into());
     }
@@ -176,7 +176,7 @@ pub(crate) fn set_meter_input_only(app: &mut FilmcraftApp, params: &Value) -> Re
     Ok(json!({"meterInputOnly": on}))
 }
 
-pub(crate) fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn track_mixer(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::audio::ui::mixer::StripRow;
     use craft::behavior::IconId;
     use craft::ui::buttons::IconButton;
@@ -230,7 +230,7 @@ pub(crate) fn track_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     run_actions(app, ui.ctx(), std::mem::take(&mut cx.acts));
 }
 
-fn run_actions(app: &mut FilmcraftApp, ctx: &egui::Context, acts: Actions) {
+fn run_actions(app: &mut VeloceApp, ctx: &egui::Context, acts: Actions) {
     for act in acts.0 {
         let (id, p) = match act {
             Act::Command(id, p) => (id, p),
@@ -256,7 +256,7 @@ fn empty_face(button: craft::ui::buttons::Button<'_>, empty: bool) -> craft::ui:
     if empty { button.painted(Label::Empty) } else { button }
 }
 
-fn mixer_slots(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId) {
+fn mixer_slots(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId) {
     use craft::ui::contract::{Gap, ShowContainer as _};
     use craft::ui::layout_components::Stack;
 
@@ -294,7 +294,7 @@ fn slot_button<'a>(name: String, empty: bool, key: String) -> craft::ui::buttons
 }
 
 /// A strip's effect slots: each opens the menu that adds, edits, bypasses or removes its effect.
-fn inserts(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId, tr: &Track, key: &str) {
+fn inserts(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId, tr: &Track, key: &str) {
     use craft::ui::contract::Trigger;
     use craft::ui::contract::{Props as _, Show as _, ShowContainer as _};
     use craft::ui::menu::{Menu, MenuItem};
@@ -422,7 +422,7 @@ fn sends(ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId, tr: &Track, key: &str
     }
 }
 
-fn strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId) {
+fn strip(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx<'_>, id: TrackId) {
     use craft::audio::ui::meter::{ChannelLevel, MeterBridge};
     use craft::audio::ui::mixer::{ChannelStrip, fader_meter};
     use craft::ui::buttons::{SwitchMeaning, ToggleButton};
@@ -595,7 +595,7 @@ fn track_edit(acts: &mut Actions, id: TrackId, lane: &str, now: veloce_time::Tic
 
 /// The pan knob under a strip's output row: drag to pan (heard live), double-click to centre,
 /// with the numeric pan value below it.
-fn pan_knob(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId) {
+fn pan_knob(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId) {
     use craft::audio::ui::controls::PanKnob;
     use craft::ui::contract::Bind;
 
@@ -623,7 +623,7 @@ fn pan_knob(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, id: TrackId
 /// The 5.1 panner: a puck in the listening square (x left … right, y rear … front; speakers drawn
 /// at L, C, R, Ls, Rs), and the Center % and LFE values. Drags are `mixer.touch` / `mixer.release`
 /// on the `pan51.x` / `pan51.y` lanes, so they are heard live and recorded like the pan knob.
-fn pan51_panner(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Track, ap: &str, sid: &Value) {
+fn pan51_panner(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Track, ap: &str, sid: &Value) {
     use craft::audio::ui::panner::SurroundPanner;
     use craft::behavior::{EditEvent, Mixed};
     use craft::ui::contract::Bind;
@@ -673,7 +673,7 @@ fn pan51_panner(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx, tr: &Tr
     }
 }
 
-fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx) {
+fn transport(app: &mut VeloceApp, ui: &mut egui::Ui, cx: &mut Ctx) {
     use craft::theme::variant::Tone;
     use craft::timeline::ui::transport::{TransportBar, TransportButton};
     use craft::ui::contract::Show as _;
@@ -731,7 +731,7 @@ fn transport(app: &mut FilmcraftApp, ui: &mut egui::Ui, cx: &mut Ctx) {
 
 /// Audio Clip Mixer: one strip per audio track, controlling the clip under the playhead (clip
 /// Volume and Panner). With the keyframe button on, changes add keyframes at the playhead.
-pub(crate) fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn clip_mixer(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::audio::ui::mixer::StripRow;
     use craft::ui::contract::{Pad, Scroll, ShowContainer as _};
     use craft::ui::layout_components::Stack;
@@ -762,7 +762,7 @@ pub(crate) fn clip_mixer(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     run_actions(app, ui.ctx(), acts.into_inner());
 }
 
-fn clip_strip(app: &mut FilmcraftApp, ui: &mut egui::Ui, acts: &std::cell::RefCell<Actions>, tr: &Track, index: usize) {
+fn clip_strip(app: &mut VeloceApp, ui: &mut egui::Ui, acts: &std::cell::RefCell<Actions>, tr: &Track, index: usize) {
     use std::cell::RefCell;
 
     use craft::audio::ui::controls::PanKnob;

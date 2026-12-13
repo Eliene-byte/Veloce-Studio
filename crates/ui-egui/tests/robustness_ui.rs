@@ -8,7 +8,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use egui_kittest::Harness;
 use egui_kittest::kittest::{NodeT, Queryable};
 use veloce_engine::{FsServices, Services};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::frames::FrameServer;
 use serde_json::{Value, json};
 #[path = "it/support.rs"]
@@ -197,7 +197,7 @@ fn tiny_windows_and_squeezed_panels_do_not_panic() {
     craft::platform::logs::crash::install("Veloce Studio", env!("CARGO_PKG_VERSION"), None);
     for (w, h) in [(120.0, 80.0), (300.0, 200.0), (60.0, 40.0), (900.0, 560.0)] {
         let session = demo_session();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         let mut harness = Harness::builder().with_size(egui::vec2(w, h)).with_max_steps(10_000).build_eframe(move |cc| {
             veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
             app

@@ -222,7 +222,7 @@ impl OsDriver {
         let harness = builder().with_size(egui::vec2(2400.0, 1600.0)).build_eframe(move |cc| {
             let services = veloce_ui_egui::framework::HostServices::headless();
             veloce_ui_egui::framework::install_headless_with(&cc.egui_ctx, installed, services);
-            veloce_ui_egui::FilmcraftApp::new(s, &cc.egui_ctx).with_control(rx)
+            veloce_ui_egui::VeloceApp::new(s, &cc.egui_ctx).with_control(rx)
         });
         let mut d = OsDriver { harness, tx, system };
         d.harness.ctx.set_zoom_factor(zoom);

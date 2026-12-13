@@ -20,7 +20,7 @@
       "-1",
       "Software\\Microsoft\\Windows\\CurrentVersion\\App Paths\\veloce.exe",
       "",
-      "[#FilmcraftExe]"
+      "[#VeloceExe]"
     ]
   ],
   "mode": "dualScope"

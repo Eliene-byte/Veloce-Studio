@@ -26,7 +26,7 @@ use veloce_project::essential::{self as es, AudioType, EssentialSound, Section, 
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// The unit a slider shows: a kind the framework knows, or plain text for a quantity it has no kind for.
 #[derive(Clone, Copy)]
@@ -164,7 +164,7 @@ fn choice(ui: &mut egui::Ui, actions: &Actions, key: &str, value: u32, entries: 
 }
 
 /// Shows the Essential Sound panel for the selected audio clips.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let ids = veloce_engine::essential_sound::targets(&app.session, &Value::Null);
     let clips: Vec<u64> = ids.iter().map(|id| id.0).collect();
     let items: Vec<TrackItem> =

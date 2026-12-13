@@ -11,7 +11,7 @@ use veloce_project::{ClipId, EffectInstance, Interpolation, Param, TrackItem};
 use veloce_time::Tick;
 use serde_json::json;
 
-use crate::{FilmcraftApp, state::KeyframeRef};
+use crate::{VeloceApp, state::KeyframeRef};
 
 /// Marks and their corresponding project references, in lane order.
 #[derive(Clone, Debug, Default)]
@@ -55,7 +55,7 @@ pub(crate) fn interpolation(interp: Interpolation) -> KeyframeInterpolation {
 }
 
 /// Applies a lane's or the graph's selection change to the selected keyframes; `refs` are the keys it was made over.
-pub(crate) fn select(app: &mut FilmcraftApp, change: &SelectionChange<KeyframeId>, refs: &[KeyframeRef]) {
+pub(crate) fn select(app: &mut VeloceApp, change: &SelectionChange<KeyframeId>, refs: &[KeyframeRef]) {
     let find = |id: KeyframeId| refs.iter().find(|r| key_id(r) == id).cloned();
     match change {
         SelectionChange::Set(ids) => app.ui.keyframe_selection = ids.iter().filter_map(|id| find(*id)).collect(),
@@ -74,7 +74,7 @@ pub(crate) fn select(app: &mut FilmcraftApp, change: &SelectionChange<KeyframeId
 }
 
 /// The current project selection expressed as lane identities.
-pub(crate) fn selection(app: &FilmcraftApp) -> Selection<KeyframeId> {
+pub(crate) fn selection(app: &VeloceApp) -> Selection<KeyframeId> {
     let items: Vec<_> = app.ui.keyframe_selection.iter().map(key_id).collect();
     Selection::new(items.clone(), items.last().copied(), items.first().copied())
 }
@@ -93,7 +93,7 @@ fn keyframe_disabled(it: &TrackItem, k: &KeyframeRef, ph: Tick) -> bool {
 }
 
 /// Removes keys that no longer exist or cannot be selected on the displayed clips.
-pub(crate) fn prune(app: &mut FilmcraftApp, clips: &[ClipId]) {
+pub(crate) fn prune(app: &mut VeloceApp, clips: &[ClipId]) {
     let ph = app.session.playhead();
     let Some(seq) = app.session.active_sequence() else {
         app.ui.keyframe_selection.clear();
@@ -114,7 +114,7 @@ pub(crate) fn prune(app: &mut FilmcraftApp, clips: &[ClipId]) {
 /// Applies only the key events reported by this pass. When `copy` (Alt held for the
 /// drag) a commit duplicates the selected keys instead of moving them, as in Premiere's
 /// Effect Controls: originals stay, the drop creates copies, one undo step selects the copies.
-pub(crate) fn apply(app: &mut FilmcraftApp, keys: &KeyEvents, refs: &[KeyframeRef], copy: bool) {
+pub(crate) fn apply(app: &mut VeloceApp, keys: &KeyEvents, refs: &[KeyframeRef], copy: bool) {
     let find = |id: KeyframeId| refs.iter().find(|r| key_id(r) == id).cloned();
     if let Some(change) = &keys.select {
         select(app, change, refs);
@@ -168,7 +168,7 @@ pub(crate) fn apply(app: &mut FilmcraftApp, keys: &KeyEvents, refs: &[KeyframeRe
 }
 
 /// Opens the interpolation and deletion menu for a lane key.
-pub(crate) fn key_menu(app: &mut FilmcraftApp, ui: &mut egui::Ui, opener: &egui::Response, target: &KeyframeRef, current: Interpolation) {
+pub(crate) fn key_menu(app: &mut VeloceApp, ui: &mut egui::Ui, opener: &egui::Response, target: &KeyframeRef, current: Interpolation) {
     let mut params = json!({"clip": target.clip, "effect": target.effect, "param": target.param, "mediaTime": target.time.0});
     if let Some(mask) = target.mask {
         params["mask"] = json!(mask);

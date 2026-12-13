@@ -12,7 +12,7 @@ use crate::support::{Drive, builder, demo_session, driver, save_snapshot, start,
 use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     framework::{self, HostServices},
 };
 use serde_json::{Value, json};
@@ -33,7 +33,7 @@ impl Driver {
         let mut s = demo_session();
         s.export_presets.set_dir(&dir.join("data"));
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(s, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(s, &egui::Context::default()).with_control(rx);
         let files = Arc::new(ScriptedFiles::held());
         let host_files = files.clone();
         let harness = with_snapshots(builder()).build_eframe(move |cc| {

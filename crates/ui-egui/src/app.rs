@@ -15,7 +15,7 @@ mod prefs;
 mod textures;
 mod window;
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Build the app around one shared `FrameServer`, falling back to the default language on an unparsable preference and loading workspaces from the prefs
     /// directory. The theme store opens from the copy of the suite choice the preferences saved.
     pub fn new(session: Session, ctx: &egui::Context) -> Self {
@@ -86,7 +86,7 @@ impl FilmcraftApp {
                 move || ctx.request_repaint()
             })),
             ui: UiState { language, ..UiState::default() },
-            // Kept for the readers listed at these fields in `FilmcraftApp`; remove when they migrate
+            // Kept for the readers listed at these fields in `VeloceApp`; remove when they migrate
             hooks: HostHooks::default(),
             auto: Default::default(),
             frames,
@@ -320,7 +320,7 @@ impl FilmcraftApp {
     }
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Applies the saved interface language once: `apply_language` installs its fonts and falls
     /// back to English when none cover it. The UI pass waits for it.
     fn logic_theme(&mut self, ctx: &egui::Context) {
@@ -514,7 +514,7 @@ impl FilmcraftApp {
     }
 }
 
-impl eframe::App for FilmcraftApp {
+impl eframe::App for VeloceApp {
     /// Before each frame: hand the runtime the app's input (`framework::before_input`), note the
     /// root window's focus and record the facts of the frame's raw events the app reads later.
     /// Under `--control-input-only` the runtime drops the window system's input

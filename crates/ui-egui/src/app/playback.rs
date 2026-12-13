@@ -1,12 +1,12 @@
 #[cfg(not(target_arch = "wasm32"))]
 use super::play_ahead;
-use super::{AUDIO_RETRY_S, AUDIO_STALL_S, FilmcraftApp, Tick, json, panels, shuttle};
+use super::{AUDIO_RETRY_S, AUDIO_STALL_S, VeloceApp, Tick, json, panels, shuttle};
 use crate::state;
 #[cfg(test)]
 use veloce_engine::Session;
 use veloce_project::marked_end;
 
-impl FilmcraftApp {
+impl VeloceApp {
     // ---------------------------------------------------------------- playback
 
     /// Finish editing/recording transport before entering read-only Export preview.
@@ -113,7 +113,7 @@ impl FilmcraftApp {
         Ok(seconds)
     }
 
-    /// Whether [`FilmcraftApp::stop`] has a transport to stop: Program or Source playback, a
+    /// Whether [`VeloceApp::stop`] has a transport to stop: Program or Source playback, a
     /// preroll, or a recording that runs one. A press that only moves the playhead uses this so it
     /// does not close an audio stream that is already open (#2633): dropping the output stream
     /// makes the next scrub grain open the device again, and on WASAPI that open is slow.
@@ -400,7 +400,7 @@ mod export_recording_tests {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         session.execute("mixer.setStrip", json!({"strip": "A1", "mode": "Write"})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.audio = None;
         app.set_mode(state::Mode::Export);
         app.ui.export.range = "custom".into();
@@ -426,7 +426,7 @@ mod export_recording_tests {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
         session.execute("audio.voiceover.settings", json!({"prerollSeconds": 0.0})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.audio = None;
         app.ui.mode = state::Mode::Edit;
         panels::voiceover::toggle(&mut app, None).unwrap();
@@ -451,7 +451,7 @@ mod clock_tests {
     /// the last UI time and then jumping when the next UI pass arrives.
     #[test]
     fn now_applies_the_ui_clock_offset_and_keeps_the_test_override_first() {
-        let mut app = FilmcraftApp::new(Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(Session::default(), &egui::Context::default());
         app.ui_clock = 123.0;
         app.ui_clock_offset = Some(1_000.0);
         assert!(app.now() >= 1_000.0, "the captured offset moves the host clock to egui time");
@@ -474,7 +474,7 @@ mod preroll_tests {
             session.execute("file.openDemoProject", json!({})).unwrap();
             session.execute("prefs.set", json!({"key": "playback.startWaitSeconds", "value": cap})).unwrap();
             let ctx = egui::Context::default();
-            let mut app = FilmcraftApp::new(session, &ctx);
+            let mut app = VeloceApp::new(session, &ctx);
             app.audio = None;
             app.play(1.0);
             let mut frames = 0;
@@ -505,7 +505,7 @@ mod voiceover_playback_tests {
         session.execute("audio.voiceover.settings", json!({"prerollSeconds": 0.0})).unwrap();
         session.prefs.timeline.return_to_beginning = true;
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.audio = None;
         let dur = app.session.active_sequence().map(|q| q.duration()).unwrap();
         let from = app.session.sequence_rate().snap(dur + Tick::from_seconds_f64(60.0));
@@ -531,10 +531,10 @@ mod voiceover_playback_tests {
 mod smooth_playhead_tests {
     use super::*;
 
-    fn playing_at(now: f64) -> FilmcraftApp {
+    fn playing_at(now: f64) -> VeloceApp {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.playback.playing = true;
         app.playback.speed = 1.0;
         app.playback.anchor_tick = Tick::ZERO;
@@ -582,7 +582,7 @@ mod smooth_playhead_tests {
     fn on_the_audio_clock_the_drawn_playhead_never_steps_back() {
         let mut session = Session::default();
         session.execute("file.openDemoProject", json!({})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         let played = std::sync::Arc::new(std::sync::atomic::AtomicU64::new(0));
         app.audio = Some(Box::new(BufferedDevice(played.clone())));
         app.playback.playing = true;

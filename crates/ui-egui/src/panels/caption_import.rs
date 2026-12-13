@@ -4,7 +4,7 @@
 //!
 //! The warnings dialog's automation key is `captionImport.warnings`, with
 //! `captionImport.warnings.close`.
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use craft::ui::dialog::Prompt;
 use craft::ui::sections::{DialogRole, FooterButton};
 use serde_json::{Value, json};
@@ -17,7 +17,7 @@ pub struct ImportWarnings {
 }
 
 /// Import the caption file at `path`; its warnings, if any, open the dialog.
-pub fn import(app: &mut FilmcraftApp, path: &str) -> Result<Value, String> {
+pub fn import(app: &mut VeloceApp, path: &str) -> Result<Value, String> {
     app.ui.caption_import_warnings = None;
     let v = app.session.execute("captions.import", json!({"path": path})).map_err(|e| e.to_string())?;
     let warnings: Vec<String> = v["warnings"].as_array().into_iter().flatten().filter_map(Value::as_str).map(str::to_string).collect();
@@ -29,7 +29,7 @@ pub fn import(app: &mut FilmcraftApp, path: &str) -> Result<Value, String> {
 
 /// The dialog listing what the last caption import skipped or changed, one warning a line, until
 /// Close or Escape.
-pub fn show_warnings(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show_warnings(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let Some(shown) = app.ui.caption_import_warnings.as_ref() else { return };
     let name = std::path::Path::new(&shown.path).file_name().map_or_else(|| shown.path.clone(), |n| n.to_string_lossy().into_owned());
     let mut still_open = true;

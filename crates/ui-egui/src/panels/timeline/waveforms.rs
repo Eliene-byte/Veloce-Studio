@@ -10,7 +10,7 @@ use egui::{Align2, Color32, FontId, Rect, Shape, pos2, vec2};
 use veloce_project::TrackItem;
 use veloce_time::Tick;
 
-use super::{FilmcraftApp, ItemId, PeakKey};
+use super::{VeloceApp, ItemId, PeakKey};
 
 /// A job queue on the context host's job runner, built by the pump (`ready`) because the painter, which only submits
 /// through `&self`, has no `&mut` to build it with. A job repaints through its own [`Repaint`], so no context is kept.
@@ -120,12 +120,12 @@ impl PeakCache {
 
     /// The peaks of audio stream `stream` of `item`, submitting the job that makes them when none shows or runs. `ctx`
     /// is what a finished job wakes.
-    pub(super) fn request(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+    pub(super) fn request(&self, app: &VeloceApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
         self.peaks_for(app, ctx, item, stream).map(|p| p.list.clone())
     }
 
     /// [`request`](Self::request) with the list's largest peak, for the painter.
-    pub(super) fn peaks_for(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
+    pub(super) fn peaks_for(&self, app: &VeloceApp, ctx: Option<&egui::Context>, item: ItemId, stream: usize) -> Option<&Peaks> {
         if app.session.project.sequence(item).is_some() {
             return self.request_sequence(app, ctx, item);
         }
@@ -150,7 +150,7 @@ impl PeakCache {
 
     /// Peaks of a nested sequence's mix, in the same form as a media item's. They are mixed in the background, and again
     /// whenever the sequence's sound changes; until the new ones are ready the old ones stay on show.
-    fn request_sequence(&self, app: &FilmcraftApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
+    fn request_sequence(&self, app: &VeloceApp, ctx: Option<&egui::Context>, item: ItemId) -> Option<&Peaks> {
         let revision = app.session.revision;
         let content = {
             let mut seen = self.seen.lock().unwrap_or_else(|e| e.into_inner());
@@ -191,7 +191,7 @@ impl PeakCache {
 }
 
 /// Takes the finished peak jobs into the cache; once per pass before the Timeline is shown (`clips::pump`).
-pub(super) fn pump_peaks(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(super) fn pump_peaks(app: &mut VeloceApp, ctx: &egui::Context) {
     let PeakCache { shown, made_from, lane, .. } = &mut app.tl.peaks;
     let Some(queue) = lane.ready(ctx) else { return };
     // without threads (wasm32) the queue runs nothing by itself: one job a pass
@@ -346,7 +346,7 @@ pub(super) fn source_peaks(src: &dyn veloce_media::MediaSource, stream: usize, d
 /// Waveform peaks of audio stream `stream` of `item` (a clip's `audio_stream`), submitting the job that makes them when
 /// none shows or runs, for a panel other than the Timeline (the monitors' waveforms). It pumps the peak queue first, as
 /// the Timeline does before it draws: with the Timeline hidden nothing else builds the queue or takes its results.
-pub(crate) fn request_peaks(app: &mut FilmcraftApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
+pub(crate) fn request_peaks(app: &mut VeloceApp, ctx: &egui::Context, item: ItemId, stream: usize) -> Option<Arc<Vec<(f32, f32)>>> {
     pump_peaks(app, ctx);
     app.tl.peaks.request(app, Some(ctx), item, stream)
 }

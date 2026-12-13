@@ -10,7 +10,7 @@ use veloce_project::{ClipId, EffectInstance, ParamDef, ParamValue, TrackItem, Tr
 use veloce_time::Tick;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::state::KeyframeRef;
 
 pub(crate) mod graphs;
@@ -75,7 +75,7 @@ pub(crate) fn effect_time_now(it: &TrackItem, ph: Tick) -> Tick {
 
 /// Edit ▸ Select All (⌘A) with Effect Controls focused selects every keyframe the panel shows
 /// instead of the Timeline's clips (#1241). False when the panel is not focused or shows none.
-pub(crate) fn select_all_keyframes(app: &mut FilmcraftApp) -> bool {
+pub(crate) fn select_all_keyframes(app: &mut VeloceApp) -> bool {
     if app.ui.focused != crate::dock::PanelKind::EffectControls {
         return false;
     }
@@ -105,7 +105,7 @@ pub(crate) fn select_all_keyframes(app: &mut FilmcraftApp) -> bool {
 
 /// The selected clip (video first) and the audio linked to it when that audio is selected or
 /// linked selection is on — so clip audio FX (Parametric EQ, Custom Setup) stay visible on A/V pairs.
-pub(crate) fn selected_clips(app: &FilmcraftApp) -> Vec<(ClipId, TrackItem, TrackKind)> {
+pub(crate) fn selected_clips(app: &VeloceApp) -> Vec<(ClipId, TrackItem, TrackKind)> {
     let Some(seq) = app.session.active_sequence() else { return Vec::new() };
     let picked: Vec<(ClipId, &TrackItem, TrackKind)> = app
         .session
@@ -137,7 +137,7 @@ pub(crate) fn selected_clips(app: &FilmcraftApp) -> Vec<(ClipId, TrackItem, Trac
 /// An effect (or preset) dragged from the Effects panel and released over this panel is applied to
 /// the clip shown here, so it need not be aimed at the clip in the Timeline (#2326). Transitions
 /// need an edge, so they stay Timeline drops.
-fn drop_effect(app: &mut FilmcraftApp, effect: &str, clips: &[(ClipId, TrackItem, TrackKind)]) {
+fn drop_effect(app: &mut VeloceApp, effect: &str, clips: &[(ClipId, TrackItem, TrackKind)]) {
     // the video clip first; its linked audio clip takes audio effects the video clip refuses
     let mut result = Err(veloce_engine::EngineError::NoSequence);
     for (clip, _, _) in clips {
@@ -158,7 +158,7 @@ fn drop_effect(app: &mut FilmcraftApp, effect: &str, clips: &[(ClipId, TrackItem
     }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let clips = selected_clips(app);
     let has_clip = !clips.is_empty();
     let shown = DropAction::<crate::drag::DragPayload>::new(move |payload| {
@@ -179,7 +179,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 
 /// Warp Stabilizer's Stabilize row: the button (Stop while the analysis runs) and, when the flag is
 /// on but the analysis no longer fits the clip, a note that it has to be pressed again.
-fn stabilize_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, idx: usize, e: &veloce_project::EffectInstance) {
+fn stabilize_button(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, idx: usize, e: &veloce_project::EffectInstance) {
     use craft::ui::buttons::Button;
     use craft::ui::contract::{Props as _, Show as _};
     let running = veloce_engine::stabilizer::running(&app.session, clip, idx);
@@ -196,7 +196,7 @@ fn stabilize_button(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, idx
     }
 }
 
-fn show_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, clips: &[(ClipId, TrackItem, TrackKind)]) {
+fn show_body(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect, clips: &[(ClipId, TrackItem, TrackKind)]) {
     use craft::behavior::IconId;
     use craft::theme::ControlSize;
     use craft::timeline::ui::{
@@ -451,7 +451,7 @@ fn show_body(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect, clips: &[(Cl
     }
 }
 
-fn seq_name(app: &FilmcraftApp) -> String {
+fn seq_name(app: &VeloceApp) -> String {
     app.session.state.active_sequence.and_then(|s| app.session.project.item(s)).map(|i| i.name.clone()).unwrap_or_default()
 }
 
@@ -472,13 +472,13 @@ pub(super) fn param_text(project: &veloce_project::Project, id: &str, value: &Pa
 #[cfg(test)]
 fn ui_harness(
     size: egui::Vec2,
-    app: FilmcraftApp,
-    mut show: impl FnMut(&mut egui::Ui, &mut FilmcraftApp) + 'static,
-) -> egui_kittest::Harness<'static, FilmcraftApp> {
+    app: VeloceApp,
+    mut show: impl FnMut(&mut egui::Ui, &mut VeloceApp) + 'static,
+) -> egui_kittest::Harness<'static, VeloceApp> {
     let installed = std::rc::Rc::new(std::cell::Cell::new(false));
     let shows = installed.clone();
     let harness = egui_kittest::Harness::builder().with_size(size).build_ui_state(
-        move |ui, app: &mut FilmcraftApp| {
+        move |ui, app: &mut VeloceApp| {
             if shows.get() {
                 show(ui, app);
             }
@@ -507,7 +507,7 @@ mod lane_tests {
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
         session.execute("effects.toggleAnimation", json!({"clip": clip.0, "effect": "motion", "param": "scale"})).unwrap();
         let seq = session.state.active_sequence.unwrap();
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         let mut harness = ui_harness(vec2(1400.0, 500.0), app, |ui, app| {
             let rect = ui.available_rect_before_wrap();
             let (left, right) = rect.split_left_right_at_x(rect.center().x);
@@ -550,7 +550,7 @@ mod graph_drag_tests {
         second.interp = Interpolation::Bezier;
         let index = item.effects.iter().position(|effect| effect.effect == "motion").unwrap();
         item.effects[index].params.insert("position".into(), Param { value: first.value.clone(), keyframes: vec![first.clone(), second.clone()] });
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.ui.keyframe_selection = vec![KeyframeRef { clip: clip.0, effect: index, param: "position".into(), mask: None, time: first.time }];
         let mut harness = ui_harness(vec2(800.0, 300.0), app, move |ui, app| {
             let item = app.session.active_sequence().unwrap().find_item(clip).unwrap().1.clone();
@@ -604,7 +604,7 @@ mod graph_drag_tests {
         let second = Keyframe::new(item.source_in + Tick(item.duration.0 * 3 / 4), ParamValue::Float(80.0));
         let index = item.effects.iter().position(|effect| effect.effect == "motion").unwrap();
         item.effects[index].params.insert("rotation".into(), Param { value: first.value.clone(), keyframes: vec![first, second] });
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         let mut harness = ui_harness(vec2(800.0, 300.0), app, move |ui, app| {
             let item = app.session.active_sequence().unwrap().find_item(clip).unwrap().1.clone();
             let effect = &item.effects[index];
@@ -666,7 +666,7 @@ mod frame_hold_tests {
 
     /// A V1 clip and an A1 clip under the playhead, their effects animated from
     /// their In to their Out, each held on its In (`Some(hold_filters)`) or not held.
-    fn app(hold: Option<bool>) -> FilmcraftApp {
+    fn app(hold: Option<bool>) -> VeloceApp {
         let mut s = veloce_engine::Session::default();
         s.execute("file.openDemoProject", json!({})).unwrap();
         let v = s.active_sequence().unwrap().video_tracks[0].items[0].clone();
@@ -693,11 +693,11 @@ mod frame_hold_tests {
         if let Some(hold_filters) = hold {
             (it.frame_hold, it.hold_filters) = (Some(it.source_in), hold_filters);
         }
-        FilmcraftApp::new(s, &egui::Context::default())
+        VeloceApp::new(s, &egui::Context::default())
     }
 
     /// Reads the values exposed by each panel at its actual display time.
-    fn observe(mut app: FilmcraftApp, panel: Panel) -> String {
+    fn observe(mut app: VeloceApp, panel: Panel) -> String {
         use craft::behavior::{CanvasView, kurbo::Point};
         use craft::ui::canvas::Canvas;
         use craft::ui::contract::ShowContainer as _;
@@ -754,7 +754,7 @@ mod frame_hold_tests {
     }
 
     /// The value of the node with automation id `key`.
-    fn keyed_value(harness: &egui_kittest::Harness<'_, FilmcraftApp>, key: &str) -> String {
+    fn keyed_value(harness: &egui_kittest::Harness<'_, VeloceApp>, key: &str) -> String {
         use egui_kittest::kittest::Queryable as _;
         harness.query_by(|node| node.author_id() == Some(key)).and_then(|node| node.value()).unwrap_or_else(|| panic!("{key} has a value"))
     }
@@ -789,7 +789,7 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         assert!(app.ui.keyframe_selection.iter().any(|k| k.param == "scale_width"));
@@ -814,11 +814,11 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         let refs = app.ui.keyframe_selection.clone();
-        let times = |app: &FilmcraftApp, param: &str| {
+        let times = |app: &VeloceApp, param: &str| {
             let it = app.session.active_sequence().unwrap().find_item(clip).unwrap().1;
             let effect = it.effects.iter().find(|e| e.effect == "motion").unwrap();
             effect.params[param].keyframes.iter().map(|k| k.time).collect::<Vec<_>>()
@@ -846,12 +846,12 @@ mod uniform_scale_tests {
         }
         session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": false})).unwrap();
         session.execute("timeline.select", json!({"clips": [clip.0]})).unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.ui.focused = crate::dock::PanelKind::EffectControls;
         assert!(select_all_keyframes(&mut app));
         let refs = app.ui.keyframe_selection.clone();
         app.session.execute("effects.setParam", json!({"clip": clip.0, "effect": "motion", "param": "uniform_scale", "value": true})).unwrap();
-        let times = |app: &FilmcraftApp, param: &str| {
+        let times = |app: &VeloceApp, param: &str| {
             let it = app.session.active_sequence().unwrap().find_item(clip).unwrap().1;
             it.effect("motion").unwrap().params[param].keyframes.iter().map(|key| key.time).collect::<Vec<_>>()
         };

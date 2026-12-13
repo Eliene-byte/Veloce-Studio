@@ -1,4 +1,4 @@
-use super::{FilmcraftApp, apply_preset, json, preset_key, settings_json};
+use super::{VeloceApp, apply_preset, json, preset_key, settings_json};
 use craft::behavior::{IconId, Selection, SelectionChange};
 use craft::host::PickRequest;
 use craft::ui::buttons::Button;
@@ -39,7 +39,7 @@ impl MemoProps for Preset {
     }
 }
 
-fn snapshot(app: &FilmcraftApp) -> Vec<Preset> {
+fn snapshot(app: &VeloceApp) -> Vec<Preset> {
     app.session
         .export_presets
         .all()
@@ -256,13 +256,13 @@ impl StackDialog for PresetManagerDialog {
 }
 
 /// Opens the preset manager for the current export settings.
-pub fn open(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn open(app: &mut VeloceApp, ctx: &egui::Context) {
     let dialog = PresetManagerDialog::new(app.ui.export.preset.clone(), snapshot(app));
     app.ui.export.manager_dialog = Some(crate::panels::dialogs::host(ctx).with(|h| h.open(dialog)));
 }
 
 /// Applies the requests and answer produced by this pass of the dialog.
-pub fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(id) = app.ui.export.manager_dialog else { return };
     let host = crate::panels::dialogs::host(ctx);
     let requests = host.with(|h| h.get_mut_by_id::<PresetManagerDialog>(id).map(|dialog| std::mem::take(&mut dialog.requests)).unwrap_or_default());

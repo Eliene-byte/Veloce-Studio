@@ -4,7 +4,7 @@ use craft::timeline::{TimeRange, TimeView};
 use veloce_project::ClipId;
 use veloce_time::{TICKS_PER_SECOND, Tick};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// What the keyframe area hands its parts as the playhead while it is outside the clip: a time before any sequence,
 /// which draws no line and scrolls nothing. The real time would scroll the keyframes out of view to show it.
@@ -68,7 +68,7 @@ impl KeyframeArea {
     }
 
     /// The view the area shows: the zoom kept for its clip, else the whole clip.
-    pub(super) fn view(&self, app: &FilmcraftApp) -> TimeView {
+    pub(super) fn view(&self, app: &VeloceApp) -> TimeView {
         match app.ui.keyframe_zoom {
             Some(zoom) if zoom.clip == self.clip && zoom.document == app.session.document_epoch => {
                 self.inside(TimeView::new(self.range.start + zoom.from, zoom.points_per_second))
@@ -78,7 +78,7 @@ impl KeyframeArea {
     }
 
     /// Keeps the view `after` that the area's parts left in place of `before`.
-    pub(super) fn keep(&self, app: &mut FilmcraftApp, before: TimeView, after: TimeView) {
+    pub(super) fn keep(&self, app: &mut VeloceApp, before: TimeView, after: TimeView) {
         if after == before {
             return;
         }

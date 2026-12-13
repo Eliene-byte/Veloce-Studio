@@ -1,10 +1,10 @@
 //! File picks through the host `Files` service.
 //!
-//! A pick is asked for with [`FilmcraftApp::pick`] (menu and control commands) or
-//! [`FilmcraftApp::pick_ui`] (a panel's Browse… / Import… / Export… button): what to show is a
+//! A pick is asked for with [`VeloceApp::pick`] (menu and control commands) or
+//! [`VeloceApp::pick_ui`] (a panel's Browse… / Import… / Export… button): what to show is a
 //! `craft::host::PickRequest`, what to do with the answer is a continuation that takes the
 //! [`Picked`]. Both only record the request in the app's one pending slot; the frame's first
-//! step (`FilmcraftApp::poll_native_dialog`) submits it to the host's `Files`, which has the
+//! step (`VeloceApp::poll_native_dialog`) submits it to the host's `Files`, which has the
 //! context, and takes the answer on a later poll. The continuation therefore always runs at the
 //! start of a frame, before the panels draw: a panel works on a copy of its state that it writes
 //! back at the end of the frame, which would overwrite a value written in the middle of it.
@@ -12,12 +12,12 @@
 //! The continuation runs for every answer, `Cancelled` included, so a feature that keeps state for
 //! its pick (a pending relink) can end it. A by-reference pick on the web that chose files answers
 //! with their handles instead (`Files::take_handles`): they go to the handles continuation of
-//! [`FilmcraftApp::pick_by_reference`], and a plain [`FilmcraftApp::pick`] leaves them unused. An `Unavailable` or `Failed` answer
+//! [`VeloceApp::pick_by_reference`], and a plain [`VeloceApp::pick`] leaves them unused. An `Unavailable` or `Failed` answer
 //! also reaches the status line. Save extensions and the Replace question belong to the host's
 //! file service (`ExtensionPolicy`, `ReplaceGuard`).
 //!
 //! One pick is pending at a time; asking for another one meanwhile is refused.
-//! While a pick is open the app is modal ([`FilmcraftApp::dialog_holds_input`], #2018): the window system's input is
+//! While a pick is open the app is modal ([`VeloceApp::dialog_holds_input`], #2018): the window system's input is
 //! dropped, so nothing outside the dialog starts or changes work; Quit still quits.
 
 use std::time::Duration;
@@ -25,13 +25,13 @@ use std::time::Duration;
 use craft::host::{FileHandle, PickId, PickRequest, Picked};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// What to do with a pick's answer.
-pub(crate) type Continuation = Box<dyn FnOnce(&mut FilmcraftApp, Picked) + Send>;
+pub(crate) type Continuation = Box<dyn FnOnce(&mut VeloceApp, Picked) + Send>;
 
 /// What to do with the browser-held files a by-reference pick chose.
-pub(crate) type HandlesContinuation = Box<dyn FnOnce(&mut FilmcraftApp, Vec<FileHandle>) + Send>;
+pub(crate) type HandlesContinuation = Box<dyn FnOnce(&mut VeloceApp, Vec<FileHandle>) + Send>;
 
 /// What the host's `Files` is asked: a pick, or a save of bytes the app already built (the
 /// desktop asks for the path and writes them, the browser downloads them).
@@ -48,10 +48,10 @@ pub(crate) struct PendingDialog {
     handles: Option<HandlesContinuation>,
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Asks for `request` and calls `then` with the answer on a later frame. Answers
     /// `{"dialog": "open"}` while the pick is pending; a second pick is refused.
-    pub fn pick(&mut self, request: PickRequest, then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static) -> Result<Value, String> {
+    pub fn pick(&mut self, request: PickRequest, then: impl FnOnce(&mut VeloceApp, Picked) + Send + 'static) -> Result<Value, String> {
         self.queue(Submission::Pick(request), Box::new(then))
     }
 
@@ -60,8 +60,8 @@ impl FilmcraftApp {
     pub fn pick_by_reference(
         &mut self,
         request: PickRequest,
-        then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static,
-        handles: impl FnOnce(&mut FilmcraftApp, Vec<FileHandle>) + Send + 'static,
+        then: impl FnOnce(&mut VeloceApp, Picked) + Send + 'static,
+        handles: impl FnOnce(&mut VeloceApp, Vec<FileHandle>) + Send + 'static,
     ) -> Result<Value, String> {
         self.queue(Submission::Pick(request.by_reference()), Box::new(then))?;
         if let Some(pending) = self.native_dialog.as_mut() {
@@ -72,7 +72,7 @@ impl FilmcraftApp {
 
     /// [`Self::pick`] for a save: `bytes` go to the file the user chooses (or the browser's
     /// download), so a menu export builds its content before it asks where to put it.
-    pub fn save_bytes(&mut self, request: PickRequest, bytes: Vec<u8>, then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static) -> Result<Value, String> {
+    pub fn save_bytes(&mut self, request: PickRequest, bytes: Vec<u8>, then: impl FnOnce(&mut VeloceApp, Picked) + Send + 'static) -> Result<Value, String> {
         self.queue(Submission::Save(request, bytes), Box::new(then))
     }
 
@@ -86,7 +86,7 @@ impl FilmcraftApp {
     }
 
     /// [`Self::pick`] for a panel's button: a refusal (another pick is pending) goes to the status line.
-    pub fn pick_ui(&mut self, request: PickRequest, then: impl FnOnce(&mut FilmcraftApp, Picked) + Send + 'static) {
+    pub fn pick_ui(&mut self, request: PickRequest, then: impl FnOnce(&mut VeloceApp, Picked) + Send + 'static) {
         if let Err(e) = self.pick(request, then) {
             self.ui.status = e;
         }
@@ -306,13 +306,13 @@ fn path_strings(picked: &Picked) -> Vec<String> {
 }
 
 // Kept for the FileDialog readers until they move to PickRequest.
-impl FilmcraftApp {
+impl VeloceApp {
     /// [`Self::pick`] for a [`FileDialog`]: `then` gets the chosen paths (none when cancelled), and
     /// an error it returns goes to the status line.
     pub fn pick_file_dialog(
         &mut self,
         dialog: FileDialog,
-        then: impl FnOnce(&mut FilmcraftApp, Vec<String>) -> Result<Value, String> + Send + 'static,
+        then: impl FnOnce(&mut VeloceApp, Vec<String>) -> Result<Value, String> + Send + 'static,
     ) -> Result<Value, String> {
         self.pick(dialog.request(), move |app, picked| {
             if let Err(e) = then(app, path_strings(&picked)) {
@@ -322,7 +322,7 @@ impl FilmcraftApp {
     }
 
     /// [`Self::pick_ui`] for a [`FileDialog`]: `then` gets the chosen paths (none when cancelled).
-    pub fn pick_ui_file_dialog(&mut self, dialog: FileDialog, then: impl FnOnce(&mut FilmcraftApp, Vec<String>) + Send + 'static) {
+    pub fn pick_ui_file_dialog(&mut self, dialog: FileDialog, then: impl FnOnce(&mut VeloceApp, Vec<String>) + Send + 'static) {
         self.pick_ui(dialog.request(), move |app, picked| then(app, path_strings(&picked)));
     }
 }

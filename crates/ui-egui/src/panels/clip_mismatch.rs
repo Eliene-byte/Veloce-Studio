@@ -4,9 +4,9 @@ use craft::ui::dialog::{DialogResult, PromptChoice, StandardPrompt};
 use veloce_engine::project::{ItemId, SequenceSettings};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
-fn clip_of(app: &FilmcraftApp, command: &str, params: &Value) -> Option<ItemId> {
+fn clip_of(app: &VeloceApp, command: &str, params: &Value) -> Option<ItemId> {
     match command {
         "timeline.place" => params.get("item").and_then(Value::as_u64).or_else(|| params.get("items")?.as_array()?.first()?.as_u64()).map(ItemId),
         "source.insert" | "source.overwrite" => app.session.state.source_item,
@@ -32,7 +32,7 @@ struct Held {
 
 /// The clip, the active sequence and both settings as the prompt describes them, while `item`
 /// still mismatches the active sequence.
-fn shown(app: &FilmcraftApp, item: ItemId) -> Option<(ItemId, (String, String))> {
+fn shown(app: &VeloceApp, item: ItemId) -> Option<(ItemId, (String, String))> {
     let clip = veloce_engine::commands::clip_mismatch(&app.session, item)?;
     let id = app.session.state.active_sequence?;
     let sequence = app.session.active_sequence()?;
@@ -40,7 +40,7 @@ fn shown(app: &FilmcraftApp, item: ItemId) -> Option<(ItemId, (String, String))>
 }
 
 /// Ask about a mismatch, returning whether the edit was held.
-pub(crate) fn ask(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str, params: &Value) -> bool {
+pub(crate) fn ask(app: &mut VeloceApp, ctx: &egui::Context, command: &str, params: &Value) -> bool {
     if !app.session.prefs.timeline.clip_mismatch_warning || params.get("matchSequence").is_some() {
         return false;
     }
@@ -68,7 +68,7 @@ pub(crate) fn ask(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str, pa
 }
 
 /// Run an edit, holding it for the mismatch question when necessary.
-pub(crate) fn execute(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str, params: Value) -> Result<Value, String> {
+pub(crate) fn execute(app: &mut VeloceApp, ctx: &egui::Context, command: &str, params: Value) -> Result<Value, String> {
     if ask(app, ctx, command, &params) {
         return Ok(json!({"dialog": "clipMismatch"}));
     }
@@ -76,7 +76,7 @@ pub(crate) fn execute(app: &mut FilmcraftApp, ctx: &egui::Context, command: &str
 }
 
 /// Take the question's answer and recheck that the edit still has a mismatch.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let key = egui::Id::unique("veloce.clipMismatch");
     let mut ids = ctx.data(|data| data.get_temp::<Vec<egui::Id>>(key)).unwrap_or_default();
     let mut results = Vec::new();
@@ -94,7 +94,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
 }
 
-fn apply(app: &mut FilmcraftApp, result: DialogResult<craft::ui::dialog::PromptAnswer>) {
+fn apply(app: &mut VeloceApp, result: DialogResult<craft::ui::dialog::PromptAnswer>) {
     let DialogResult::Ok(mut answer) = result else { return };
     let change = match answer.choice {
         PromptChoice::Proceed => true,

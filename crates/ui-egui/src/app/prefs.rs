@@ -1,9 +1,9 @@
 use craft::theme::MotionChoice;
 use craft::theme_store::SelectionChange;
 
-use super::{FilmcraftApp, dock, i18n, state};
+use super::{VeloceApp, dock, i18n, state};
 
-impl FilmcraftApp {
+impl VeloceApp {
     fn apply_tooltips(&self, ctx: &egui::Context) {
         // Settings ▸ General ▸ Show Tool Tips
         let delay = if self.session.prefs.general.show_tool_tips { 0.5 } else { 1.0e9 };
@@ -39,7 +39,7 @@ impl FilmcraftApp {
     }
 
     /// Point the scrub output at the sequence that is active now (#2633).
-    /// [`FilmcraftApp::apply_prefs`] carries the sequence's sample rate to the output, but it
+    /// [`VeloceApp::apply_prefs`] carries the sequence's sample rate to the output, but it
     /// returns early while the settings stay the same, and Settings ▸ Sequence, opening another
     /// project or switching sequences change what the next grain needs without changing them. A
     /// stale rate mixes the grain at the wrong speed; and a stream that is still open keeps the
@@ -94,8 +94,14 @@ impl FilmcraftApp {
             // falls back to English with the status text when the script is not covered, then `set_lang`.
             i18n::apply_language(self, ctx, &p.general.interface_language);
         }
-        self.frames.set_cache_budget(veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb) as usize * (1 << 20));
+        // The web build has no RAM report, so the user's setting applies unchanged (as `effective_frame_cache_mb` does without one).
+        #[cfg(not(target_arch = "wasm32"))]
+        let frame_cache_mb = veloce_platform::memory::effective_frame_cache_mb(p.memory.frame_cache_mb);
+        #[cfg(target_arch = "wasm32")]
+        let frame_cache_mb = p.memory.frame_cache_mb;
+        self.frames.set_cache_budget(frame_cache_mb as usize * (1 << 20));
         // The RAM profile sets where the preview starts (quarter on the 2 GB profile, native otherwise).
+        #[cfg(not(target_arch = "wasm32"))]
         if let Some(profile) = veloce_platform::memory::memory_profile() {
             let base = if profile.starts_at_quarter() {
                 veloce_render::adaptive_scale::PreviewScale::Quarter
@@ -210,13 +216,13 @@ mod tests {
     use craft::theme::MotionChoice;
     use serde_json::json;
 
-    use crate::FilmcraftApp;
+    use crate::VeloceApp;
 
     /// Writing `appearance.animations` after the suite was seeded sets the suite's motion, so the running UI follows.
     #[test]
     fn the_animations_preference_sets_the_suite_motion() {
         let ctx = egui::Context::default();
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &ctx);
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &ctx);
         app.apply_prefs(&ctx);
         app.session.execute("prefs.set", json!({"key": "appearance.animations", "value": false})).unwrap();
         app.apply_prefs(&ctx);

@@ -12,7 +12,7 @@ use craft::ui::style::TypeRole;
 use craft::ui::tile_grid::{CardText, GridZoom, Tile, TileGrid};
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// A source card's picture is this many glyphs (the large thumbnail step) wide: production's cards were about 260
 /// points wide, the picture the card's roomy padding in from each side.
@@ -23,7 +23,7 @@ const SOURCE_CARD_GLYPHS: f32 = 4.75;
 const SOURCE_CARD_ROWS: f32 = 1.5;
 
 /// Shows the import sources.
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let ctx = ui.ctx().clone();
     let cards = [
         ("file.import", tl!("Browse files…"), tl!("Movies, audio and stills from disk"), "folder"),

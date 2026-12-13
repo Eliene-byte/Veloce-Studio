@@ -1,4 +1,4 @@
-//! Paste files and images from the system clipboard (#611): the real `FilmcraftApp` under
+//! Paste files and images from the system clipboard (#611): the real `VeloceApp` under
 //! `egui_kittest`, with a shared in-memory desktop clipboard.
 
 use std::sync::{Arc, Mutex, mpsc::channel};
@@ -8,7 +8,7 @@ use craft::platform::clipboard::{Clipboard, ClipboardBackend, ClipboardError, Cl
 use craft::ui::runtime::commands::ClipboardHandle;
 use craft::window::system::NoWindows;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     framework::{HostServices, install_headless_with},
 };
 use serde_json::json;
@@ -56,7 +56,7 @@ impl Driver {
         let services = HostServices { clipboard: Clipboard::new(SharedClipboard(clipboard.clone())), ..HostServices::headless() };
         let harness = builder().build_eframe(move |cc| {
             install_headless_with(&cc.egui_ctx, Arc::new(NoWindows), services);
-            FilmcraftApp::new(session, &cc.egui_ctx).with_control(rx)
+            VeloceApp::new(session, &cc.egui_ctx).with_control(rx)
         });
         start(Driver { harness, tx, dir, clipboard })
     }

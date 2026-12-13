@@ -25,7 +25,7 @@ use craft::ui::runtime::env::Label;
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 use crate::frames::Rgba;
 use crate::panels::command_forms::{self, Accepted, FormOwner};
@@ -69,11 +69,11 @@ pub(crate) const CENTER_GRID_NAMES: [(&str, CenterGridPattern); 4] = [
 pub fn prefix(w: Which) -> &'static str {
     if w == Which::Program { "program" } else { "source" }
 }
-pub fn view(app: &FilmcraftApp, w: Which) -> &MonitorView {
+pub fn view(app: &VeloceApp, w: Which) -> &MonitorView {
     if w == Which::Program { &app.ui.program } else { &app.ui.source }
 }
 
-pub fn view_mut(app: &mut FilmcraftApp, w: Which) -> &mut MonitorView {
+pub fn view_mut(app: &mut VeloceApp, w: Which) -> &mut MonitorView {
     if w == Which::Program { &mut app.ui.program } else { &mut app.ui.source }
 }
 
@@ -95,7 +95,7 @@ pub(crate) fn app_guides(guides: &[craft::ui::canvas::Guide]) -> Vec<Guide> {
 }
 
 /// The monitor a `view.*` command acts on: `params.monitor`, else the focused monitor.
-pub(crate) fn which_of(app: &FilmcraftApp, params: &Value) -> Which {
+pub(crate) fn which_of(app: &VeloceApp, params: &Value) -> Which {
     match params.get("monitor").and_then(Value::as_str) {
         Some("source") => Which::Source,
         Some("program") => Which::Program,
@@ -109,7 +109,7 @@ fn toggled(cur: bool, params: &Value) -> bool {
 }
 
 /// Frame size of a monitor's picture (sequence or source item), if it shows video.
-pub(crate) fn frame_size(app: &FilmcraftApp, w: Which) -> Option<(u32, u32)> {
+pub(crate) fn frame_size(app: &VeloceApp, w: Which) -> Option<(u32, u32)> {
     match w {
         Which::Program => app.session.active_sequence().map(|q| (q.settings.width, q.settings.height)),
         // a subclip shows the picture of the media its chain of subclips ends in
@@ -120,7 +120,7 @@ pub(crate) fn frame_size(app: &FilmcraftApp, w: Which) -> Option<(u32, u32)> {
 /// Width over height of one pixel of a monitor's picture: the active sequence's pixel aspect
 /// ratio (Program) or the Source item's (Interpret Footage first). Monitors show the picture at
 /// its display aspect, so a 1440 x 1080 frame with 4:3 pixels is drawn 16:9.
-pub fn pixel_aspect(app: &FilmcraftApp, w: Which) -> f64 {
+pub fn pixel_aspect(app: &VeloceApp, w: Which) -> f64 {
     let par = match w {
         Which::Program => app.session.active_sequence().map(|q| q.settings.par),
         Which::Source => app.session.state.source_item.and_then(|i| app.session.project.source_par(i)),
@@ -129,7 +129,7 @@ pub fn pixel_aspect(app: &FilmcraftApp, w: Which) -> f64 {
 }
 
 /// Handle a `view.*` command (None for other ids).
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let rest = id.strip_prefix("view.")?;
     let w = which_of(app, params);
     let pfx = prefix(w);
@@ -277,7 +277,7 @@ pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, param
     Some(r)
 }
 
-fn set_display(app: &mut FilmcraftApp, w: Which, d: &str) -> Result<Value, String> {
+fn set_display(app: &mut VeloceApp, w: Which, d: &str) -> Result<Value, String> {
     if d == "multicam" {
         app.ui.program.multicam = true;
         return Ok(json!({"monitor": "program", "display": "multicam"}));
@@ -301,7 +301,7 @@ fn set_display(app: &mut FilmcraftApp, w: Which, d: &str) -> Result<Value, Strin
     Ok(json!({"monitor": prefix(w), "display": d}))
 }
 
-fn save_template(app: &mut FilmcraftApp, w: Which, name: &str) -> Result<Value, String> {
+fn save_template(app: &mut VeloceApp, w: Which, name: &str) -> Result<Value, String> {
     let name = name.trim();
     if name.is_empty() {
         return Err("the template needs a name".into());
@@ -314,7 +314,7 @@ fn save_template(app: &mut FilmcraftApp, w: Which, name: &str) -> Result<Value, 
     Ok(json!({"saved": name}))
 }
 
-fn open_new_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
+fn open_new_guide(app: &mut VeloceApp, ctx: &egui::Context, which: Which) {
     use craft::ui::patterns::form_dialogs::{GuideColoring, GuideUnits, HostedNewGuideDialog, NewGuideDialog, NewGuideValues};
     let (width, height) = frame_size(app, which).unwrap_or((1920, 1080));
     let units = GuideUnits::new(craft::ui::runtime::env::UnitKind::Pixels, f64::from(width), f64::from(height), 72.0);
@@ -329,7 +329,7 @@ fn open_new_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
 struct SaveGuidesOwner(Which);
 
 impl super::command_forms::FormOwner for SaveGuidesOwner {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &craft::ui::patterns::form_dialogs::ParamResult) -> super::command_forms::Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &craft::ui::patterns::form_dialogs::ParamResult) -> super::command_forms::Accepted {
         match save_template(app, self.0, result.fields.text("name").unwrap_or("")) {
             Ok(_) => super::command_forms::Accepted::Close,
             Err(error) => super::command_forms::Accepted::Refused(error),
@@ -337,7 +337,7 @@ impl super::command_forms::FormOwner for SaveGuidesOwner {
     }
 }
 
-fn open_save_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) -> Result<Value, String> {
+fn open_save_guide(app: &mut VeloceApp, ctx: &egui::Context, which: Which) -> Result<Value, String> {
     use craft::ui::contract::Bind;
     use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, ParamDialog, ParamKind};
     let fields = DialogFields::from_pairs([("name", tl!("Guides").to_string())]);
@@ -347,7 +347,7 @@ fn open_save_guide(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) ->
     super::command_forms::open(app, ctx, form, Box::new(SaveGuidesOwner(which)))
 }
 
-fn guide_entries(app: &FilmcraftApp) -> Vec<craft::ui::patterns::form_dialogs::ListManagerEntry> {
+fn guide_entries(app: &VeloceApp) -> Vec<craft::ui::patterns::form_dialogs::ListManagerEntry> {
     app.session
         .prefs
         .guides
@@ -359,7 +359,7 @@ fn guide_entries(app: &FilmcraftApp) -> Vec<craft::ui::patterns::form_dialogs::L
         .collect()
 }
 
-fn open_manage_guides(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which) {
+fn open_manage_guides(app: &mut VeloceApp, ctx: &egui::Context, which: Which) {
     use craft::ui::patterns::form_dialogs::{HostedListManager, ListManagerAction, ListManagerLayout, ListManagerWords};
     let words = ListManagerWords::default();
     let mut apply = ListManagerAction::run(&words).keeps_open();
@@ -377,7 +377,7 @@ fn open_manage_guides(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which)
 }
 
 /// Route answers from the monitor's hosted guide dialogs.
-pub(crate) fn poll_guides(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll_guides(app: &mut VeloceApp, ctx: &egui::Context) {
     use craft::ui::dialog::dialog_id;
     use craft::ui::patterns::form_dialogs::{HostedListManager, HostedNewGuideDialog};
     let Some(which) = app.ui.guide_dialog else { return };
@@ -426,7 +426,7 @@ pub(crate) fn poll_guides(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Menu checkmark state of a `view.*` command (None = not a toggle / radio item).
-pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
+pub fn checked(app: &VeloceApp, id: &str) -> Option<bool> {
     let rest = id.strip_prefix("view.")?;
     let w = which_of(app, &Value::Null);
     let v = view(app, w);
@@ -470,7 +470,7 @@ pub fn checked(app: &FilmcraftApp, id: &str) -> Option<bool> {
 }
 
 /// Menu enablement of a `view.*` command.
-pub fn enabled(app: &FilmcraftApp, id: &str) -> bool {
+pub fn enabled(app: &VeloceApp, id: &str) -> bool {
     let v = view(app, which_of(app, &Value::Null));
     match id {
         "view.lockGuides" | "view.clearGuides" | "view.guideTemplates.save" => !v.guides.is_empty(),
@@ -568,7 +568,7 @@ impl Displays {
 }
 
 /// Opens the form that asks which of `displays` Full Screen on Monitor uses for the Source (else the Program) Monitor.
-pub(crate) fn choose_display(app: &mut FilmcraftApp, ctx: &egui::Context, source: bool, displays: Vec<MonitorChoice>) -> Result<Value, String> {
+pub(crate) fn choose_display(app: &mut VeloceApp, ctx: &egui::Context, source: bool, displays: Vec<MonitorChoice>) -> Result<Value, String> {
     let primary = displays.iter().position(|display| display.primary).unwrap_or(0);
     let mut fields = DialogFields::new();
     fields.set("display", primary.to_string());
@@ -594,7 +594,7 @@ struct ChooseDisplay {
 }
 
 impl FormOwner for ChooseDisplay {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         use crate::panels::keyboard::{ChooseError, choose_monitor_fullscreen};
         let mut displays = self.displays.lock().unwrap_or_else(PoisonError::into_inner);
         let Some(display) = result.fields.text("display").and_then(|option| displays.chosen(option)).cloned() else {

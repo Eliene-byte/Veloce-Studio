@@ -15,7 +15,7 @@ use veloce_project::Project;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 pub mod columns;
 pub mod entries;
@@ -59,7 +59,7 @@ fn card_side() -> f64 {
 }
 
 /// The saved tile size as the zoom factor the grid and the size slider take.
-fn thumbnail_zoom(app: &FilmcraftApp) -> f64 {
+fn thumbnail_zoom(app: &VeloceApp) -> f64 {
     f64::from(app.session.prefs.media_browser.thumbnail_size) / card_side()
 }
 
@@ -100,7 +100,7 @@ pub(crate) const COMMANDS: &[(&str, &str)] = &[
 ];
 
 /// The enablement and checks of the Media Browser's commands.
-pub(crate) fn command_states(app: &FilmcraftApp, states: &mut craft::ui::runtime::commands::CommandStates) {
+pub(crate) fn command_states(app: &VeloceApp, states: &mut craft::ui::runtime::commands::CommandStates) {
     use craft::keymap::CommandRef;
     use craft::ui::runtime::commands::CommandState;
     let prefs = &app.session.prefs.media_browser;
@@ -121,7 +121,7 @@ pub(crate) fn command_states(app: &FilmcraftApp, states: &mut craft::ui::runtime
 }
 
 /// Runs a Media Browser command; `None` for any other id.
-pub(crate) fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub(crate) fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     let _ = params;
     let prefs = &app.session.prefs.media_browser;
     let (command, args) = match id {
@@ -155,7 +155,7 @@ pub fn refresh(ctx: &egui::Context) {
     with_cache(ctx, |c| c.lists.clear());
 }
 
-fn listing(app: &FilmcraftApp, ctx: &egui::Context, dir: &str, filter: &str) -> Result<Arc<Vec<Entry>>, String> {
+fn listing(app: &VeloceApp, ctx: &egui::Context, dir: &str, filter: &str) -> Result<Arc<Vec<Entry>>, String> {
     let now = ctx.input(|i| i.time);
     let key = (dir.to_string(), filter.to_string());
     if let Some(v) = with_cache(ctx, |c| c.lists.get(&key).filter(|(t, _)| now - *t < CACHE_SECS).map(|(_, v)| v.clone())) {
@@ -166,7 +166,7 @@ fn listing(app: &FilmcraftApp, ctx: &egui::Context, dir: &str, filter: &str) -> 
     Ok(v)
 }
 
-fn exec(app: &mut FilmcraftApp, ctx: &egui::Context, cmd: &str, p: Value) -> Option<Value> {
+fn exec(app: &mut VeloceApp, ctx: &egui::Context, cmd: &str, p: Value) -> Option<Value> {
     match crate::menus::invoke(app, ctx, cmd, p) {
         Ok(v) => Some(v),
         Err(e) => {
@@ -177,7 +177,7 @@ fn exec(app: &mut FilmcraftApp, ctx: &egui::Context, cmd: &str, p: Value) -> Opt
 }
 
 /// The Media Browser panel's menu rows.
-pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
+pub(crate) fn panel_rows(app: &VeloceApp) -> Vec<craft::ui::menu::PanelRow> {
     use craft::keymap::CommandRef;
     use craft::ui::menu::PanelRow;
     // Each row keyed `mediaBrowser.menu.<part>`, the panel menu's rows key.
@@ -205,7 +205,7 @@ pub(crate) fn panel_rows(app: &FilmcraftApp) -> Vec<craft::ui::menu::PanelRow> {
 
 /// The panel: the two toolbar rows, the directory tree beside the entries, and the status line with the
 /// thumbnail size slider.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::behavior::Axis;
     use craft::behavior::dock::SplitSize;
     use craft::ui::contract::{Pad, Show as _, ShowContainer as _, SizeLimits};
@@ -254,7 +254,7 @@ pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
 }
 
 /// The status line under the tree and the entries, and in the Thumbnails view the tile size slider at its end.
-fn footer(app: &mut FilmcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, entries: Option<&[Entry]>, prefs: &mb::MediaBrowserPrefs) {
+fn footer(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, entries: Option<&[Entry]>, prefs: &mb::MediaBrowserPrefs) {
     use craft::behavior::EditEvent;
     use craft::ui::contract::{Bind, Props as _, Show as _, ShowContainer as _, Sizing};
     use craft::ui::display::Text;
@@ -282,7 +282,7 @@ fn footer(app: &mut FilmcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, entrie
 }
 
 /// The two toolbar rows: navigation, the path, the file types and the view; Ingest and Import as Image Sequence.
-fn toolbar(app: &mut FilmcraftApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &str, prefs: &mb::MediaBrowserPrefs) {
+fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &str, prefs: &mb::MediaBrowserPrefs) {
     use craft::behavior::{EditPolicy, IconId};
     use craft::theme::ControlSize;
     use craft::ui::buttons::{Button, IconButton};

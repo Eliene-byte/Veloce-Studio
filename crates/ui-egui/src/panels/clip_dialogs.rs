@@ -15,7 +15,7 @@ use veloce_project::{AudioChannelMap, AudioChannels, ItemKind, TrackKind};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Dialog title and automation prefix of a command's dialog.
 fn meta(command: &str) -> Option<(&'static str, &'static str)> {
@@ -58,7 +58,7 @@ fn hold_on() -> [(&'static str, &'static str); 5] {
 /// What Clip ▸ Rename… renames, with its current name: the selected Project item when the Project
 /// panel has focus, else the selected Timeline clip (with its linked partners when they are
 /// selected too), else the one selected Project item. None when that is ambiguous or empty.
-fn rename_target(app: &FilmcraftApp) -> Option<Value> {
+fn rename_target(app: &VeloceApp) -> Option<Value> {
     let s = &app.session;
     let item = || match s.state.project_selection[..] {
         [i] => s.project.item(i).map(|it| json!({"item": i.0, "name": it.name})),
@@ -77,7 +77,7 @@ fn rename_target(app: &FilmcraftApp) -> Option<Value> {
 }
 
 /// Menu / shortcut entry points without params open a dialog. Returns None for other ids.
-pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
+pub fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value) -> Option<Result<Value, String>> {
     if params.as_object().is_some_and(|m| !m.is_empty()) {
         return None;
     }
@@ -120,7 +120,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
 const DURATION_ERROR: &str = "durationError";
 
 /// Initial parameters (and display info) of a command's dialog.
-fn defaults(app: &FilmcraftApp, id: &str) -> (Value, Value) {
+fn defaults(app: &VeloceApp, id: &str) -> (Value, Value) {
     let s = &app.session;
     match id {
         "edit.pasteAttributes" | "edit.removeAttributes" => {
@@ -547,7 +547,7 @@ struct Owner {
     info: Value,
 }
 impl FormOwner for Owner {
-    fn edited(&mut self, _app: &mut FilmcraftApp, form: &mut HostedParamDialog, keys: &[String]) {
+    fn edited(&mut self, _app: &mut VeloceApp, form: &mut HostedParamDialog, keys: &[String]) {
         if self.command == "clip.audioChannels" && self.info["items"].as_bool().unwrap_or(false) {
             let n = self.info["channels"].as_u64().unwrap_or(2).max(1) as u16;
             if keys.iter().any(|k| k == "format") {
@@ -592,7 +592,7 @@ impl FormOwner for Owner {
             }
         }
     }
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let value = serde_json::to_value(&result.fields).unwrap_or(Value::Null);
         match app.session.execute(&self.command, finish(&self.command, &value, &self.info)) {
             Ok(_) => {

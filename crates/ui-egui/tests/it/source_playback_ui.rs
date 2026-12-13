@@ -4,13 +4,13 @@ use std::sync::{Arc, Mutex};
 use crate::support::demo_session;
 use veloce_engine::Session;
 use veloce_time::Tick;
-use veloce_ui_egui::{AudioOut, FilmcraftApp, dock::PanelKind, menus};
+use veloce_ui_egui::{AudioOut, VeloceApp, dock::PanelKind, menus};
 use serde_json::json;
 
-fn app(item: u64) -> FilmcraftApp {
+fn app(item: u64) -> VeloceApp {
     let mut session = demo_session();
     session.execute("source.open", json!({"item":item})).unwrap();
-    FilmcraftApp::new(session, &egui::Context::default())
+    VeloceApp::new(session, &egui::Context::default())
 }
 
 #[test]
@@ -254,13 +254,13 @@ fn j_and_l_shuttle_the_source_both_ways_and_double_the_speed() {
 }
 
 /// A Source monitor session of the demo project's active sequence, with `Out` as the audio device.
-fn sequence_in_source(prepare: impl FnOnce(&mut Session)) -> (FilmcraftApp, Arc<Mutex<Option<Fill>>>) {
+fn sequence_in_source(prepare: impl FnOnce(&mut Session)) -> (VeloceApp, Arc<Mutex<Option<Fill>>>) {
     let mut session = demo_session();
     prepare(&mut session);
     let seq = session.state.active_sequence.expect("a sequence").0;
     session.execute("source.open", json!({"item": seq})).unwrap();
     let fill = Arc::new(Mutex::new(None));
-    let mut app = FilmcraftApp::new(session, &egui::Context::default());
+    let mut app = VeloceApp::new(session, &egui::Context::default());
     app.audio = Some(Box::new(Out { frames: Arc::new(AtomicU64::new(0)), fill: fill.clone(), stalled: false }));
     (app, fill)
 }

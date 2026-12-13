@@ -9,10 +9,10 @@ use craft::ui::runtime::env::{AgeStyle, Env};
 use egui::Rect;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Shows the session log and its filter.
-pub fn events(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn events(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let entries: Vec<_> = app
         .session
         .log
@@ -46,7 +46,7 @@ pub fn events(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// Shows background jobs and dispatches cancellations.
-pub fn progress(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn progress(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let views = crate::jobs::job_views(app);
     let items = crate::jobs::render_items(&views);
     let mut selection = Selection::default();

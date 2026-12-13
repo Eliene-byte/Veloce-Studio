@@ -277,7 +277,7 @@ pub fn pref_lang(value: &str, hooks: &crate::HostHooks) -> Lang {
 /// installs the interface fonts for that language and, when they cannot draw it, keeps English and
 /// says so in the status line. The one place the language changes: at launch and at each change
 /// (Edit ▸ Language, Settings, the control channel). `app.ui.language` gets the code shown.
-pub fn apply_language(app: &mut crate::FilmcraftApp, ctx: &egui::Context, code: &str) {
+pub fn apply_language(app: &mut crate::VeloceApp, ctx: &egui::Context, code: &str) {
     let wanted = pref_lang(code, &app.hooks);
     let wanted_code = self::code(wanted);
     app.font_source.fonts(&I18nScripts, wanted_code).install(ctx);

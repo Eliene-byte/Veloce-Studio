@@ -1,7 +1,7 @@
 //! The recovery offer: every session a run left unsaved, in one list, at startup and from File ▸ Recover Unsaved
 //! Changes. Not Now (and Escape) closes it and keeps every session for later.
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use craft::ui::dialog::{DialogResult, RecoveredDocument, RecoveryAnswer, RecoveryDialog, dialog_id};
 use serde_json::json;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
@@ -12,7 +12,7 @@ fn offered_id() -> egui::Id {
 }
 
 /// Offer every recoverable session, the first chosen.
-pub(crate) fn offer(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn offer(app: &mut VeloceApp, ctx: &egui::Context) {
     let elapsed = SystemTime::now().duration_since(UNIX_EPOCH).unwrap_or_default().as_secs();
     let offered: Vec<String> = app.session.recovery_candidates().iter().map(|candidate| candidate.id.clone()).collect();
     let documents = app.session.recovery_candidates().iter().map(|candidate| {
@@ -33,7 +33,7 @@ pub(crate) fn offer(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Take the offer's answer for the chosen session; after a discard, offer the sessions left. Not Now leaves them all.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(result) = super::dialogs::host(ctx).with(|host| host.take_by_id::<RecoveryDialog>(dialog_id("recovery"))) else { return };
     let offered: Vec<String> = ctx.data_mut(|data| data.remove_temp(offered_id())).unwrap_or_default();
     let DialogResult::Ok(choice) = result else { return };

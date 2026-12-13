@@ -9,7 +9,7 @@ use veloce_project::{FindOp, Label, find::COLUMNS};
 use serde_json::{Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::{FilmcraftApp, dock::PanelKind};
+use crate::{VeloceApp, dock::PanelKind};
 
 /// Dialog title, automation prefix and OK button text of a command's dialog.
 pub(crate) fn meta(command: &str) -> Option<(&'static str, &'static str, &'static str)> {
@@ -58,7 +58,7 @@ fn dialog_command(id: &str) -> Option<&'static str> {
 }
 
 /// Open a menu dialog for an invocation without parameters.
-pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Value, dialogs: bool) -> Option<Result<Value, String>> {
+pub fn route(app: &mut VeloceApp, ctx: &egui::Context, id: &str, params: &Value, dialogs: bool) -> Option<Result<Value, String>> {
     let bin = if id == "file.newColorMatte" { super::project::bin_only(params) } else { None };
     if !dialogs || !(params.as_object().is_none_or(|m| m.is_empty()) || bin.is_some()) {
         return None;
@@ -121,7 +121,7 @@ pub fn route(app: &mut FilmcraftApp, ctx: &egui::Context, id: &str, params: &Val
     Some(command_forms::open(app, ctx, form, Box::new(MenuForm { command: cmd, carried: values })))
 }
 
-fn defaults(app: &mut FilmcraftApp, cmd: &str, bin: Option<Option<u64>>) -> Result<(Value, Value), String> {
+fn defaults(app: &mut VeloceApp, cmd: &str, bin: Option<Option<u64>>) -> Result<(Value, Value), String> {
     let shown_bin = bin.unwrap_or_else(|| super::project::shown_bin(app));
     let colors = if cmd == "edit.find" { marker_colors(app) } else { vec![] };
     let s = &mut app.session;
@@ -440,7 +440,7 @@ fn params_for(cmd: &str, info: &Value, fields: &DialogFields) -> Vec<Param> {
 
 /// The Find dialog's marker colour choices, as `[value, label]` pairs: any colour, the presets, the project palette,
 /// then up to 64 more custom colours that markers use without being in the palette (a full palette doesn't hide them).
-fn marker_colors(app: &FilmcraftApp) -> Vec<(String, String)> {
+fn marker_colors(app: &VeloceApp) -> Vec<(String, String)> {
     let palette = super::custom_colors::available(app);
     let used = veloce_project::find::markers::custom_colors(&app.session.project, &palette, 64);
     let mut out: Vec<(String, String)> = vec![(String::new(), tl!("Any Color").into())];
@@ -456,7 +456,7 @@ struct MenuForm {
 }
 
 /// Runs the command; `Ok(Some(status))` keeps the dialog open with that status line (Find), `Ok(None)` closes it.
-fn run(app: &mut FilmcraftApp, command: &str, mut p: Value) -> Result<Option<String>, String> {
+fn run(app: &mut VeloceApp, command: &str, mut p: Value) -> Result<Option<String>, String> {
     if command == "markers.addFlashCue" && p["name"].as_str().is_some_and(str::is_empty) {
         p.as_object_mut().map(|m| m.remove("name"));
     }
@@ -489,7 +489,7 @@ fn run(app: &mut FilmcraftApp, command: &str, mut p: Value) -> Result<Option<Str
 }
 
 impl FormOwner for MenuForm {
-    fn accept(&mut self, app: &mut FilmcraftApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, ctx: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let mut p = serde_json::to_value(fields).unwrap_or_else(|_| json!({}));
         if self.command == "edit.find" {

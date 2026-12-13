@@ -83,7 +83,7 @@ crates/ui-egui             #   interface (tema Veloce CapCut, painéis, timeline
 assets/icons/              #   veloce-logo.svg + 32 ícones SVG (18 px, traço 1.5 px)
 assets/themes/             #   veloce-capcut.json (paleta exata)
 assets/presets/            #   10 presets .velocepreset embutidos
-tools/                     # geradores (fonte 5x7, ícones, rebrand)
+tools/                     # geradores (fonte 5x7, ícones)
 ```
 
 ## Licença

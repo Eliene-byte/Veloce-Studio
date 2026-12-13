@@ -1,7 +1,7 @@
 //! Headless UI tests of the M7.8 audio features: the 5.1 panner puck on Audio Track Mixer strips
 //! that feed a 5.1 Mix, six-channel meters, Show/Hide Tracks, and the Audio Clip Mixer automation
 //! modes recording clip keyframes.
-//! The real `FilmcraftApp` runs under `egui_kittest`, driven by automation id and frame-by-frame
+//! The real `VeloceApp` runs under `egui_kittest`, driven by automation id and frame-by-frame
 //! pointer drags.
 //!
 //! Set `VELOCE_UI_SNAPSHOT_DIR=<dir>` to render the window offscreen with wgpu and write

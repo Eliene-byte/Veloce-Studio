@@ -1,5 +1,5 @@
 use super::{
-    ClipId, EffectInstance, FilmcraftApp, ParamValue, Rect, Tick, TrackItem, Value, graphic, is_graphic_clip, json, layer_display_name, layer_indices,
+    ClipId, EffectInstance, VeloceApp, ParamValue, Rect, Tick, TrackItem, Value, graphic, is_graphic_clip, json, layer_display_name, layer_indices,
     selected_graphic, session,
 };
 use craft::behavior::{ColumnKey, ColumnWidth, DisplayOrder, EditEvent, IconId, ItemSource, Selection};
@@ -336,7 +336,7 @@ pub(crate) fn property_section<'a>(title: String) -> Section<'a> {
     Section::new(title).strength(craft::ui::sections::HeaderStrength::Strong)
 }
 
-fn show_section(ui: &mut egui::Ui, app: &mut FilmcraftApp, name: &str, mut body: impl FnMut(&mut egui::Ui)) {
+fn show_section(ui: &mut egui::Ui, app: &mut VeloceApp, name: &str, mut body: impl FnMut(&mut egui::Ui)) {
     let key = format!("gfx:{name}");
     let mut open = !app.ui.collapsed_fx.contains(&key);
     property_section(crate::i18n::I18N.t(crate::i18n::lang(), name).to_owned())
@@ -381,7 +381,7 @@ impl ItemSource<usize> for LayerRows {
     }
 }
 
-fn layers_section(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, sel: Option<usize>) {
+fn layers_section(app: &mut VeloceApp, ui: &mut egui::Ui, clip: ClipId, it: &TrackItem, sel: Option<usize>) {
     let indices = layer_indices(&it.effects);
     let rows = LayerRows {
         order: (0..indices.len()).rev().collect(),
@@ -497,7 +497,7 @@ fn layers_section(app: &mut FilmcraftApp, ui: &mut egui::Ui, clip: ClipId, it: &
 /// then each other selected graphic clip whose layer `l` is the same kind of layer (text or
 /// shape), outside locked tracks. With several text clips selected, a Font or Font Size change
 /// sets that value on all of them.
-fn property_targets(app: &FilmcraftApp, clip: ClipId, it: &TrackItem, l: usize) -> Vec<u64> {
+fn property_targets(app: &VeloceApp, clip: ClipId, it: &TrackItem, l: usize) -> Vec<u64> {
     let mut ids = vec![clip.0];
     let layer_kind = |it: &TrackItem| layer_indices(&it.effects).get(l).and_then(|&i| it.effects.get(i)).map(|e| e.effect.clone());
     let (Some(q), Some(kind)) = (app.session.active_sequence(), layer_kind(it)) else { return ids };
@@ -510,7 +510,7 @@ fn property_targets(app: &FilmcraftApp, clip: ClipId, it: &TrackItem, l: usize) 
     ids
 }
 
-pub fn properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn properties(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let mut bui = ui.new_child(egui::UiBuilder::new().max_rect(rect).id_salt("gfx-props"));
     bui.set_clip_rect(rect);
     let Some((clip, it)) = selected_graphic(app) else {

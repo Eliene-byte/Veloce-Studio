@@ -7,7 +7,7 @@
 use std::sync::mpsc::channel;
 
 use crate::support::{Drive, builder, demo_session, driver, save_shot, start, step, with_shots};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use serde_json::{Value, json};
 
 driver! {
@@ -23,7 +23,7 @@ driver! {
 impl Driver {
     fn new() -> Self {
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(demo_session(), &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(demo_session(), &egui::Context::default()).with_control(rx);
         let harness = with_shots(builder().allow_missing_glyphs().with_step_dt(1.0 / 60.0)).build_eframe(move |cc| {
             veloce_ui_egui::framework::install_headless(&cc.egui_ctx);
             app

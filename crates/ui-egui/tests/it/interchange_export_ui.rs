@@ -9,7 +9,7 @@ use craft::host::{Picked, ScriptedFiles};
 use craft::window::system::NoWindows;
 use veloce_engine::Session;
 use veloce_ui_egui::{
-    FilmcraftApp,
+    VeloceApp,
     framework::{self, HostServices},
 };
 use serde_json::json;
@@ -23,7 +23,7 @@ impl Driver {
 
     fn with_files(session: Session, save_to: std::path::PathBuf, files: ScriptedFiles) -> Self {
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         let files = Arc::new(files);
         let host_files = files.clone();
         let harness = builder().build_eframe(move |cc| {

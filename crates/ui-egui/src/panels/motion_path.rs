@@ -19,7 +19,7 @@ use craft::ui::primitives::{ContentPainterCx, StrokeWidth};
 use egui::{Pos2, Rect, Stroke, StrokeKind, Vec2, vec2};
 use veloce_project::Interpolation;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Keyframes past this many are ignored, so a hostile project cannot make the overlay allocate.
 const MAX_KEYFRAMES: usize = 512;
@@ -56,7 +56,7 @@ pub(crate) struct MotionPath {
 
 /// The paths of the selected clips under the playhead whose Motion Position has keyframes; `None`
 /// when there are none.
-pub(crate) fn path(app: &FilmcraftApp) -> Option<MotionPath> {
+pub(crate) fn path(app: &VeloceApp) -> Option<MotionPath> {
     let seq = app.session.active_sequence()?;
     let ph = app.session.playhead();
     let mut clips = Vec::new();

@@ -23,14 +23,14 @@ use egui::{Pos2, Rect, vec2};
 use veloce_scopes::ScopeKind;
 use veloce_time::{Tick, TimeDisplay, format_time};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::frames::{FrameKey, Target};
 use crate::panels::monitor::{fit, quantize_scale};
 use crate::panels::panel_state::RefDisplay;
 use crate::panels::scopes::{ScopesView, frame_signal, show_scopes};
 
 /// The frame the Reference Monitor shows (None without a sequence).
-pub fn frame(app: &FilmcraftApp) -> Option<i64> {
+pub fn frame(app: &VeloceApp) -> Option<i64> {
     let q = app.session.active_sequence()?;
     let rate = q.settings.frame_rate;
     let r = &app.ui.panels.reference;
@@ -39,7 +39,7 @@ pub fn frame(app: &FilmcraftApp) -> Option<i64> {
     Some(rate.frame_at(t).clamp(0, last))
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     let Some(seq_id) = app.session.state.active_sequence else {
         FramePreview::new(tl!("Reference"), None).status(tl!("(no sequences)")).show_at(ui, rect);
         return;

@@ -2,9 +2,9 @@ use craft::platform::open::{Intake, same_file};
 use craft::ui::runtime::windows::{WindowAction, WindowHost};
 use veloce_engine::project::ItemId;
 
-use super::{FilmcraftApp, json, panels, state::Mode};
+use super::{VeloceApp, json, panels, state::Mode};
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Act on what the OS asked of the app since the last pass: files to open (a Finder double-click, Open With, a drop
     /// on the Dock icon) and Quit (from the Dock, or logging out), which asks about unsaved changes as Cmd+Q does.
     pub(super) fn logic_os_requests(&mut self, ctx: &egui::Context) {

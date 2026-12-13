@@ -17,7 +17,7 @@ use veloce_project::{ClipId, EffectInstance, ParamKind, ParamValue, TrackId};
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// What an editor window edits.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -585,7 +585,7 @@ fn hosted_generic(ui: &mut egui::Ui, view: &FxView, edits: &mut Vec<FxEdit>) {
 }
 
 /// Open the host's editors that the app holds and close the ones it dropped.
-pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn sync(app: &mut VeloceApp, ctx: &egui::Context) {
     super::dialogs::host(ctx).with(|host| {
         for open in host.open_dialogs() {
             let Some(dialog) = host.get_dyn_mut(open.id).and_then(|dialog| dialog.downcast_mut::<FxEditorDialog>()) else {
@@ -625,7 +625,7 @@ pub(crate) fn sync(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Every frame: take the editors' reported edits.
-pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn poll(app: &mut VeloceApp, ctx: &egui::Context) {
     let edits = super::dialogs::host(ctx).with(|host| {
         let mut edits = Vec::new();
         for open in host.open_dialogs() {
@@ -640,7 +640,7 @@ pub(crate) fn poll(app: &mut FilmcraftApp, ctx: &egui::Context) {
     }
 }
 
-fn apply(app: &mut FilmcraftApp, target: &FxTarget, edit: FxEdit) {
+fn apply(app: &mut VeloceApp, target: &FxTarget, edit: FxEdit) {
     use craft::behavior::{EditEvent, Mixed};
 
     let FxEdit { pid, event, lane, boolean, choice, node } = edit;
@@ -701,7 +701,7 @@ fn apply(app: &mut FilmcraftApp, target: &FxTarget, edit: FxEdit) {
     }
 }
 
-fn apply_node(app: &mut FilmcraftApp, target: &FxTarget, pid: &str, event: &craft::behavior::EditEvent<f64>, node: NodeEdit) {
+fn apply_node(app: &mut VeloceApp, target: &FxTarget, pid: &str, event: &craft::behavior::EditEvent<f64>, node: NodeEdit) {
     use craft::behavior::{EditEvent, Mixed};
 
     fn value(event: &EditEvent<f64>) -> Option<f64> {
@@ -781,7 +781,7 @@ fn apply_node(app: &mut FilmcraftApp, target: &FxTarget, pid: &str, event: &craf
 }
 
 /// Open (or raise) the editor for a target.
-pub fn open(_app: &mut FilmcraftApp, ctx: &egui::Context, target: FxTarget) {
+pub fn open(_app: &mut VeloceApp, ctx: &egui::Context, target: FxTarget) {
     super::dialogs::host(ctx).with(|host| {
         host.open(FxEditorDialog { target, view: None, edits: Vec::new() });
     });
@@ -789,7 +789,7 @@ pub fn open(_app: &mut FilmcraftApp, ctx: &egui::Context, target: FxTarget) {
 
 /// The edited effect instance (current project state), its media time at the playhead, and a
 /// display label.
-fn resolve(app: &FilmcraftApp, target: &FxTarget) -> Option<(EffectInstance, Tick, String)> {
+fn resolve(app: &VeloceApp, target: &FxTarget) -> Option<(EffectInstance, Tick, String)> {
     let seq = app.session.active_sequence()?;
     let ph = app.session.playhead();
     match target {

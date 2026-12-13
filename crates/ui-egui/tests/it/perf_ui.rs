@@ -8,7 +8,7 @@ use std::time::{Duration, Instant};
 
 use crate::support::{Drive, build, builder, demo_session, driver, start};
 use egui_kittest::kittest::Queryable;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::frames::{FrameKey, Target};
 use serde_json::json;
 
@@ -18,7 +18,7 @@ impl Driver {
     fn demo() -> Self {
         let session = demo_session();
         let (tx, rx) = channel();
-        let app = FilmcraftApp::new(session, &egui::Context::default()).with_control(rx);
+        let app = VeloceApp::new(session, &egui::Context::default()).with_control(rx);
         // Align UI clock steps with the drag test's 16 ms worker yields. The default
         // 250 ms steps can advance playback faster than the workers can show its frames.
         let harness = build(builder().with_step_dt(1.0 / 60.0), app);

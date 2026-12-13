@@ -4,7 +4,7 @@
 
 use crate::support::{Drive, Launch, driver};
 use veloce_project::{ItemId, Label};
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::menu_model;
 use serde_json::json;
 
@@ -31,7 +31,7 @@ impl Driver {
         self.frames(2);
     }
 
-    fn app(&self) -> &FilmcraftApp {
+    fn app(&self) -> &VeloceApp {
         self.harness.state()
     }
 }

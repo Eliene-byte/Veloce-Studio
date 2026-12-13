@@ -19,11 +19,11 @@ use veloce_project::{ItemId, Label};
 use serde_json::json;
 
 use super::{labels, panel_state::InspectorSource};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 
 /// Remember the selection source even when both item inspectors are hidden.
-pub(crate) fn follow_selection(app: &mut FilmcraftApp, _ctx: &egui::Context) {
+pub(crate) fn follow_selection(app: &mut VeloceApp, _ctx: &egui::Context) {
     // The focused Project or Timeline names the source on every pass, as production does; any other focused
     // panel keeps the last source.
     match app.ui.focused {
@@ -35,7 +35,7 @@ pub(crate) fn follow_selection(app: &mut FilmcraftApp, _ctx: &egui::Context) {
 
 /// The item Metadata and Info show. Keep the preferred source while entering either inspector;
 /// an empty selection falls back to the other panel, as Metadata did before source retention.
-pub fn target(app: &FilmcraftApp) -> Option<ItemId> {
+pub fn target(app: &VeloceApp) -> Option<ItemId> {
     let s = &app.session;
     let exists = |id: &ItemId| s.project.item(*id).is_some();
     let project = s.state.project_selection.first().copied().filter(exists);
@@ -51,7 +51,7 @@ pub fn field_id(name: &str) -> String {
 }
 
 /// Shows the selected item's metadata and commits edits as commands.
-pub(crate) fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: egui::Rect) {
+pub(crate) fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: egui::Rect) {
     // Production's metadata form stood inside the panel padding, off the panel's edges.
     let mut child = super::padded_body(ui, rect);
     let ui = &mut child;

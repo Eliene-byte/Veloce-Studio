@@ -1,5 +1,5 @@
 use super::{
-    AudioCodec, BitrateMode, ExportSettings, ExrCompression, FieldOrder, FilmcraftApp, Format, FrameRate, GpuRendering, H264Profile, HardwareEncoding,
+    AudioCodec, BitrateMode, ExportSettings, ExrCompression, FieldOrder, VeloceApp, Format, FrameRate, GpuRendering, H264Profile, HardwareEncoding,
     Multiplexer, MxfVideoCodec, Placement, SampleFormat, TextOverlay, apply_preset,
 };
 use craft::host::PickRequest;
@@ -221,7 +221,7 @@ fn preset_rows(inputs: &PresetInputs, _: &Env) -> Vec<PresetRow<PresetKey<Preset
     rows
 }
 
-pub(super) fn settings_column(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub(super) fn settings_column(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let mut open_manager = false;
     let mut chosen_preset: Option<String> = None;
     let (seq_w, seq_h, seq_sr) =

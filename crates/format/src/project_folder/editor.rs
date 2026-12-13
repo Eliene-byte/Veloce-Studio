@@ -6,7 +6,7 @@ use super::{
     overlay, read_member, read_records, recovery, retention, revisions,
 };
 use crate::{FORMAT_ID, Loaded, MAX_PROJECT_BYTES, SCHEMA_VERSION};
-use craft_veloce_format::{EnvelopeOut, records::ProjectRecords};
+use craft_fcproj_format::{EnvelopeOut, records::ProjectRecords};
 use veloce_project::{Bin, BinEntry, BinId, ItemId, ItemKind, Project, ProjectItem, ProjectView, SavedMediaPaths};
 use serde::Deserialize;
 use serde_json::{Value, json};

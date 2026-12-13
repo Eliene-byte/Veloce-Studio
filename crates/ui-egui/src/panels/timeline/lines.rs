@@ -4,7 +4,7 @@ use craft::timeline::{ValueKey, ValueLineInfo};
 use veloce_project::{ClipId, TrackId};
 use veloce_time::Tick;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::i18n::{I18N, lang};
 use crate::panels::{timeline_automation, timeline_volume};
 
@@ -79,7 +79,7 @@ pub(in crate::panels) fn sampled(mut anchors: Vec<Tick>, mut at: impl FnMut(Tick
 
 /// The volume line of clip `clip`: the previewed clip where a running gesture shows it, else the clip of the active
 /// sequence. A clip without a Volume effect has no line.
-pub(crate) fn clip_line(app: &FilmcraftApp, clip: ClipId) -> Option<LineData> {
+pub(crate) fn clip_line(app: &VeloceApp, clip: ClipId) -> Option<LineData> {
     let it = match app.tl.preview.item(clip) {
         Some(it) => it,
         None => app.session.active_sequence()?.find_item(clip)?.1,
@@ -97,7 +97,7 @@ pub(crate) fn clip_line(app: &FilmcraftApp, clip: ClipId) -> Option<LineData> {
 
 /// The automation line of audio track `track`: the lane its header's keyframes menu chose, `None` while the track
 /// shows clip keyframes.
-pub(crate) fn track_line(app: &FilmcraftApp, track: TrackId) -> Option<LineData> {
+pub(crate) fn track_line(app: &VeloceApp, track: TrackId) -> Option<LineData> {
     let seq = app.session.active_sequence()?;
     let lane = app.ui.timeline.track_lanes.get(&track.0)?;
     let tr = seq.audio_tracks.iter().find(|t| t.id == track)?;

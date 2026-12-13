@@ -34,7 +34,7 @@ use craft::ui::value_drag::DialLook;
 use veloce_engine::settings::{AppearancePrefs, DEFAULT_HIGHLIGHT};
 use serde::Deserialize as _;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// Veloce Studio's id in a theme's per-app pins (`apps.veloce`).
 pub const APP_ID: &str = "veloce";
@@ -317,7 +317,7 @@ pub fn accent(highlight: &str) -> Option<Rgba> {
 }
 
 /// Where the interface fonts come from: the craft-fonts faces and the system's fallback faces. The
-/// app holds one, set when it is made ([`FilmcraftApp::with_font_source`]); every language change
+/// app holds one, set when it is made ([`VeloceApp::with_font_source`]); every language change
 /// installs the fonts for that language from it, so whether a language can be drawn depends on
 /// the source alone.
 #[derive(Clone)]
@@ -442,7 +442,7 @@ pub fn open_store(saved: &serde_json::Value, ctx: &egui::Context, isolated: bool
 
 /// Takes a change of the `appearanceMode` preference that came after the start (a script's `prefs.set`) to the
 /// suite's mode, as production's header and theme followed that preference: Auto syncs with the system.
-pub fn follow_mode_pref(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub fn follow_mode_pref(app: &mut VeloceApp, ctx: &egui::Context) {
     let id = egui::Id::unique("veloce.appearanceModePref");
     let now = app.session.prefs.appearance.appearance_mode.clone();
     let last: Option<String> = ctx.data(|d| d.get_temp(id));
@@ -488,7 +488,7 @@ fn seed_change(prefs: &AppearancePrefs) -> SelectionChange {
 
 /// The root values `app`'s window installs each frame ([`root_env`] of the suite's accepted selection and the
 /// saved highlight), before its scale and library theme.
-pub fn app_root_env(app: &FilmcraftApp, system: &SystemState) -> RootEnv {
+pub fn app_root_env(app: &VeloceApp, system: &SystemState) -> RootEnv {
     root_env(app.theme.accepted(), system, &app.session.prefs.appearance.highlight_color)
 }
 
@@ -503,7 +503,7 @@ pub(crate) fn default_selection() -> SelectionChange {
 /// object slot. While neither the store nor the saved copy holds a choice, it seeds the store once
 /// from the old appearance prefs; the seed's acceptance then fills the saved copy, which ends the
 /// seeding. A failed seed is not sent again. Called once per frame, after the client is synced.
-pub fn save_accepted(app: &mut FilmcraftApp) {
+pub fn save_accepted(app: &mut VeloceApp) {
     let accepted = app.theme.accepted();
     let appearance = &app.session.prefs.appearance;
     if *accepted != saved_accepted(&appearance.last_suite) {

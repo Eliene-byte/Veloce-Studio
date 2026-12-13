@@ -19,7 +19,7 @@ use veloce_time::Tick;
 
 use super::mixer::{FADER_RANGE, FADER_SCALE};
 use super::timeline::lines::{LineData, sampled};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::i18n::{I18N, lang};
 
 /// The lanes an audio track can show: (key, label).
@@ -118,7 +118,7 @@ pub(super) fn track_line(tr: &Track, lane: &str, label: &str, end: Tick) -> Opti
 /// The rows of the `keyframes` track action's menu of `track`: Clip Keyframes, then one row per lane of the track.
 /// `menus::show` calls it inside the menu it opens for a `MenuTarget::Keyframes` request, which `anchor` (the header
 /// button's rect) hangs from; a pick closes that menu.
-pub(crate) fn header_menu(app: &mut FilmcraftApp, ui: &mut Ui, track: TrackId, _anchor: Rect) {
+pub(crate) fn header_menu(app: &mut VeloceApp, ui: &mut Ui, track: TrackId, _anchor: Rect) {
     let Some((label, lanes)) = app.session.active_sequence().and_then(|seq| {
         let tr = seq.audio_tracks.iter().find(|t| t.id == track)?;
         Some((super::timeline::model::track_label(seq, track)?, lane_options(tr)))

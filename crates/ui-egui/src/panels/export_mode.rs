@@ -21,7 +21,7 @@ use veloce_engine::time::{FrameRate, Tick};
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::frames::{FrameKey, Target};
 
 pub(crate) mod presets;
@@ -137,7 +137,7 @@ fn settings_json(s: &ExportSettings) -> Value {
 }
 
 /// Apply a preset by name (from the engine's library).
-pub fn apply_preset(app: &mut FilmcraftApp, name: &str) -> bool {
+pub fn apply_preset(app: &mut VeloceApp, name: &str) -> bool {
     match app.session.export_presets.find(name) {
         Some(p) => {
             app.ui.export.settings = p.settings;
@@ -160,7 +160,7 @@ pub fn output_path(ex: &ExportUi) -> String {
 }
 
 /// Engine params for the current settings (`file.exportMedia` / `export.queue.add`).
-pub fn export_params(app: &FilmcraftApp) -> Value {
+pub fn export_params(app: &VeloceApp) -> Value {
     let ex = &app.ui.export;
     let mut p = json!({"path": output_path(ex), "settings": settings_json(&ex.settings), "range": ex.range});
     if ex.range == "custom" {
@@ -170,7 +170,7 @@ pub fn export_params(app: &FilmcraftApp) -> Value {
     p
 }
 
-fn sync_sequence(app: &mut FilmcraftApp) {
+fn sync_sequence(app: &mut VeloceApp) {
     let Some(seq) = app.session.state.active_sequence else { return };
     if app.ui.export.for_sequence != Some(seq.0) || app.ui.export.file_name.is_empty() {
         app.ui.export.file_name = app.session.project.item(seq).map(|i| i.name.clone()).unwrap_or_else(|| "Sequence".into());
@@ -190,18 +190,18 @@ fn sync_sequence(app: &mut FilmcraftApp) {
 }
 
 /// Export and Quick Export wait for the queue: two encodes at once would compete for the machine.
-pub(super) fn is_export_busy(app: &FilmcraftApp) -> bool {
+pub(super) fn is_export_busy(app: &VeloceApp) -> bool {
     crate::jobs::running_export(app).is_some() || app.session.export_queue.is_active()
 }
 
 /// The settings, the range and Send to Queue lock only while an Export runs (#2670). A queued
 /// item keeps its own copy of the settings and the project, so more can be queued while the queue
 /// encodes (#4040).
-pub(super) fn are_settings_locked(app: &FilmcraftApp) -> bool {
+pub(super) fn are_settings_locked(app: &VeloceApp) -> bool {
     crate::jobs::running_export(app).is_some()
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     use craft::behavior::ColumnWidth;
     use craft::ui::contract::{Gap, Pad, Props as _, Show as _, ShowContainer as _};
     use craft::ui::layout_components::{Grid, Stack};

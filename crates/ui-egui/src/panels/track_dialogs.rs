@@ -5,12 +5,12 @@ use craft::ui::patterns::form_dialogs::{DialogFields, HostedParamDialog, Param, 
 use serde_json::{Map, Value, json};
 
 use super::command_forms::{self, Accepted, FormOwner};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 struct AddTracks;
 
 impl FormOwner for AddTracks {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         let fields = &result.fields;
         let amount = |kind: &str| fields.int(&format!("{kind}.amount")).unwrap_or(0);
         if ["video", "audio", "submix"].iter().all(|kind| amount(kind) == 0) {
@@ -35,7 +35,7 @@ struct DeleteTracks {
 }
 
 impl FormOwner for DeleteTracks {
-    fn accept(&mut self, app: &mut FilmcraftApp, _: &egui::Context, result: &ParamResult) -> Accepted {
+    fn accept(&mut self, app: &mut VeloceApp, _: &egui::Context, result: &ParamResult) -> Accepted {
         // The command deletes from the active sequence: with another one active, the track picked here
         // would be that sequence's track of the same name.
         if app.session.state.active_sequence != Some(self.sequence) {
@@ -59,7 +59,7 @@ impl FormOwner for DeleteTracks {
 }
 
 /// Open the Add Tracks form for the active sequence.
-pub(crate) fn open_add(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_add(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(seq) = app.session.active_sequence() else { return };
     let names = |tracks: &[veloce_engine::project::Track]| tracks.iter().map(|track| track.name.clone()).collect::<Vec<_>>();
     let groups = [
@@ -100,7 +100,7 @@ pub(crate) fn open_add(app: &mut FilmcraftApp, ctx: &egui::Context) {
 }
 
 /// Open the Delete Tracks form for the active sequence.
-pub(crate) fn open_delete(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn open_delete(app: &mut VeloceApp, ctx: &egui::Context) {
     let Some(sequence) = app.session.state.active_sequence else { return };
     let Some(seq) = app.session.active_sequence() else { return };
     let groups = [

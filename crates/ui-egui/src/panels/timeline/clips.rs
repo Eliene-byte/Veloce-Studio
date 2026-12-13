@@ -16,7 +16,7 @@ use veloce_project::{ClipId, ItemId, TrackItem, TrackKind};
 use veloce_time::{Tick, TimeRange};
 
 use super::waveforms::{self, Lane, Repaint};
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 /// The colours of the duplicate frame stripes, one per master clip with duplicate frames, in the order the clips appear
 /// in the sequence. They mark groups of data, as the label colours do, so they are an app palette and no theme role;
@@ -46,7 +46,7 @@ const THUMBNAIL_WIDTH: u32 = 160;
 /// A thumbnail tile's picture: (item, media time, width asked for).
 type ThumbKey = (ItemId, Tick, u32);
 
-/// The video frames the clip painter wants. The painter only has `&FilmcraftApp` and uploading a picture takes
+/// The video frames the clip painter wants. The painter only has `&VeloceApp` and uploading a picture takes
 /// the app mutably, so the painter lists the tiles it wants and [`pump`] uploads them with `&mut app` before the next
 /// pass is shown; the painter draws what an earlier pump uploaded.
 #[derive(Default)]
@@ -96,13 +96,13 @@ impl DuplicateCache {
     }
 
     /// What the markers on show would have to be worked out for now.
-    fn wanted_key(app: &FilmcraftApp) -> Option<DuplicatesKey> {
+    fn wanted_key(app: &VeloceApp) -> Option<DuplicatesKey> {
         Some((app.session.revision, app.session.state.active_sequence?, Arc::as_ptr(&app.session.project) as usize))
     }
 
     /// The markers to paint: none while Show Duplicate Frame Markers is off. After the project changes the last
     /// markers of the same sequence stay on show until the new ones are ready; the comparison is submitted once.
-    pub(super) fn markers(&self, app: &FilmcraftApp, ctx: &egui::Context) -> DuplicateMarkers {
+    pub(super) fn markers(&self, app: &VeloceApp, ctx: &egui::Context) -> DuplicateMarkers {
         if !app.session.state.show_duplicate_frame_markers {
             return Arc::default();
         }
@@ -141,7 +141,7 @@ impl DuplicateCache {
 /// Takes the finished peak and duplicate jobs, and uploads the frames the painter wanted in the passes since the last
 /// pump (each upload marks the texture used, so the least used thumbnails are freed past `MAX_THUMB_TEXTURES`); once
 /// per pass before the Timeline is shown. It reads no input, so a second pass of a frame takes the wants of the first.
-pub(crate) fn pump(app: &mut FilmcraftApp, ctx: &egui::Context) {
+pub(crate) fn pump(app: &mut VeloceApp, ctx: &egui::Context) {
     waveforms::pump_peaks(app, ctx);
     let wanted = app.tl.thumbs.wanted.take();
     let mut shown = HashMap::with_capacity(wanted.len());
@@ -219,12 +219,12 @@ pub(super) fn paint_hatch(p: &egui::Painter, r: Rect) {
 
 /// The part of a nest clip that runs past the end of its sequence's contents, which is empty: one place for the
 /// painter's hatch and the model's `.empty` node.
-pub(super) fn empty_end(app: &FilmcraftApp, it: &TrackItem) -> Option<TimeRange> {
+pub(super) fn empty_end(app: &VeloceApp, it: &TrackItem) -> Option<TimeRange> {
     app.session.project.nest_overhang(it)
 }
 
 /// The picture a tile of clip `it` shows: a multi-camera clip shows its angle's clip, as (item, media time).
-fn tile_frame(app: &FilmcraftApp, it: &TrackItem, rate: veloce_time::FrameRate, offset: Tick) -> (ItemId, Tick) {
+fn tile_frame(app: &VeloceApp, it: &TrackItem, rate: veloce_time::FrameRate, offset: Tick) -> (ItemId, Tick) {
     let at = rate.snap(it.source_time_at(it.start + offset));
     app.session
         .project
@@ -239,7 +239,7 @@ fn tile_frame(app: &FilmcraftApp, it: &TrackItem, rate: veloce_time::FrameRate, 
 
 /// Video thumbnails under the name band: the head frame, head and tail, or frames side by side across the clip (Show
 /// Video Thumbnails in the wrench menu).
-fn thumbnails(app: &FilmcraftApp, cx: &ContentPainterCx<'_>, face: &ClipFace, it: &TrackItem, rate: veloce_time::FrameRate, visible: Rect) {
+fn thumbnails(app: &VeloceApp, cx: &ContentPainterCx<'_>, face: &ClipFace, it: &TrackItem, rate: veloce_time::FrameRate, visible: Rect) {
     let body = face.picture;
     let th = Rect::from_min_max(pos2(body.min.x + 1.0, body.min.y), pos2(body.max.x - 1.0, body.max.y - 1.0));
     if th.width() <= 0.0 || th.height() <= 0.0 {
@@ -286,7 +286,7 @@ fn fx_badge_ink(tokens: &craft::theme::Tokens, standard: bool, fill: craft::them
 /// Paints what a clip carries over the fill and name its lane draws: `face` is the lane's split of the body, `visible`
 /// the part of the body inside the lane and `info` the clip as the model lists it. The clip is read from the previewed
 /// item while a gesture changes it, so a waveform stays on its media.
-pub(super) fn paint(app: &FilmcraftApp, cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, info: &ClipInfo<'_>) {
+pub(super) fn paint(app: &VeloceApp, cx: &ContentPainterCx<'_>, face: &ClipFace, visible: Rect, info: &ClipInfo<'_>) {
     let Some(seq) = app.session.active_sequence() else { return };
     let id = ClipId(info.id.0);
     let Some((track, stored)) = seq.find_item(id) else { return };
@@ -412,13 +412,13 @@ mod tests {
         session
             .execute("timeline.place", json!({"item": item, "track": "V2", "time": start, "sourceIn": source_in, "duration": duration, "audio": false}))
             .unwrap();
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
-        let clips = |app: &FilmcraftApp| -> Vec<ClipId> {
+        let mut app = VeloceApp::new(session, &egui::Context::default());
+        let clips = |app: &VeloceApp| -> Vec<ClipId> {
             let q: &Sequence = app.session.active_sequence().unwrap();
             q.video_tracks.iter().flat_map(|t| &t.items).filter(|i| i.item.0 == item && i.start.0 == start).map(|i| i.id).collect()
         };
         // one pass as the host runs it: the pump, the painter asking, and the next pass's pump taking the result
-        let settle = |app: &mut FilmcraftApp| {
+        let settle = |app: &mut VeloceApp| {
             pump(app, &ctx);
             app.tl.duplicates.markers(app, &ctx);
             pump(app, &ctx);

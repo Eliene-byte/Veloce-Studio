@@ -30,7 +30,7 @@ use veloce_project::TrackId;
 use veloce_time::Tick;
 use serde_json::Value;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::tts::Pending;
 use crate::widgets::color_picker::ColorPanelSource;
 
@@ -115,7 +115,7 @@ pub struct CaptureHolds {
     pub tts_synth_job: Option<u64>,
 }
 
-impl FilmcraftApp {
+impl VeloceApp {
     /// Whether the program monitor shows playback.
     pub(crate) fn program_playing(&self) -> bool {
         self.playback.playing || self.holds.playback.is_some()
@@ -133,11 +133,11 @@ impl FilmcraftApp {
 }
 
 /// One checked hold key's change, applied once every key of the request is checked.
-pub(crate) type Apply = Box<dyn FnOnce(&mut FilmcraftApp)>;
+pub(crate) type Apply = Box<dyn FnOnce(&mut VeloceApp)>;
 
 /// Applies the capture keys in a `ui.set` request. Every key is checked before any is applied, so a request that one
 /// key refuses applies no hold.
-pub fn set(app: &mut FilmcraftApp, p: &Value) -> Result<(), String> {
+pub fn set(app: &mut VeloceApp, p: &Value) -> Result<(), String> {
     let mut plan: Vec<Apply> = Vec::new();
     if let Some(v) = p.get("meters") {
         plan.push(check_meters(app, v)?);
@@ -229,12 +229,12 @@ fn number(v: &Value, key: &str, context: &str) -> Result<f64, String> {
 }
 
 /// Holds strip meters and loudness from a `meters` request.
-pub fn set_meters(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_meters(app: &mut VeloceApp, v: &Value) -> Result<(), String> {
     check_meters(app, v)?(app);
     Ok(())
 }
 
-fn check_meters(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
+fn check_meters(app: &VeloceApp, v: &Value) -> Result<Apply, String> {
     if v.is_null() {
         return Ok(Box::new(release_meters));
     }
@@ -275,7 +275,7 @@ fn check_meters(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
 
 /// Ends a meter hold. The levels it pinned are dropped, so the meters start again from what plays,
 /// not from the held levels.
-fn release_meters(app: &mut FilmcraftApp) {
+fn release_meters(app: &mut VeloceApp) {
     if let Some(hold) = app.holds.meters.take() {
         for strip in hold.levels.keys() {
             app.meters.remove(strip);
@@ -283,7 +283,7 @@ fn release_meters(app: &mut FilmcraftApp) {
     }
 }
 
-fn check_playback(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
+fn check_playback(app: &VeloceApp, v: &Value) -> Result<Apply, String> {
     if v.is_null() {
         return Ok(Box::new(|app| app.holds.playback = None));
     }
@@ -309,12 +309,12 @@ fn check_playback(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
 }
 
 /// Holds a voice-over phase from a `voiceover` request.
-pub fn set_voiceover(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_voiceover(app: &mut VeloceApp, v: &Value) -> Result<(), String> {
     check_voiceover(app, v)?(app);
     Ok(())
 }
 
-fn check_voiceover(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
+fn check_voiceover(app: &VeloceApp, v: &Value) -> Result<Apply, String> {
     if v.is_null() {
         return Ok(Box::new(|app| app.holds.voiceover = None));
     }
@@ -363,12 +363,12 @@ pub fn held_job(id: u64, label: &str, kind: JobKind, total: u64, done: u64) -> J
 }
 
 /// Holds the text-to-speech download or synthesis job.
-pub fn set_tts_hold(app: &mut FilmcraftApp, v: &Value) -> Result<(), String> {
+pub fn set_tts_hold(app: &mut VeloceApp, v: &Value) -> Result<(), String> {
     check_tts_hold(app, v)?(app);
     Ok(())
 }
 
-fn check_tts_hold(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
+fn check_tts_hold(app: &VeloceApp, v: &Value) -> Result<Apply, String> {
     let (download, synth) = if v.is_null() {
         (None, false)
     } else {
@@ -436,7 +436,7 @@ struct AudioRequest {
     note: Option<String>,
 }
 
-fn check_audio(app: &FilmcraftApp, v: &Value) -> Result<AudioRequest, String> {
+fn check_audio(app: &VeloceApp, v: &Value) -> Result<AudioRequest, String> {
     if !v.is_null() && !v.is_object() {
         return Err("`audio` must be an object with `simulate` or null".into());
     }
@@ -462,7 +462,7 @@ fn check_audio(app: &FilmcraftApp, v: &Value) -> Result<AudioRequest, String> {
 }
 
 /// Hands the output its stand-in note. An output that keeps none (the browser's) refuses it, and is left as it was.
-fn apply_audio(app: &mut FilmcraftApp, request: AudioRequest) -> Result<(), String> {
+fn apply_audio(app: &mut VeloceApp, request: AudioRequest) -> Result<(), String> {
     let AudioRequest { note } = request;
     let audio = app.audio.as_ref().ok_or("`audio`: no audio output to simulate")?;
     let before = audio.note();
@@ -511,7 +511,7 @@ fn check_color_panel(v: &Value) -> Result<Apply, String> {
 
 const SEED_PREFIX: &str = "hook-seed-";
 
-fn check_recovery_candidates(app: &FilmcraftApp, v: &Value) -> Result<Apply, String> {
+fn check_recovery_candidates(app: &VeloceApp, v: &Value) -> Result<Apply, String> {
     let persistence = app.session.persistence.as_ref().ok_or("`recoveryCandidates`: this session keeps no recovery journal")?;
     let list = if v.is_null() { &[][..] } else { v.as_array().ok_or("`recoveryCandidates` must be an array or null")?.as_slice() };
     let root = persistence.session_dir.parent().map(std::path::Path::to_path_buf).unwrap_or_default();
@@ -530,7 +530,7 @@ fn check_recovery_candidates(app: &FilmcraftApp, v: &Value) -> Result<Apply, Str
 }
 
 /// Holds a stand-in job for `ui.debug.job`.
-pub fn debug_job(app: &mut FilmcraftApp, p: &Value) -> Result<Value, String> {
+pub fn debug_job(app: &mut VeloceApp, p: &Value) -> Result<Value, String> {
     let id = p.get("id").and_then(Value::as_u64).ok_or("`id` must be a non-negative integer")?;
     // Only a job this request holds is replaced or cleared: a live one's tracking and queue item stay.
     if !app.holds.debug_jobs.contains(&id) && app.session.jobs.iter().any(|job| job.id == id) {
@@ -604,7 +604,7 @@ pub fn debug_job(app: &mut FilmcraftApp, p: &Value) -> Result<Value, String> {
 }
 
 /// Returns the queue items stand-in job `id` encodes to Ready.
-fn detach_queue_items(app: &mut FilmcraftApp, id: u64) {
+fn detach_queue_items(app: &mut VeloceApp, id: u64) {
     for item in &mut app.session.export_queue.items {
         if item.job == Some(id) {
             item.status = QueueStatus::Ready;
@@ -614,7 +614,7 @@ fn detach_queue_items(app: &mut FilmcraftApp, id: u64) {
 }
 
 /// Schedules the injected fault for the next UI pass.
-pub(crate) fn inject_panic(app: &mut FilmcraftApp) {
+pub(crate) fn inject_panic(app: &mut VeloceApp) {
     // app/frame.rs consumes this flag and calls crate::injected_fault inside the UI pass.
     app.panic_next_frame = true;
 }
@@ -694,7 +694,7 @@ mod tests {
     /// the hold leaves that job alone.
     #[test]
     fn a_tts_hold_never_shares_an_id_with_a_real_job() {
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         set(&mut app, &json!({"ttsHold": {"synthesizing": true}})).unwrap();
         let real = app.session.next_job_id();
         app.session.jobs.push(Job::new(real, "Export".into(), JobKind::Other));
@@ -710,7 +710,7 @@ mod tests {
     /// A simulated note an output cannot hold is refused, not answered as a success that shows nothing.
     #[test]
     fn an_audio_note_the_output_cannot_hold_is_refused() {
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         app.audio = Some(Box::new(Silent));
         let error = set(&mut app, &json!({"audio": {"simulate": "noDevice"}})).expect_err("no stand-in is held");
         assert!(error.contains("audio"), "{error}");
@@ -721,7 +721,7 @@ mod tests {
     /// refuses it.
     #[test]
     fn a_refused_hold_key_applies_no_hold_of_the_request() {
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         let error = set(&mut app, &json!({"sourceWaveform": "pending", "projectName": "Held", "speechAvailable": 42})).expect_err("a malformed key");
         assert!(error.contains("speechAvailable"), "{error}");
         assert!(!app.holds.source_waveform_pending && app.holds.title_override.is_none(), "nothing is held");
@@ -740,7 +740,7 @@ mod tests {
     /// and apply.
     #[test]
     fn updater_log_and_single_key_setters_apply_once_checked() {
-        let mut app = FilmcraftApp::new(veloce_engine::Session::default(), &egui::Context::default());
+        let mut app = VeloceApp::new(veloce_engine::Session::default(), &egui::Context::default());
         let error = set(&mut app, &json!({"log": {"level": "info", "source": "test", "message": "held"}, "updater": {"status": "sideways"}}))
             .expect_err("an unknown status");
         assert!(error.contains("sideways"), "{error}");
@@ -758,7 +758,7 @@ mod tests {
         assert!(set(&mut app, &json!({"audio": null})).expect_err("no output").contains("audio"));
     }
 
-    fn held(app: &FilmcraftApp, key: &str) -> bool {
+    fn held(app: &VeloceApp, key: &str) -> bool {
         match key {
             "meters" => app.holds.meters.is_some(),
             "playback" => app.holds.playback.is_some(),
@@ -790,7 +790,7 @@ mod tests {
             )
             .unwrap(),
         );
-        let mut app = FilmcraftApp::new(session, &egui::Context::default());
+        let mut app = VeloceApp::new(session, &egui::Context::default());
         app.audio = Some(Box::new(Audio::default()));
         let cases = [
             ("meters", json!({"hold": {"A1": [[-20, -10]]}})),

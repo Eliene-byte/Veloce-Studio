@@ -1,7 +1,7 @@
 //! Search and selection are view state; mutations dispatch atomic owner-scoped commands.
 use super::labels;
 use super::marker_properties::Owner;
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use craft::behavior::{DisplayOrder, ItemSource, Selection, SelectionChange};
 use craft::theme::variant::Tone;
 use craft::ui::buttons::Button;
@@ -60,7 +60,7 @@ impl DisplayOrder<u64> for Rows<'_> {
 
 impl ItemSource<u64> for Rows<'_> {}
 
-fn seek(app: &mut FilmcraftApp, source: bool, start: veloce_time::Tick) {
+fn seek(app: &mut VeloceApp, source: bool, start: veloce_time::Tick) {
     if source {
         if let Err(e) = app.session.execute("source.setPlayhead", json!({"time":start.0})) {
             app.ui.status = e.to_string();
@@ -70,7 +70,7 @@ fn seek(app: &mut FilmcraftApp, source: bool, start: veloce_time::Tick) {
     }
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::ui::contract::Pad;
     use craft::ui::layout_components::Stack;
 
@@ -78,7 +78,7 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
     Stack::new().fill().pad(Pad::Regular).show_at(ui, rect, |ui, _| panel_body(app, ui));
 }
 
-fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
+fn panel_body(app: &mut VeloceApp, ui: &mut egui::Ui) {
     let mut state = std::mem::take(&mut app.ui.markers_panel);
     let ctx = ui.ctx().clone();
     ui.horizontal_wrapped(|ui| {
@@ -272,7 +272,7 @@ fn panel_body(app: &mut FilmcraftApp, ui: &mut egui::Ui) {
     app.ui.markers_panel = state;
 }
 
-fn bulk(app: &mut FilmcraftApp, owner: Owner, ids: &std::collections::BTreeSet<u64>, command: &str, color: Option<&str>) {
+fn bulk(app: &mut VeloceApp, owner: Owner, ids: &std::collections::BTreeSet<u64>, command: &str, color: Option<&str>) {
     let mut p = owner.params();
     p["markers"] = json!(ids);
     if let Some(color) = color {

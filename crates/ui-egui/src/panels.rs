@@ -80,7 +80,7 @@ pub mod tts;
 pub mod voiceover;
 pub mod workspaces;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::dock::PanelKind;
 
 /// A panel's empty state (no sequence, nothing selected): the framework's empty-state notice saying
@@ -172,7 +172,7 @@ pub fn left_text(d: std::time::Duration) -> String {
     tlf!(" · {time} left", time = veloce_engine::export::format_eta(d))
 }
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, p: PanelKind, rect: egui::Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, p: PanelKind, rect: egui::Rect) {
     match p {
         PanelKind::Program if slip_monitor::active(app) => slip_monitor::show(app, ui, rect),
         PanelKind::Program if !app.session.state.edit_points.is_empty() => trim_monitor::show(app, ui, rect),

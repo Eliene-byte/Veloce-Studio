@@ -13,7 +13,7 @@ use egui::Rect;
 use veloce_time::{TimeDisplay, format_time};
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 
 mod captions;
 mod graphics;
@@ -82,7 +82,7 @@ impl craft::behavior::DisplayOrder<usize> for TextTabs {
 
 impl craft::behavior::ItemSource<usize> for TextTabs {}
 
-pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::behavior::SelectionChange;
     use craft::ui::contract::{CollectionEvent, Pad, Props as _, ShowCollection as _, ShowContainer as _};
     use craft::ui::layout_components::Stack;
@@ -135,14 +135,14 @@ pub fn show(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
 }
 
 /// Whether a caption of the active sequence is selected.
-pub fn caption_selected(app: &FilmcraftApp) -> bool {
+pub fn caption_selected(app: &VeloceApp) -> bool {
     app.session.active_sequence().is_some_and(|q| app.session.state.caption_selection.iter().any(|c| q.find_caption(*c).is_some()))
 }
 
 /// The Properties panel for the first selected caption (#1846): its text and in/out timecodes,
 /// edited with the same `captions.*` commands as the Captions tab. The style belongs to the caption
 /// track and stays in the Captions tab.
-pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect) {
+pub fn caption_properties(app: &mut VeloceApp, ui: &mut egui::Ui, rect: Rect) {
     use craft::behavior::EditEvent;
     use craft::timeline::{TimeFormat, ui::TimecodeField};
     use craft::ui::contract::{Bind, FieldLayout, LabelScheme, Pad, Props as _, Show as _, ShowContainer as _, Sizing};
@@ -211,7 +211,7 @@ pub fn caption_properties(app: &mut FilmcraftApp, ui: &mut egui::Ui, rect: Rect)
     run(app, ui, actions);
 }
 
-fn run(app: &mut FilmcraftApp, ui: &egui::Ui, actions: Vec<(String, Value)>) {
+fn run(app: &mut VeloceApp, ui: &egui::Ui, actions: Vec<(String, Value)>) {
     let ctx = ui.ctx().clone();
     for (cmd, p) in actions {
         if let Err(e) = crate::menus::invoke(app, &ctx, &cmd, p) {

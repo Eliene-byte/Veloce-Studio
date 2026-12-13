@@ -32,7 +32,7 @@ use veloce_render::graphic_clip::{layer_local_bounds, layer_matrix, text_layout}
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::state::{GfxEdit, Tool};
 
 mod canvas;
@@ -91,7 +91,7 @@ impl LayerView {
 }
 
 /// Whether a clip id is a graphic clip in the active sequence.
-pub fn is_graphic_clip(app: &FilmcraftApp, c: ClipId) -> bool {
+pub fn is_graphic_clip(app: &VeloceApp, c: ClipId) -> bool {
     app.session
         .active_sequence()
         .and_then(|q| q.find_item(c))
@@ -100,12 +100,12 @@ pub fn is_graphic_clip(app: &FilmcraftApp, c: ClipId) -> bool {
 }
 
 /// The selected graphic clip, if any.
-pub fn selected_graphic(app: &FilmcraftApp) -> Option<(ClipId, TrackItem)> {
+pub fn selected_graphic(app: &VeloceApp) -> Option<(ClipId, TrackItem)> {
     let q = app.session.active_sequence()?;
     app.session.state.selection.iter().copied().find(|c| is_graphic_clip(app, *c)).and_then(|c| q.find_item(c).map(|(_, it)| (c, it.clone())))
 }
 
 /// Whether the Properties panel should show the graphic editor.
-pub fn graphic_selected(app: &FilmcraftApp) -> bool {
+pub fn graphic_selected(app: &VeloceApp) -> bool {
     selected_graphic(app).is_some()
 }

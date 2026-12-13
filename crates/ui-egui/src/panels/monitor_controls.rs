@@ -13,7 +13,7 @@ use craft::ui::text::FieldLook;
 use veloce_project::marked_end;
 use serde_json::json;
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::panels::monitor::Which;
 use crate::panels::monitor_time::StripCtx;
 use crate::panels::monitor_view::{self, ZOOMS};
@@ -26,7 +26,7 @@ enum ZoomPick {
     Other,
 }
 
-fn dispatch(app: &mut FilmcraftApp, ctx: &egui::Context, which: Which, command: &str) {
+fn dispatch(app: &mut VeloceApp, ctx: &egui::Context, which: Which, command: &str) {
     if let Some(Err(error)) = monitor_view::route(app, ctx, &format!("view.{command}"), &json!({"monitor": monitor_view::prefix(which)})) {
         app.ui.status = error;
     }
@@ -41,7 +41,7 @@ struct SettingsItem<'a> {
     toggle: bool,
 }
 
-fn menu_command(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, item: SettingsItem<'_>, command: &str, params: serde_json::Value) {
+fn menu_command(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, item: SettingsItem<'_>, command: &str, params: serde_json::Value) {
     let SettingsItem { key, label, checked, toggle } = item;
     let prefix = monitor_view::prefix(which);
     if MenuItem::new(label.to_string()).check(checked).keep_open(toggle).automation_key(format!("{prefix}.settings.{key}")).show(ui).ran
@@ -51,14 +51,14 @@ fn menu_command(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, item: S
     }
 }
 
-fn view_row(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, key: &str, label: &str, checked: bool, toggle: bool) {
+fn view_row(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, key: &str, label: &str, checked: bool, toggle: bool) {
     let prefix = monitor_view::prefix(which);
     if MenuItem::new(label.to_string()).check(checked).keep_open(toggle).automation_key(format!("{prefix}.settings.{key}")).show(ui).ran {
         dispatch(app, ui.ctx(), which, key);
     }
 }
 
-fn settings(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which) {
+fn settings(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which) {
     let prefix = monitor_view::prefix(which);
     let view = monitor_view::view(app, which).clone();
     let button = IconButton::new(IconId::new("wrench")).label(tl!("Settings")).automation_key(format!("{prefix}.settings")).show(ui);
@@ -185,7 +185,7 @@ fn settings(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which) {
     });
 }
 
-fn choices(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, source_drag: bool) {
+fn choices(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, source_drag: bool) {
     let prefix = monitor_view::prefix(which);
     let rt = &app.ui.monitors[which as usize].view;
     let zoom = rt.device_zoom() as f32;
@@ -244,7 +244,7 @@ fn choices(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, source_drag:
             {
                 app.ui.status = error;
             }
-            app.request_repaint();
+            ui.ctx().request_repaint();
         }
     }
     if which == Which::Program {
@@ -257,7 +257,7 @@ fn choices(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, source_drag:
     settings(app, ui, which);
 }
 
-fn timecode(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, strip: &StripCtx) {
+fn timecode(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, strip: &StripCtx) {
     let prefix = monitor_view::prefix(which);
     let minimum = if which == Which::Program { veloce_time::Tick::ZERO } else { strip.origin };
     let field = TimecodeField::new(tl!("Current Time"), Bind::given(strip.time), strip.format)
@@ -293,7 +293,7 @@ fn duration(ui: &mut egui::Ui, strip: &StripCtx) {
 /// The controls `Bar` of `which` over the time strip `strip`: the current time at the start, the duration at the end
 /// and the view choices between them, on a centred line of their own when the three do not fit one line. It stands
 /// close under the picture and over the strip, as production's controls row did, so the picture keeps its height.
-pub(crate) fn controls(app: &mut FilmcraftApp, ui: &mut egui::Ui, which: Which, strip: &StripCtx) {
+pub(crate) fn controls(app: &mut VeloceApp, ui: &mut egui::Ui, which: Which, strip: &StripCtx) {
     Bar::new(tl!("Monitor controls"), BarKind::Options).under_picture().show_middle_drops(ui, |ui, group| match group {
         BarGroup::Start => timecode(app, ui, which, strip),
         BarGroup::Middle => choices(app, ui, which, which == Which::Source),

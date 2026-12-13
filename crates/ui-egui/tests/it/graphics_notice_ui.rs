@@ -7,7 +7,7 @@ use std::sync::mpsc::channel;
 
 use crate::support::{Drive, build, builder, driver, start};
 use veloce_engine::Session;
-use veloce_ui_egui::FilmcraftApp;
+use veloce_ui_egui::VeloceApp;
 use veloce_ui_egui::graphics_notice::GraphicsNotice;
 use serde_json::json;
 
@@ -16,7 +16,7 @@ driver!(Driver);
 impl Driver {
     fn new(notice: Option<GraphicsNotice>) -> Self {
         let (tx, rx) = channel();
-        let mut app = FilmcraftApp::new(Session::default(), &egui::Context::default()).with_control(rx);
+        let mut app = VeloceApp::new(Session::default(), &egui::Context::default()).with_control(rx);
         app.graphics_notice = notice;
         let harness = build(builder(), app);
         start(Driver { harness, tx })

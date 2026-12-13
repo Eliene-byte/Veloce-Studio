@@ -1,6 +1,6 @@
 use super::*;
 
-impl FilmcraftApp {
+impl VeloceApp {
     // ---------------------------------------------------------------- textures
 
     /// Upload a rendered frame into a named texture (only when the key changed), opaque: the
@@ -157,7 +157,7 @@ mod tests {
     /// `session`, then a subclip of it and a subclip of that subclip, in an app. The subclips are
     /// added to the project directly: Make Subclip always parents on the media, and a loaded
     /// project can hold a subclip of a subclip. The folder holds the still until dropped.
-    fn chain_over(mut session: Session, name: &str, still: &image::RgbaImage) -> (FilmcraftApp, [ItemId; 3], tempfile::TempDir) {
+    fn chain_over(mut session: Session, name: &str, still: &image::RgbaImage) -> (VeloceApp, [ItemId; 3], tempfile::TempDir) {
         let dir = tempfile::tempdir().unwrap();
         let path = dir.path().join(name);
         still.save(&path).unwrap();
@@ -168,15 +168,15 @@ mod tests {
         let subclip = project.add_item("Subclip", Label::Iris, ItemKind::Subclip { parent: media, range, restrict_trims: false }, None);
         let nested = project.add_item("Nested", Label::Iris, ItemKind::Subclip { parent: subclip, range, restrict_trims: false }, None);
         session.project = Arc::new(project);
-        (FilmcraftApp::new(session, &egui::Context::default()), [media, subclip, nested], dir)
+        (VeloceApp::new(session, &egui::Context::default()), [media, subclip, nested], dir)
     }
 
     /// [`chain_over`] a small PNG.
-    fn subclip_chain() -> (FilmcraftApp, [ItemId; 3], tempfile::TempDir) {
+    fn subclip_chain() -> (VeloceApp, [ItemId; 3], tempfile::TempDir) {
         chain_over(Session::default(), "still.png", &image::RgbaImage::new(16, 9))
     }
 
-    fn revisions(app: &FilmcraftApp, items: [ItemId; 3]) -> [u64; 3] {
+    fn revisions(app: &VeloceApp, items: [ItemId; 3]) -> [u64; 3] {
         items.map(|i| app.item_revision(i))
     }
 
@@ -211,7 +211,7 @@ mod tests {
     fn a_different_proxy_reaches_the_frames_of_media_and_every_subclip_over_it_only_while_proxies_are_on() {
         let (mut app, items, dir) = subclip_chain();
         assert!(!app.session.media.use_proxies(), "the premise: proxies start off");
-        let attach = |app: &mut FilmcraftApp, name: &str| {
+        let attach = |app: &mut VeloceApp, name: &str| {
             let path = dir.path().join(name);
             app.session.execute("media.attachProxies", json!({"item": items[0].0, "path": path.to_string_lossy(), "force": true})).unwrap();
         };
@@ -230,7 +230,7 @@ mod tests {
     }
 
     /// The file media `item` reads.
-    fn file_of(app: &FilmcraftApp, item: ItemId) -> PathBuf {
+    fn file_of(app: &VeloceApp, item: ItemId) -> PathBuf {
         let Some((_, m, _)) = app.session.project.resolve_media(item) else { panic!("{item:?} has no media") };
         let MediaRef::File { path } = &m.media else { panic!("{item:?} reads no file") };
         PathBuf::from(path)
@@ -247,13 +247,13 @@ mod tests {
 
     /// The watcher looks once, which only remembers the files' stamps, then another app saves
     /// `picture` over the chain's still.
-    fn save_over_the_still(app: &mut FilmcraftApp, items: [ItemId; 3], picture: &image::RgbaImage) {
+    fn save_over_the_still(app: &mut VeloceApp, items: [ItemId; 3], picture: &image::RgbaImage) {
         app.session.execute("media.refreshChanged", json!({})).unwrap();
         save_over(&file_of(app, items[0]), picture);
     }
 
     /// The watcher looks again and must read the files of exactly `items` again.
-    fn assert_read_again(app: &mut FilmcraftApp, items: &[ItemId]) {
+    fn assert_read_again(app: &mut VeloceApp, items: &[ItemId]) {
         let refreshed = app.session.execute("media.refreshChanged", json!({})).unwrap();
         assert_eq!(refreshed, json!({"refreshed": items.iter().map(|i| i.0).collect::<Vec<_>>()}), "the items the watcher read again");
     }
@@ -266,7 +266,7 @@ mod tests {
     const BLUE: [u8; 4] = [0, 0, 255, 255];
 
     /// The picture media `item`'s pool source holds at its first frame, as a view decodes it.
-    fn picture_of(app: &FilmcraftApp, item: ItemId) -> Vec<u8> {
+    fn picture_of(app: &VeloceApp, item: ItemId) -> Vec<u8> {
         let src = app.session.media.source_for(&app.session.project, item, &*app.session.services).expect("the item has a source");
         src.video_frame(veloce_media::FrameRequest { time: Tick::ZERO, scale: 1.0 }).expect("the first frame").to_rgba8()
     }
@@ -283,7 +283,7 @@ mod tests {
             middle.put_pixel(x, black.height() / 2, image::Rgba(RED));
         }
         let (mut app, items, _dir) = chain_over(Session::default(), "still.bmp", &black);
-        let identity = |app: &FilmcraftApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.identity);
+        let identity = |app: &VeloceApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.identity);
         let (before, recorded) = (revisions(&app, items), identity(&app));
         save_over_the_still(&mut app, items, &middle);
         assert_read_again(&mut app, &items[..1]);
@@ -389,7 +389,7 @@ mod tests {
     fn an_undo_that_brings_back_a_read_files_old_details_does_not_keep_the_frames_decoded_with_its_new_ones() {
         let (mut app, items, _dir) = subclip_chain();
         let size =
-            |app: &FilmcraftApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.info.video.as_ref()).map(|v| (v.width, v.height));
+            |app: &VeloceApp| app.session.project.item(items[0]).and_then(|i| i.as_media()).and_then(|m| m.info.video.as_ref()).map(|v| (v.width, v.height));
         let old = size(&app);
         app.session.execute("file.newBin", json!({"name": "Before the save"})).unwrap();
         save_over_the_still(&mut app, items, &image::RgbaImage::new(32, 18));
@@ -423,7 +423,7 @@ mod tests {
     }
 
     /// Opens the source of each of `items` as the views do when they show it.
-    fn show(app: &FilmcraftApp, items: impl IntoIterator<Item = ItemId>) {
+    fn show(app: &VeloceApp, items: impl IntoIterator<Item = ItemId>) {
         for item in items {
             assert!(app.session.media.source_for(&app.session.project, item, &*app.session.services).is_some(), "{item:?} has a source");
         }
@@ -574,10 +574,10 @@ mod tests {
         let still = file_of(&app, items[0]);
         let imported = app.session.execute("file.import", json!({"paths": [still.to_string_lossy()]})).unwrap();
         let other = ItemId(imported["items"][0].as_u64().unwrap());
-        let clip = |app: &FilmcraftApp, item: ItemId| app.session.project.resolve_media(item).unwrap().1.clone();
+        let clip = |app: &VeloceApp, item: ItemId| app.session.project.resolve_media(item).unwrap().1.clone();
         assert!(other != items[0] && clip(&app, other) == clip(&app, items[0]), "the premise: other media on the same file, with the same clip");
         app.session.media.clear();
-        let subclip_of = |app: &mut FilmcraftApp, media: ItemId| {
+        let subclip_of = |app: &mut VeloceApp, media: ItemId| {
             ItemId(app.session.execute("clip.makeSubclip", json!({"item": media.0})).unwrap()["item"].as_u64().unwrap())
         };
         let first = subclip_of(&mut app, items[0]);

@@ -22,7 +22,7 @@ use veloce_project::{BinEntry, BinId, ItemId, ItemKind, SearchBin, marked_end};
 use veloce_time::Tick;
 use serde_json::{Value, json};
 
-use crate::FilmcraftApp;
+use crate::VeloceApp;
 use crate::frames::{FrameKey, Target};
 use crate::i18n::{I18N, lang};
 use crate::panels::project::{Panel, ProjectKey, parent_bin, quantize};
@@ -30,7 +30,7 @@ use crate::panels::project::{Panel, ProjectKey, parent_bin, quantize};
 /// The project as one bin panel reads it: `top` is the bin the panel opened on (the project's root
 /// for the Project panel), so the panel's breadcrumb and Up stop there.
 pub(crate) struct FilmBins<'a> {
-    pub app: &'a FilmcraftApp,
+    pub app: &'a VeloceApp,
     pub top: BinId,
     /// The search bins listed at the top of the Project panel's List view.
     pub search_bins: bool,
@@ -42,7 +42,7 @@ pub(crate) struct FilmBins<'a> {
 }
 
 impl<'a> FilmBins<'a> {
-    pub(crate) fn new(app: &'a FilmcraftApp, top: BinId, search_bins: bool, durations: bool) -> Self {
+    pub(crate) fn new(app: &'a VeloceApp, top: BinId, search_bins: bool, durations: bool) -> Self {
         Self { app, top, search_bins, durations, search_results: RefCell::default() }
     }
 
@@ -216,7 +216,7 @@ impl BinModel<ProjectKey> for FilmBins<'_> {
 }
 
 /// Whether the panel lists `id` (the engine's rule: no internal items).
-fn listed(app: &FilmcraftApp, id: ItemId) -> bool {
+fn listed(app: &VeloceApp, id: ItemId) -> bool {
     app.session.project.item(id).is_some_and(|item| pp::listed(&app.session.project, item))
 }
 
@@ -260,7 +260,7 @@ pub struct Badge {
 /// of subclips ends in, and the offline state recorded for that media item): offline, with the
 /// word the badge shows and, for an Unreadable file, the error the media pool recorded; then
 /// whether a proxy is attached, whether it is stale and whether proxies are on.
-pub fn media_badge(app: &FilmcraftApp, it: &veloce_project::ProjectItem) -> Badge {
+pub fn media_badge(app: &VeloceApp, it: &veloce_project::ProjectItem) -> Badge {
     let mut b = Badge { offline: false, unreadable: false, offline_text: None, offline_reason: None, proxy: false, proxy_on: false, proxy_stale: false };
     let Some((id, m, _)) = app.session.project.resolve_media(it.id) else { return b };
     if m.offline {
@@ -283,7 +283,7 @@ pub fn media_badge(app: &FilmcraftApp, it: &veloce_project::ProjectItem) -> Badg
     b
 }
 
-fn matches_filter(app: &FilmcraftApp, id: ItemId, filter: &str) -> bool {
+fn matches_filter(app: &VeloceApp, id: ItemId, filter: &str) -> bool {
     app.session.project.item(id).is_some_and(|i| pp::listed(&app.session.project, i) && craft::browse::ui::bin::name_matches(&i.name, filter))
 }
 
@@ -292,7 +292,7 @@ fn matches_filter(app: &FilmcraftApp, id: ItemId, filter: &str) -> bool {
 /// `MediaBin` draws them (the List view's matches under their bins with every bin open, the Icon and Freeform views'
 /// flat). The List and Icon views order them as `MediaBin` draws them ([`sorted_entries`], numeric columns by
 /// [`FilmBins`]' sort value), by the panel's own sort (a bin panel keeps its own), so a step lands on the row drawn next.
-pub(crate) fn items_in_view(app: &FilmcraftApp, panel: Panel) -> Vec<ItemId> {
+pub(crate) fn items_in_view(app: &VeloceApp, panel: Panel) -> Vec<ItemId> {
     let p = &app.session.project;
     let shown = crate::panels::project::shown_bin_of(app, panel);
     let Some(bin) = p.root.find_bin(shown) else { return Vec::new() };
@@ -361,7 +361,7 @@ pub(crate) fn items_in_view(app: &FilmcraftApp, panel: Panel) -> Vec<ItemId> {
 /// frame, decoded by the frame server. A frame not decoded yet asks for it and shows the kind glyph;
 /// its revision changes when it lands, so the picture follows.
 pub(crate) struct FilmThumbs<'a> {
-    pub app: &'a FilmcraftApp,
+    pub app: &'a VeloceApp,
 }
 
 impl FilmThumbs<'_> {
@@ -456,7 +456,7 @@ fn on_items(items: &[u64], command: &str, params: Value, label: &str, key: Strin
 
 /// The rows of an item's context menu; `targets` are what it acts on (the selection when the item
 /// is in it, else the item).
-pub(crate) fn item_nodes(app: &FilmcraftApp, id: ItemId, targets: &[u64]) -> Vec<Node> {
+pub(crate) fn item_nodes(app: &VeloceApp, id: ItemId, targets: &[u64]) -> Vec<Node> {
     let Some(kind) = app.session.project.item(id).map(|item| item.kind.clone()) else { return Vec::new() };
     let k = |part: &str| format!("project.itemMenu.{part}");
     let one = [id.0];
@@ -521,7 +521,7 @@ pub(crate) fn item_nodes(app: &FilmcraftApp, id: ItemId, targets: &[u64]) -> Vec
 }
 
 /// The Label submenu: the user's label names and colours, then the custom colours.
-fn label_node(app: &FilmcraftApp, id: ItemId) -> Node {
+fn label_node(app: &VeloceApp, id: ItemId) -> Node {
     let prefs = &app.session.prefs.labels;
     let prefix = "project.itemMenu.label";
     let mut children: Vec<Node> = veloce_project::Label::ALL
@@ -590,7 +590,7 @@ pub(crate) fn background_nodes(prefix: &str, bin: Option<u64>) -> Vec<Node> {
 
 /// The rows of a Freeform card's menu: stacking and card size for `targets` in `bin`, whose canvas
 /// is `width` wide (unscaled), then the item's own rows.
-pub(crate) fn card_nodes(app: &FilmcraftApp, prefix: &str, id: ItemId, targets: &[u64], bin: BinId, width: f32) -> Vec<Node> {
+pub(crate) fn card_nodes(app: &VeloceApp, prefix: &str, id: ItemId, targets: &[u64], bin: BinId, width: f32) -> Vec<Node> {
     let k = |part: &str| format!("{prefix}.cardMenu.{part}");
     // the targets' cards in this bin: its width lays them out, not another bin's cards
     let here: Vec<u64> = targets.iter().copied().filter(|i| app.session.project.root.parent_of(ItemId(*i)) == Some(bin)).collect();
@@ -612,7 +612,7 @@ pub(crate) fn card_nodes(app: &FilmcraftApp, prefix: &str, id: ItemId, targets: 
 }
 
 /// The rows of the empty Freeform canvas's menu for `bin`, whose canvas is `width` wide (unscaled).
-pub(crate) fn canvas_nodes(app: &FilmcraftApp, prefix: &str, bin: BinId, width: f32) -> Vec<Node> {
+pub(crate) fn canvas_nodes(app: &VeloceApp, prefix: &str, bin: BinId, width: f32) -> Vec<Node> {
     let k = |part: &str| format!("{prefix}.canvasMenu.{part}");
     let root = app.session.project.root.id;
     let names = pp::arrangement_names(&app.session.project, Some(bin));
@@ -669,7 +669,7 @@ mod search_bin_tests {
         let id = BinId(project.alloc_id());
         let query = FindQuery::simple("Name", FindOp::Contains, "beach");
         project.search_bins.push(SearchBin { id, name: "Beach".into(), query: query.clone() });
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         let top = app.session.project.root.id;
         let model = FilmBins::new(&app, top, true, true);
         let key = ProjectKey::Bin(id.0);
@@ -707,7 +707,7 @@ mod badge_tests {
         let subclip = project.add_item("Sub", Label::Iris, ItemKind::Subclip { parent: media, range, restrict_trims: true }, None);
         let nested = project.add_item("Sub of Sub", Label::Iris, ItemKind::Subclip { parent: subclip, range, restrict_trims: true }, None);
         session.offline.missing.push(media);
-        let app = FilmcraftApp::new(session, &egui::Context::default());
+        let app = VeloceApp::new(session, &egui::Context::default());
         let model = FilmBins::new(&app, app.session.project.root.id, true, true);
         let status = |id: ItemId| {
             let mut row = BinItem::default();
