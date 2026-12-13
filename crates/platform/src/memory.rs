@@ -86,7 +86,9 @@ impl RamProfile {
 
 /// Recommended concurrent decoder limits for the machine's physical RAM.
 pub const fn decoder_limits_for_ram(total_bytes: u64) -> (usize, usize) {
-    if total_bytes == 0 || total_bytes <= 10 * GIB {
+    if total_bytes != 0 && total_bytes <= 3 * GIB {
+        (1, 2)
+    } else if total_bytes == 0 || total_bytes <= 10 * GIB {
         (2, 4)
     } else if total_bytes <= 20 * GIB {
         (3, 6)
@@ -211,6 +213,16 @@ mod tests {
         assert_eq!(RamProfile::from_total_bytes(MID_MAX + OS_RESERVED_BYTES), Some(RamProfile::Mid4G));
         assert_eq!(RamProfile::from_total_bytes(MID_MAX + OS_RESERVED_BYTES + 1), Some(RamProfile::High8G));
         assert_eq!(RamProfile::from_total_bytes(8 * GIB), Some(RamProfile::High8G));
+    }
+
+    #[test]
+    fn decoder_limits_scale_with_physical_ram() {
+        assert_eq!(decoder_limits_for_ram(2 * GIB), (1, 2));
+        assert_eq!(decoder_limits_for_ram(4 * GIB), (2, 4));
+        assert_eq!(decoder_limits_for_ram(8 * GIB), (2, 4));
+        assert_eq!(decoder_limits_for_ram(16 * GIB), (3, 6));
+        assert_eq!(decoder_limits_for_ram(32 * GIB), (4, 8));
+        assert_eq!(decoder_limits_for_ram(0), (2, 4));
     }
 
     #[test]
