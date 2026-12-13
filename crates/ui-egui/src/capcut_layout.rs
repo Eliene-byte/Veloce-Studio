@@ -132,6 +132,7 @@ fn selected_library_tab(ui: &Ui) -> LibraryTab {
 fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
     let id = egui::Id::new("capcut.library.tab");
     let mut selected = selected_library_tab(ui);
+    let mut activated = None;
     ui.vertical_centered(|ui| {
         ui.add_space(4.0);
         for (tab, label) in [
@@ -159,14 +160,17 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
                 );
                 ui.painter().rect_filled(marker, 2.0, ACCENT);
             }
-            if response.clicked() { selected = tab; }
+            if response.clicked() {
+                selected = tab;
+                activated = Some(tab);
+            }
         }
     });
     ui.data_mut(|d| d.insert_temp(id, selected));
-    if selected == LibraryTab::Captions {
-        app.ui.text_tab = "Captions".into();
-    } else if selected == LibraryTab::Text {
-        app.ui.text_tab = "Graphics".into();
+    match activated {
+        Some(LibraryTab::Captions) => app.ui.text_tab = "Captions".into(),
+        Some(LibraryTab::Text) => app.ui.text_tab = "Graphics".into(),
+        _ => {}
     }
     follow_tab_change(app, ui, id, selected);
 }
