@@ -351,13 +351,19 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
     // Fast category chips, similar to CapCut's media library filters. They reuse the
     // existing engine preference, so list and thumbnail views stay in sync.
     Row::new().fill_width().wrap(true).show(ui, |ui, _| {
-        for (key, label) in [
-            ("all", tl!("All Supported Files")),
-            ("video", tl!("Video Files")),
-            ("audio", tl!("Audio Files")),
-            ("image", tl!("Still Images")),
-            ("project", tl!("Projects and Interchange")),
-            ("caption", tl!("Captions")),
+        use craft::behavior::IconId;
+        use craft::ui::primitives::{IconSpec, paint_icon};
+        use craft::ui::runtime::env::Env;
+        use craft::ui::style::DataColor;
+
+        let env = Env::of(ui);
+        for (key, label, glyph) in [
+            ("all", tl!("All Supported Files"), "media"),
+            ("video", tl!("Video Files"), "media"),
+            ("audio", tl!("Audio Files"), "veloce_audio"),
+            ("image", tl!("Still Images"), "media"),
+            ("project", tl!("Projects and Interchange"), "presets"),
+            ("caption", tl!("Captions"), "veloce_text"),
         ] {
             let selected = prefs.file_types == key;
             let color = if selected { crate::capcut::ACCENT } else { ui.visuals().text_color() };
@@ -371,14 +377,30 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
             } else {
                 egui::Stroke::new(1.0, egui::Color32::from_rgb(0x35, 0x35, 0x3C))
             };
-            let response = ui.add(
-                egui::Button::new(egui::RichText::new(label).color(color))
-                    .fill(fill)
-                    .stroke(stroke),
+            let galley = ui.painter().layout_no_wrap(
+                label.to_string(),
+                egui::FontId::proportional(11.5),
+                color,
+            );
+            let size = egui::vec2(galley.size().x + 34.0, 28.0);
+            let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+            ui.painter().rect_filled(rect, 6.0, fill);
+            ui.painter().rect_stroke(rect, 6.0, stroke, egui::StrokeKind::Inside);
+            let icon_rect = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + 13.0, rect.center().y),
+                egui::Vec2::splat(14.0),
+            );
+            let icon = IconSpec::svg(IconId::new(glyph)).data_color(DataColor::new(color));
+            paint_icon(ui.painter(), &env.tokens, env.direction, icon_rect, &icon);
+            ui.painter().galley(
+                egui::pos2(icon_rect.right() + 5.0, rect.center().y - galley.size().y * 0.5),
+                galley,
+                color,
             );
             if response.clicked() {
                 exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": key}));
             }
+            response.on_hover_text(label);
         }
     });
     Row::new().fill_width().wrap(true).show(ui, |ui, _| {
