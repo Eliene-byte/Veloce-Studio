@@ -226,17 +226,57 @@ fn follow_tab_change(app: &mut VeloceApp, ui: &mut Ui, id: egui::Id, tab: Librar
 }
 
 fn inspector(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
-    let tab = tab_row(
-        ui,
-        egui::Id::new("capcut.inspector.tab"),
-        &[(InspectorTab::Video, "Vídeo"), (InspectorTab::Color, "Cor"), (InspectorTab::Audio, "Áudio")],
-        InspectorTab::Video,
-    );
+    let tab = inspector_tab_row(ui, egui::Id::new("capcut.inspector.tab"));
     match tab {
         InspectorTab::Video => panels::effect_controls::show(app, ui, rect),
         InspectorTab::Color => panels::lumetri::show(app, ui, rect),
         InspectorTab::Audio => panels::essential_sound::show(app, ui),
     }
+}
+
+/// Inspector tabs with compact SVG symbols, matching the icon language of the tool rail.
+fn inspector_tab_row(ui: &mut Ui, id: egui::Id) -> InspectorTab {
+    let mut selected = ui.data(|d| d.get_temp::<InspectorTab>(id)).unwrap_or_default();
+    let env = Env::of(ui);
+    let width = (ui.available_width() / 3.0).max(1.0);
+    ui.horizontal(|ui| {
+        for (value, label, glyph) in [
+            (InspectorTab::Video, "Vídeo", "media"),
+            (InspectorTab::Color, "Cor", "adjust"),
+            (InspectorTab::Audio, "Áudio", "veloce_audio"),
+        ] {
+            let active = value == selected;
+            let (rect, response) = ui.allocate_exact_size(Vec2::new(width.min(ui.available_width().max(width)), 32.0), egui::Sense::click());
+            let face = if active {
+                Color32::from_rgb(0x2A, 0x2A, 0x32)
+            } else if response.hovered() {
+                Color32::from_rgb(0x24, 0x24, 0x2A)
+            } else {
+                Color32::TRANSPARENT
+            };
+            ui.painter().rect_filled(rect, 6.0, face);
+            let ink = if active { ACCENT } else { TEXT_DIM };
+            let icon_rect = Rect::from_center_size(
+                Pos2::new(rect.left() + 13.0, rect.center().y),
+                Vec2::splat(15.0),
+            );
+            let icon = IconSpec::svg(IconId::new(glyph)).data_color(DataColor::new(ink));
+            paint_icon(ui.painter(), &env.tokens, env.direction, icon_rect, &icon);
+            ui.painter().text(
+                Pos2::new(icon_rect.right() + 5.0, rect.center().y),
+                egui::Align2::LEFT_CENTER,
+                label,
+                egui::FontId::proportional(11.5),
+                ink,
+            );
+            if response.clicked() {
+                selected = value;
+            }
+            response.on_hover_text(label);
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, selected));
+    selected
 }
 
 /// A row of selectable tabs. The chosen tab is kept in the ui's memory under `id`, so it survives frames.
