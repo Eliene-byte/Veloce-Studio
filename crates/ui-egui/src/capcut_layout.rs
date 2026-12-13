@@ -34,7 +34,7 @@ pub struct Blocks {
     pub timeline: Rect,
 }
 
-/// Splits the body into the four blocks. Sizes never go negative, even for a body smaller than the gaps.
+/// Splits the body into navigation, library, preview, inspector and timeline regions. Sizes never go negative.
 pub fn blocks(body: Rect) -> Blocks {
     // Never invert the work area when the window is smaller than the nominal panel margins.
     let inset = GAP.min(body.width().max(0.0) * 0.5).min(body.height().max(0.0) * 0.5);
@@ -163,6 +163,11 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
         }
     });
     ui.data_mut(|d| d.insert_temp(id, selected));
+    if selected == LibraryTab::Captions {
+        app.ui.text_tab = "Captions".into();
+    } else if selected == LibraryTab::Text {
+        app.ui.text_tab = "Graphics".into();
+    }
     follow_tab_change(app, ui, id, selected);
 }
 
@@ -177,8 +182,8 @@ fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
     }
 }
 
-/// On a change of library tab: the 4K AI tab lists its presets by the search; leaving it clears that search,
-/// but only if the search still holds it, so a search the user typed is never overwritten.
+/// On a change of library tab, apply only category-specific searches and never overwrite a query the user typed.
+
 fn follow_tab_change(app: &mut VeloceApp, ui: &mut Ui, id: egui::Id, tab: LibraryTab) {
     let last_id = id.with("last");
     let last = ui.data(|d| d.get_temp::<LibraryTab>(last_id)).unwrap_or(tab);
