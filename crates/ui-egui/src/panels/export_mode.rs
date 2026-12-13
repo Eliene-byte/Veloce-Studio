@@ -1,7 +1,6 @@
-//! Export mode (header "Export"), laid out like Premiere 26: Destinations and the export queue on
-//! the left; the Media File settings in the middle (File Name, Location, Preset, Format, then the
-//! Video, Audio, Multiplexer, Captions, Effects and Metadata sections); the preview, Range,
-//! Scaling, the Summary with the estimated file size, and Send to Queue / Export on the right.
+//! Export mode: a clear three-step workspace with the render queue, export settings and live preview.
+//! The settings column contains the destination, preset, format and expandable video/audio/caption
+//! options; the preview column keeps range, scaling, summary and the final export actions together.
 //!
 //! Every setting lives in [`ExportUi`] (serde, `ui.inspect` / `ui.set {"export": {…}}`) and every
 //! action runs an engine command (`file.exportMedia`, `export.queue.*`, `export.presets.*`,
@@ -214,16 +213,14 @@ pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     }
     let before = settings_json(&app.ui.export.settings);
     let locked = are_settings_locked(app);
-    // Production's shares at a desktop window: a narrow Destinations sidebar, the preview column two fifths of the page.
-    // In a narrow window the sidebar stays a dock column wide, as production's fixed sidebar did, so its queue
-    // buttons keep their labels.
+    // Keep the queue compact and give the actual export settings the most room, with the preview
+    // large enough to verify the result before rendering.
     let sidebar = {
         let env = craft::ui::runtime::env::Env::of(ui);
         craft::ui::contract::LeastWidth::DockColumn.points(craft::ui::style::StyleCx::of_env(ui.ctx(), &env).tokens)
     };
-    // In a narrow window the settings form gives way, cut at its pane's edge, and the preview keeps its column, as
-    // production's did.
-    let columns = vec![ColumnWidth::fill_at_least(2.0, sidebar), ColumnWidth::fill(3.8).giving_way(), ColumnWidth::fill(4.0)];
+    // On smaller windows the settings column yields space first; the queue and preview remain accessible.
+    let columns = vec![ColumnWidth::fill_at_least(1.65, sidebar), ColumnWidth::fill(4.6).giving_way(), ColumnWidth::fill(3.75)];
     // The three panes stand apart as the edit page's docked panels do, a pane gap of the window's background between them.
     Grid::of_columns(columns).gap(Gap::Pane).fill().show(ui, |ui, _| {
         // The sidebar holds still, as production's: only the queue's list scrolls, and its Start Queue, Stop and Clear

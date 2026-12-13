@@ -19,6 +19,12 @@ pub static CAPCUT: AppIcons = AppIcons::new(
     &[
         // Barra de abas da Biblioteca (esquerda).
         ("media", include_bytes!("../../../assets/icons/media.svg")),
+        ("veloce_back", include_bytes!("../../../assets/icons/back.svg")),
+        ("veloce_forward", include_bytes!("../../../assets/icons/forward.svg")),
+        ("veloce_up", include_bytes!("../../../assets/icons/up.svg")),
+        ("veloce_list", include_bytes!("../../../assets/icons/list.svg")),
+        ("veloce_grid", include_bytes!("../../../assets/icons/grid.svg")),
+        ("veloce_settings", include_bytes!("../../../assets/icons/settings.svg")),
         ("audio", include_bytes!("../../../assets/icons/audio.svg")),
         ("text", include_bytes!("../../../assets/icons/text.svg")),
         ("stickers", include_bytes!("../../../assets/icons/stickers.svg")),
@@ -91,7 +97,7 @@ mod tests {
     #[test]
     fn the_alias_names_resolve_to_the_same_art() {
         install();
-        for name in ["veloce_audio", "veloce_text", "veloce_split", "veloce_undo", "veloce_redo", "veloce_link", "veloce_unlink", "veloce_marker", "veloce_play", "veloce_pause", "veloce_step_back", "veloce_step_forward"] {
+        for name in ["veloce_audio", "veloce_text", "veloce_split", "veloce_undo", "veloce_redo", "veloce_link", "veloce_unlink", "veloce_marker", "veloce_play", "veloce_pause", "veloce_step_back", "veloce_step_forward", "veloce_back", "veloce_forward", "veloce_up", "veloce_list", "veloce_grid", "veloce_settings"] {
             assert!(has_icon(&IconId::new(name)), "alias {name} is registered");
         }
     }

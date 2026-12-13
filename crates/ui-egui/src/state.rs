@@ -603,6 +603,9 @@ pub struct UiState {
     /// The header bar (Home, Import, Edit, Export, workspaces). An app that embeds Veloce Studio can hide it.
     #[serde(default = "shown")]
     pub show_header: bool,
+    /// The preview quality the player renders at (1/1, 1/2, 1/4). Not saved: a session opens at full quality.
+    #[serde(skip)]
+    pub preview_quality: crate::capcut::PreviewQuality,
     /// The status bar (hints, messages, job progress). An app that embeds Veloce Studio can hide it.
     #[serde(default = "shown")]
     pub show_status_bar: bool,
@@ -849,6 +852,7 @@ impl Default for UiState {
             effect_controls_split: 0.0,
             show_menu_bar: true,
             show_header: true,
+            preview_quality: crate::capcut::PreviewQuality::Full,
             show_status_bar: true,
             dark: true,
             status: String::new(),

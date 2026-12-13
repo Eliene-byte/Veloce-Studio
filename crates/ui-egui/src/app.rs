@@ -20,6 +20,11 @@ impl VeloceApp {
     /// directory. The theme store opens from the copy of the suite choice the preferences saved.
     pub fn new(session: Session, ctx: &egui::Context) -> Self {
         let frames = Arc::new(FrameServer::new(session.media.clone(), session.services.clone(), session.previews.clone(), FrameServer::default_workers()));
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            let cache_mb = veloce_platform::memory::effective_frame_cache_mb(session.prefs.memory.frame_cache_mb);
+            frames.set_cache_budget((cache_mb as usize).saturating_mul(1024 * 1024));
+        }
         Self::with_frames(session, frames, ctx)
     }
 

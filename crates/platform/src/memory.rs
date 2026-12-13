@@ -46,8 +46,8 @@ impl RamProfile {
     pub const fn cache_cap_mb(self) -> u32 {
         match self {
             Self::Survival2G => 96,
-            Self::Mid4G => 256,
-            Self::High8G => 900,
+            Self::Mid4G => 128,
+            Self::High8G => 192,
         }
     }
 
@@ -55,7 +55,8 @@ impl RamProfile {
     pub const fn tile_core(self) -> u32 {
         match self {
             Self::Survival2G => 128,
-            Self::Mid4G | Self::High8G => 256,
+            Self::Mid4G => 256,
+            Self::High8G => 128,
         }
     }
 
@@ -63,7 +64,8 @@ impl RamProfile {
     pub const fn tile_margin(self) -> u32 {
         match self {
             Self::Survival2G => 8,
-            Self::Mid4G | Self::High8G => 16,
+            Self::Mid4G => 16,
+            Self::High8G => 8,
         }
     }
 
@@ -77,8 +79,21 @@ impl RamProfile {
     pub const fn pool_buffers(self) -> usize {
         match self {
             Self::Survival2G => 2,
-            Self::Mid4G | Self::High8G => 4,
+            Self::Mid4G | Self::High8G => 2,
         }
+    }
+}
+
+/// Recommended concurrent decoder limits for the machine's physical RAM.
+pub const fn decoder_limits_for_ram(total_bytes: u64) -> (usize, usize) {
+    if total_bytes != 0 && total_bytes <= 3 * GIB {
+        (1, 2)
+    } else if total_bytes == 0 || total_bytes <= 10 * GIB {
+        (2, 4)
+    } else if total_bytes <= 20 * GIB {
+        (3, 6)
+    } else {
+        (4, 8)
     }
 }
 
@@ -111,12 +126,7 @@ fn query_total_physical_memory() -> Option<u64> {
     /// `CREATE_NO_WINDOW`: the query runs without flashing a console window.
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let output = std::process::Command::new("powershell")
-        .args([
-            "-NoProfile",
-            "-NonInteractive",
-            "-Command",
-            "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory",
-        ])
+        .args(["-NoProfile", "-NonInteractive", "-Command", "(Get-CimInstance -ClassName Win32_ComputerSystem).TotalPhysicalMemory"])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
@@ -156,7 +166,7 @@ pub fn memory_profile() -> Option<RamProfile> {
 /// Compute a recommended GOP frame cache budget (in bytes) for a machine of `total_bytes` RAM.
 ///
 /// The base is 1 GiB, scaled up on large machines as before. The result is then capped by the RAM profile
-/// (96 MB on the survival profile, 256 MB on the mid profile, 900 MB above that). On 32-bit targets, or when the
+/// (96 MB on the survival profile, 128 MB on the mid profile, 192 MB above that). On 32-bit targets, or when the
 /// RAM is unknown, the frame budget default applies.
 pub fn default_frame_budget_for_ram(total_bytes: u64) -> usize {
     if usize::BITS <= 32 {
@@ -182,10 +192,15 @@ pub fn frame_cache_cap_mb(total_bytes: u64) -> Option<u32> {
     RamProfile::from_total_bytes(total_bytes).map(RamProfile::cache_cap_mb)
 }
 
-/// The preview cache budget (MB) to actually use: the user's setting, capped by the RAM profile when the host
-/// reports its RAM. Without a report the setting is used unchanged.
+/// The preview cache budget (MB) to actually use for an explicit RAM amount.
+/// Unknown RAM gets the conservative 192 MB desktop ceiling.
+pub fn effective_frame_cache_mb_for_ram(user_mb: u32, total_bytes: u64) -> u32 {
+    frame_cache_cap_mb(total_bytes).map_or(user_mb.min(192), |cap| user_mb.min(cap))
+}
+
+/// The preview cache budget (MB) to actually use: the user's setting, capped by the detected RAM tier.
 pub fn effective_frame_cache_mb(user_mb: u32) -> u32 {
-    memory_profile().map_or(user_mb, |profile| user_mb.min(profile.cache_cap_mb()))
+    effective_frame_cache_mb_for_ram(user_mb, total_physical_memory().unwrap_or(0))
 }
 
 #[cfg(test)]
@@ -206,6 +221,16 @@ mod tests {
     }
 
     #[test]
+    fn decoder_limits_scale_with_physical_ram() {
+        assert_eq!(decoder_limits_for_ram(2 * GIB), (1, 2));
+        assert_eq!(decoder_limits_for_ram(4 * GIB), (2, 4));
+        assert_eq!(decoder_limits_for_ram(8 * GIB), (2, 4));
+        assert_eq!(decoder_limits_for_ram(16 * GIB), (3, 6));
+        assert_eq!(decoder_limits_for_ram(32 * GIB), (4, 8));
+        assert_eq!(decoder_limits_for_ram(0), (2, 4));
+    }
+
+    #[test]
     fn survival_profile_has_the_96_mb_cache_and_128_tiles() {
         let p = RamProfile::Survival2G;
         assert_eq!(p.cache_cap_mb(), 96);
@@ -215,10 +240,15 @@ mod tests {
     }
 
     #[test]
-    fn mid_and_high_profiles_keep_256_tiles_and_native_preview() {
-        for (p, cap) in [(RamProfile::Mid4G, 256), (RamProfile::High8G, 900)] {
+    fn mid_and_high_profiles_use_bounded_tiles_and_native_preview() {
+        for (p, cap) in [(RamProfile::Mid4G, 128), (RamProfile::High8G, 192)] {
             assert_eq!(p.cache_cap_mb(), cap);
-            assert_eq!((p.tile_core(), p.tile_margin()), (256, 16));
+            if p == RamProfile::Mid4G {
+                assert_eq!((p.tile_core(), p.tile_margin()), (256, 16));
+            } else {
+                assert_eq!((p.tile_core(), p.tile_margin()), (128, 8));
+                assert_eq!(p.pool_buffers(), 2);
+            }
             assert!(!p.starts_at_quarter());
         }
     }
@@ -233,12 +263,22 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(0), 1 << 30);
         // 2 GB survival profile: 96 MB.
         assert_eq!(default_frame_budget_for_ram(2 * GIB), 96 << 20);
-        // 4 GB mid profile: 256 MB.
-        assert_eq!(default_frame_budget_for_ram(4 * GIB), 256 << 20);
-        // 8 GB and up: 900 MB, never more.
-        assert_eq!(default_frame_budget_for_ram(8 * GIB), 900 << 20);
-        assert_eq!(default_frame_budget_for_ram(16 * GIB), 900 << 20);
-        assert_eq!(default_frame_budget_for_ram(64 * GIB), 900 << 20);
+        // 4 GB mid profile: 128 MB.
+        assert_eq!(default_frame_budget_for_ram(4 * GIB), 128 << 20);
+        // 8 GB and up: 192 MB, never more.
+        assert_eq!(default_frame_budget_for_ram(8 * GIB), 192 << 20);
+        assert_eq!(default_frame_budget_for_ram(16 * GIB), 192 << 20);
+        assert_eq!(default_frame_budget_for_ram(64 * GIB), 192 << 20);
+    }
+
+    #[test]
+    fn effective_preview_cache_respects_ram_and_user_limits() {
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 2 * GIB), 96);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 4 * GIB), 128);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 8 * GIB), 192);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 32 * GIB), 192);
+        assert_eq!(effective_frame_cache_mb_for_ram(64, 8 * GIB), 64);
+        assert_eq!(effective_frame_cache_mb_for_ram(1536, 0), 192);
     }
 
     #[test]
@@ -246,11 +286,11 @@ mod tests {
         assert_eq!(frame_cache_cap_mb(0), None);
         assert_eq!(frame_cache_cap_mb(2 * GIB), Some(96));
         assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES), Some(96));
-        assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(256));
-        assert_eq!(frame_cache_cap_mb(4 * GIB), Some(256));
-        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(256));
-        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(900));
-        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(900));
-        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(900));
+        assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(128));
+        assert_eq!(frame_cache_cap_mb(4 * GIB), Some(128));
+        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(128));
+        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(192));
+        assert_eq!(frame_cache_cap_mb(8 * GIB), Some(192));
+        assert_eq!(frame_cache_cap_mb(16 * GIB), Some(192));
     }
 }

@@ -139,11 +139,14 @@ where
     let stop = Arc::new(AtomicBool::new(false));
     {
         let (ring, skip, stop) = (ring.clone(), skip.clone(), stop.clone());
+        // One block of audio is the time the device takes to drain it: a full ring is rechecked once per block,
+        // not every 2 ms (about 500 wake-ups a second on a slow processor).
+        let idle = Duration::from_secs_f64(BLOCK_FRAMES as f64 / f64::from(sample_rate.max(1))).max(Duration::from_millis(2));
         let body = move || {
             let mut cursor = start + BLOCK_FRAMES as i64;
             while !stop.load(Ordering::Acquire) {
                 if ring.len() + block.len() > lead * ch {
-                    std::thread::sleep(Duration::from_millis(2));
+                    std::thread::sleep(idle);
                     continue;
                 }
                 cursor += skip.swap(0, Ordering::AcqRel) as i64;

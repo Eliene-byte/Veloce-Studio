@@ -1,0 +1,58 @@
+name: Stability checks
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main, "arena/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stability-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_MIN_STACK: "8388608"
+
+jobs:
+  rust-quality:
+    name: Format, compile and UI tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+
+      - name: System dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libxkbcommon-dev libwayland-dev libgtk-3-dev libasound2-dev \
+            libssl-dev pkg-config libclang-dev cmake fonts-noto-color-emoji
+
+      - name: Install stable Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Cargo
+        uses: Swatinem/rust-cache@v2
+
+      # Check every Rust file touched by the memory/cache optimization.
+      - name: Check formatting for optimized Rust modules
+        run: rustfmt --edition 2024 --check --config skip_children=true crates/platform/src/memory.rs crates/platform/src/lib.rs crates/codecs/src/gop.rs crates/codecs/src/gop/tests.rs crates/codecs/src/lib.rs crates/media/src/cache.rs crates/ui-egui/src/app.rs crates/engine/src/settings/prefs.rs
+      # Whisper and neural voice models are validated in dedicated feature/release jobs.
+      - name: Compile desktop app without optional model downloads
+        run: cargo check --locked -p veloce-studio --no-default-features
+
+      - name: Run UI library tests
+        run: cargo test --locked -p veloce-ui-egui --lib
+
+      - name: Run engine library tests
+        run: cargo test --locked -p veloce-engine --lib

@@ -297,9 +297,9 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
     // The first row never wraps: the path field gives way to the controls after it.
     Row::new().fill_width().show(ui, |ui, _| {
         for (icon, id, tip, enabled) in [
-            ("chevron_left", "back", tl!("Go Back"), !app.session.browser.back.is_empty()),
-            ("chevron_right", "forward", tl!("Go Forward"), !app.session.browser.forward.is_empty()),
-            ("arrow_up", "up", tl!("Up One Level"), mb::parent(&dir).is_some()),
+            ("veloce_back", "back", tl!("Go Back"), !app.session.browser.back.is_empty()),
+            ("veloce_forward", "forward", tl!("Go Forward"), !app.session.browser.forward.is_empty()),
+            ("veloce_up", "up", tl!("Up One Level"), mb::parent(&dir).is_some()),
         ] {
             let button = IconButton::new(IconId::new(icon)).label(tip).enabled(enabled).automation_key(format!("mediaBrowser.{id}")).show(ui);
             if button.clicks > 0 {
@@ -340,12 +340,67 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
             exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": kind}));
         }
         let views = [
-            MenuEntry::new("list".to_owned(), tl!("List View")).icon(IconId::new("list")).full_key("mediaBrowser.view.list"),
-            MenuEntry::new("thumbnails".to_owned(), tl!("Thumbnail View")).icon(IconId::new("grid")).full_key("mediaBrowser.view.thumbnails"),
+            MenuEntry::new("list".to_owned(), tl!("List View")).icon(IconId::new("veloce_list")).full_key("mediaBrowser.view.list"),
+            MenuEntry::new("thumbnails".to_owned(), tl!("Thumbnail View")).icon(IconId::new("veloce_grid")).full_key("mediaBrowser.view.thumbnails"),
         ];
         let view = Segmented::new(tl!("View"), Bind::given(prefs.view.clone()), &views).show(ui);
         if let Some(view) = view.value() {
             exec(app, ctx, "mediaBrowser.settings", json!({"view": view}));
+        }
+    });
+    // Fast category chips, similar to CapCut's media library filters. They reuse the
+    // existing engine preference, so list and thumbnail views stay in sync.
+    Row::new().fill_width().wrap(true).show(ui, |ui, _| {
+        use craft::behavior::IconId;
+        use craft::ui::primitives::{IconSpec, paint_icon};
+        use craft::ui::runtime::env::Env;
+        use craft::ui::style::DataColor;
+
+        let env = Env::of(ui);
+        for (key, label, glyph) in [
+            ("all", tl!("All Supported Files"), "media"),
+            ("video", tl!("Video Files"), "media"),
+            ("audio", tl!("Audio Files"), "veloce_audio"),
+            ("image", tl!("Still Images"), "media"),
+            ("project", tl!("Projects and Interchange"), "presets"),
+            ("caption", tl!("Captions"), "veloce_text"),
+        ] {
+            let selected = prefs.file_types == key;
+            let color = if selected { crate::capcut::ACCENT } else { ui.visuals().text_color() };
+            let fill = if selected {
+                egui::Color32::from_rgb(0x2A, 0x2A, 0x32)
+            } else {
+                egui::Color32::from_rgb(0x23, 0x23, 0x28)
+            };
+            let stroke = if selected {
+                egui::Stroke::new(1.0, crate::capcut::ACCENT)
+            } else {
+                egui::Stroke::new(1.0, egui::Color32::from_rgb(0x35, 0x35, 0x3C))
+            };
+            let galley = ui.painter().layout_no_wrap(
+                label.to_string(),
+                egui::FontId::proportional(11.5),
+                color,
+            );
+            let size = egui::vec2(galley.size().x + 34.0, 28.0);
+            let (rect, response) = ui.allocate_exact_size(size, egui::Sense::click());
+            ui.painter().rect_filled(rect, 6.0, fill);
+            ui.painter().rect_stroke(rect, 6.0, stroke, egui::StrokeKind::Inside);
+            let icon_rect = egui::Rect::from_center_size(
+                egui::pos2(rect.left() + 13.0, rect.center().y),
+                egui::Vec2::splat(14.0),
+            );
+            let icon = IconSpec::svg(IconId::new(glyph)).data_color(DataColor::new(color));
+            paint_icon(ui.painter(), &env.tokens, env.direction, icon_rect, &icon);
+            ui.painter().galley(
+                egui::pos2(icon_rect.right() + 5.0, rect.center().y - galley.size().y * 0.5),
+                galley,
+                color,
+            );
+            if response.clicked() {
+                exec(app, ctx, "mediaBrowser.settings", json!({"fileTypes": key}));
+            }
+            response.on_hover_text(label);
         }
     });
     Row::new().fill_width().wrap(true).show(ui, |ui, _| {
@@ -354,7 +409,7 @@ fn toolbar(app: &mut VeloceApp, ui: &mut egui::Ui, ctx: &egui::Context, dir: &st
         if edit.value().is_some() {
             exec(app, ctx, "project.ingestSettings", json!({"enabled": ingest}));
         }
-        let settings = IconButton::new(IconId::new("settings"))
+        let settings = IconButton::new(IconId::new("veloce_settings"))
             .label(tl!("Open Ingest Settings"))
             .size(ControlSize::Sm)
             .automation_key("mediaBrowser.ingestSettings")
