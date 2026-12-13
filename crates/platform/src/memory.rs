@@ -84,6 +84,17 @@ impl RamProfile {
     }
 }
 
+/// Recommended concurrent decoder limits for the machine's physical RAM.
+pub const fn decoder_limits_for_ram(total_bytes: u64) -> (usize, usize) {
+    if total_bytes == 0 || total_bytes <= 10 * GIB {
+        (2, 4)
+    } else if total_bytes <= 20 * GIB {
+        (3, 6)
+    } else {
+        (4, 8)
+    }
+}
+
 /// Query the host machine's total physical memory in bytes, if available. The query runs once and the answer is
 /// kept for the process.
 ///
