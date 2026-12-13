@@ -225,10 +225,10 @@ pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui) {
     Grid::of_columns(columns).gap(Gap::Pane).fill().show(ui, |ui, _| {
         // The sidebar holds still, as production's: only the queue's list scrolls, and its Start Queue, Stop and Clear
         // Finished stand at the sidebar's foot.
-        Stack::new().label(tl!("Export Queue")).surface(SurfaceKind::Panel).pad(Pad::Regular).fill().show(ui, |ui, _| queue_column(app, ui));
+        Stack::new().label(tl!("Destinations")).surface(SurfaceKind::Panel).pad(Pad::Regular).fill().show(ui, |ui, _| queue_column(app, ui));
         // The settings and the preview stand off their panes' edges as production's did (14 px): the control pad
         // inside the panel's own.
-        Panel::new(tl!("Export Settings")).enabled(!locked).show(ui, |ui, _| {
+        Panel::new(tl!("Media File")).enabled(!locked).show(ui, |ui, _| {
             if sequence.is_some() {
                 Stack::new().pad(Pad::Control).fill_width().show(ui, |ui, _| settings_column(app, ui));
             } else {
