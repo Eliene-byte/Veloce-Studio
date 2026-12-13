@@ -21,7 +21,7 @@ const RADIUS_BLOCK: f32 = 8.0;
 const GAP: f32 = 6.0;
 /// Inner padding keeps more room for actual editing controls on small screens.
 const INSET: f32 = 8.0;
-/// CapCut-like balance: the timeline gets enough height for several visible tracks.
+/// CapCut-like balance: the upper workspace gets 64%; the timeline keeps the remaining 36%.
 const UPPER_SHARE: f32 = 0.64;
 
 /// The five panel rectangles of the layout.
@@ -277,7 +277,7 @@ mod tests {
     }
 
     #[test]
-    fn the_timeline_gets_sixty_four_percent_of_the_vertical_space() {
+    fn the_upper_workspace_gets_sixty_four_percent_of_the_vertical_space() {
         let body = Rect::from_min_size(Pos2::ZERO, Vec2::new(1366.0, 768.0));
         let b = blocks(body);
         let available = b.library.height() + b.timeline.height();
