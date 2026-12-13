@@ -332,7 +332,7 @@ static BUDGET_UPDATE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 /// Clamp a candidate pool frame budget (in bytes) and calculate the matching per-stream budget.
 pub fn clamp_frame_budgets(bytes: usize) -> (usize, usize) {
-    let min_pool = 256 << 20;
+    let min_pool = 96 << 20;
     let max_pool = (4u64 << 30).min(usize::MAX as u64) as usize;
     let pool = bytes.clamp(min_pool, max_pool);
     // Maintain standard per-stream cache budget at 384 MiB base (clamped up to 3/8 of pool)
