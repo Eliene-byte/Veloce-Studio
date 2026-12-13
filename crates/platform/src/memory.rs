@@ -47,7 +47,7 @@ impl RamProfile {
         match self {
             Self::Survival2G => 96,
             Self::Mid4G => 256,
-            Self::High8G => 900,
+            Self::High8G => 384,
         }
     }
 
@@ -55,7 +55,8 @@ impl RamProfile {
     pub const fn tile_core(self) -> u32 {
         match self {
             Self::Survival2G => 128,
-            Self::Mid4G | Self::High8G => 256,
+            Self::Mid4G => 256,
+            Self::High8G => 128,
         }
     }
 
@@ -63,7 +64,8 @@ impl RamProfile {
     pub const fn tile_margin(self) -> u32 {
         match self {
             Self::Survival2G => 8,
-            Self::Mid4G | Self::High8G => 16,
+            Self::Mid4G => 16,
+            Self::High8G => 8,
         }
     }
 
@@ -77,7 +79,7 @@ impl RamProfile {
     pub const fn pool_buffers(self) -> usize {
         match self {
             Self::Survival2G => 2,
-            Self::Mid4G | Self::High8G => 4,
+            Self::Mid4G | Self::High8G => 2,
         }
     }
 }
@@ -156,7 +158,7 @@ pub fn memory_profile() -> Option<RamProfile> {
 /// Compute a recommended GOP frame cache budget (in bytes) for a machine of `total_bytes` RAM.
 ///
 /// The base is 1 GiB, scaled up on large machines as before. The result is then capped by the RAM profile
-/// (96 MB on the survival profile, 256 MB on the mid profile, 900 MB above that). On 32-bit targets, or when the
+/// (96 MB on the survival profile, 256 MB on the mid profile, 384 MB above that). On 32-bit targets, or when the
 /// RAM is unknown, the frame budget default applies.
 pub fn default_frame_budget_for_ram(total_bytes: u64) -> usize {
     if usize::BITS <= 32 {
@@ -216,9 +218,14 @@ mod tests {
 
     #[test]
     fn mid_and_high_profiles_keep_256_tiles_and_native_preview() {
-        for (p, cap) in [(RamProfile::Mid4G, 256), (RamProfile::High8G, 900)] {
+        for (p, cap) in [(RamProfile::Mid4G, 256), (RamProfile::High8G, 384)] {
             assert_eq!(p.cache_cap_mb(), cap);
-            assert_eq!((p.tile_core(), p.tile_margin()), (256, 16));
+            if p == RamProfile::Mid4G {
+                assert_eq!((p.tile_core(), p.tile_margin()), (256, 16));
+            } else {
+                assert_eq!((p.tile_core(), p.tile_margin()), (128, 8));
+                assert_eq!(p.pool_buffers(), 2);
+            }
             assert!(!p.starts_at_quarter());
         }
     }
@@ -235,8 +242,8 @@ mod tests {
         assert_eq!(default_frame_budget_for_ram(2 * GIB), 96 << 20);
         // 4 GB mid profile: 256 MB.
         assert_eq!(default_frame_budget_for_ram(4 * GIB), 256 << 20);
-        // 8 GB and up: 900 MB, never more.
-        assert_eq!(default_frame_budget_for_ram(8 * GIB), 900 << 20);
+        // 8 GB and up: 384 MB, never more.
+        assert_eq!(default_frame_budget_for_ram(8 * GIB), 384 << 20);
         assert_eq!(default_frame_budget_for_ram(16 * GIB), 900 << 20);
         assert_eq!(default_frame_budget_for_ram(64 * GIB), 900 << 20);
     }
@@ -249,7 +256,7 @@ mod tests {
         assert_eq!(frame_cache_cap_mb(SURVIVAL_MAX + OS_RESERVED_BYTES + 1), Some(256));
         assert_eq!(frame_cache_cap_mb(4 * GIB), Some(256));
         assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES), Some(256));
-        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(900));
+        assert_eq!(frame_cache_cap_mb(MID_MAX + OS_RESERVED_BYTES + 1), Some(384));
         assert_eq!(frame_cache_cap_mb(8 * GIB), Some(900));
         assert_eq!(frame_cache_cap_mb(16 * GIB), Some(900));
     }
