@@ -473,10 +473,7 @@ impl Pool {
     fn trim_decoders(&self, me: &Shared) -> Vec<Box<dyn VideoDecoder>> {
         let mut released = Vec::new();
         // first the caches idle for long, down to the cap; then those a burst has left behind
-        for (idle, cap) in [
-            (self.idle, self.max_decoders.load(Ordering::Relaxed)),
-            (self.recent, self.hard_decoders.load(Ordering::Relaxed)),
-        ] {
+        for (idle, cap) in [(self.idle, self.max_decoders.load(Ordering::Relaxed)), (self.recent, self.hard_decoders.load(Ordering::Relaxed))] {
             if self.decoders.load(Ordering::Relaxed) <= cap {
                 continue;
             }
