@@ -235,7 +235,8 @@ jobs:
           cp "$BIN" "$BUILD/$PORT/veloce-studio"
           cp README.md "$BUILD/$PORT/"
           if [ -d assets ]; then cp -r assets "$BUILD/$PORT/assets"; fi
-          tar -C "$BUILD" -czf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" "$PORT"
+          # The archive is written by absolute path: `-C` changes directory, so a relative path would land inside $BUILD.
+          tar -C "$BUILD" -czf "$GITHUB_WORKSPACE/$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" "$PORT"
 
           # Debian package: files from the repo's own desktop entry and MIME definition, renamed to veloce-studio.
           D="$BUILD/deb"
@@ -275,7 +276,9 @@ jobs:
           dpkg-deb --build --root-owner-group "$D" "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
 
           dpkg-deb -I "$RELEASE/Veloce-Studio-v$VERSION-Linux-amd64.deb"
-          tar -tzf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" | head -20
+          # List into a file first: `| head` closes the pipe early and, under pipefail, tar fails with a write error.
+          tar -tzf "$RELEASE/Veloce-Studio-v$VERSION-Linux-x64-Portable.tar.gz" > "$BUILD/listing.txt"
+          head -n 20 "$BUILD/listing.txt"
           ls -la "$RELEASE"
 
       - name: Enviar artefatos do Linux
@@ -404,6 +407,8 @@ jobs:
           mkdir -p release-assets build/web
           rm -rf build/web/Veloce-Studio-Web
           cp -r target/web/dist build/web/Veloce-Studio-Web
+          # Double-click launchers for Windows: a local server with no Python needed.
+          cp packaging/web/ABRIR-VELOCE-WEB.bat packaging/web/ABRIR-VELOCE-WEB.ps1 build/web/Veloce-Studio-Web/
           (cd build/web && zip -qr "$GITHUB_WORKSPACE/release-assets/Veloce-Studio-v$VERSION-Web-WASM.zip" Veloce-Studio-Web)
           unzip -l "release-assets/Veloce-Studio-v$VERSION-Web-WASM.zip" | tail -5
 
