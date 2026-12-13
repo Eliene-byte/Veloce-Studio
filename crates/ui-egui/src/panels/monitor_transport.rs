@@ -156,7 +156,7 @@ mod tests {
         let program_before = settings(&program, Which::Program).hidden;
         let mut edit = settings(&source, Which::Source);
         edit.hidden.retain(|b| *b != B::MarkIn);
-        edit.hidden.push(B::StepBack);
+        edit.hidden.push(entries(Which::Source).into_iter().find(|(_, id)| *id == "src.stepBack").expect("source step-back entry").0);
         let changed = hidden_ids(&source, &edit, Which::Source);
         assert_eq!(changed, ["future.x", "src.goIn", "src.stepBack"]);
         assert_eq!(settings(&program, Which::Program).hidden, program_before);
