@@ -147,11 +147,21 @@ fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
         ] {
             let active = selected == tab;
             let response = ui.add_sized(
-                [ui.available_width().max(42.0), 42.0],
+                [ui.available_width().max(42.0), 38.0],
                 egui::Button::new(egui::RichText::new(label).color(if active { ACCENT } else { TEXT_DIM }))
                     .fill(if active { Color32::from_rgb(0x2A, 0x2A, 0x32) } else { Color32::TRANSPARENT })
                     .stroke(egui::Stroke::NONE),
             );
+            if response.hovered() && !active {
+                ui.painter().rect_filled(response.rect, 5.0, Color32::from_rgb(0x24, 0x24, 0x2A));
+            }
+            if active {
+                let marker = Rect::from_min_size(
+                    response.rect.left_top() + egui::vec2(2.0, 8.0),
+                    Vec2::new(3.0, (response.rect.height() - 16.0).max(0.0)),
+                );
+                ui.painter().rect_filled(marker, 2.0, ACCENT);
+            }
             if response.clicked() { selected = tab; }
         }
     });
