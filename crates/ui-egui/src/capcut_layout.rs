@@ -27,6 +27,7 @@ const UPPER_SHARE: f32 = 0.64;
 /// The four block rectangles of the layout.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Blocks {
+    pub navigation: Rect,
     pub library: Rect,
     pub player: Rect,
     pub inspector: Rect,
@@ -39,12 +40,13 @@ pub fn blocks(body: Rect) -> Blocks {
     let usable_h = (area.height() - GAP).max(0.0);
     let upper_h = usable_h * UPPER_SHARE;
     let lower_h = usable_h - upper_h;
-    let usable_w = (area.width() - 2.0 * GAP).max(0.0);
+    let rail_w = 64.0_f32.min(area.width() * 0.10).max(48.0_f32.min(area.width()));
+    let usable_w = (area.width() - rail_w - 3.0 * GAP).max(0.0);
     // Keep the preview dominant at every size. Narrow laptop windows give the library a little
     // more room for readable filenames; wide displays give most extra space to the preview.
-    let (library_share, player_share) = if usable_w < 1_000.0 {
+    let (library_share, player_share) = if usable_w < 900.0 {
         (0.36, 0.39)
-    } else if usable_w > 1_500.0 {
+    } else if usable_w > 1_350.0 {
         (0.27, 0.49)
     } else {
         (0.30, 0.44)
@@ -53,17 +55,19 @@ pub fn blocks(body: Rect) -> Blocks {
     let player_w = usable_w * player_share;
     let inspector_w = usable_w - library_w - player_w;
     let top = area.top();
-    let library = Rect::from_min_size(Pos2::new(area.left(), top), Vec2::new(library_w, upper_h));
+    let navigation = Rect::from_min_size(Pos2::new(area.left(), top), Vec2::new(rail_w, upper_h));
+    let library = Rect::from_min_size(Pos2::new(navigation.right() + GAP, top), Vec2::new(library_w, upper_h));
     let player = Rect::from_min_size(Pos2::new(library.right() + GAP, top), Vec2::new(player_w, upper_h));
     let inspector = Rect::from_min_size(Pos2::new(player.right() + GAP, top), Vec2::new(inspector_w, upper_h));
     let timeline = Rect::from_min_size(Pos2::new(area.left(), top + upper_h + GAP), Vec2::new(area.width(), lower_h));
-    Blocks { library, player, inspector, timeline }
+    Blocks { navigation, library, player, inspector, timeline }
 }
 
 /// Draws the edit layout into `body`.
 pub fn show(app: &mut VeloceApp, ui: &mut Ui, body: Rect) {
     ui.painter().rect_filled(body, 0.0, CANVAS);
     let b = blocks(body);
+    block(ui, b.navigation, "capcut-navigation", |ui, _| navigation(app, ui));
     block(ui, b.library, "capcut-library", |ui, rect| library(app, ui, rect));
     block(ui, b.player, "capcut-player", |ui, rect| {
         panels::monitor::show(app, ui, rect, panels::monitor::Which::Program);
@@ -106,21 +110,40 @@ enum InspectorTab {
     Audio,
 }
 
-fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
+fn selected_library_tab(ui: &Ui) -> LibraryTab {
+    ui.data(|d| d.get_temp::<LibraryTab>(egui::Id::new("capcut.library.tab"))).unwrap_or_default()
+}
+
+/// Compact tool rail, like CapCut's left navigation. It uses text-only controls so it stays crisp
+/// at low DPI and does not require loading extra icon textures.
+fn navigation(app: &mut VeloceApp, ui: &mut Ui) {
     let id = egui::Id::new("capcut.library.tab");
-    let tab = tab_row(
-        ui,
-        id,
-        &[
+    let mut selected = selected_library_tab(ui);
+    ui.vertical_centered(|ui| {
+        ui.add_space(4.0);
+        for (tab, label) in [
             (LibraryTab::Media, "Mídia"),
-            (LibraryTab::Effects, "Presets & Efeitos"),
-            (LibraryTab::Text, "Texto"),
-            (LibraryTab::Ai4k, "4K AI"),
             (LibraryTab::Audio, "Áudio"),
-        ],
-        LibraryTab::Media,
-    );
-    follow_tab_change(app, ui, id, tab);
+            (LibraryTab::Text, "Texto"),
+            (LibraryTab::Effects, "Efeitos"),
+            (LibraryTab::Ai4k, "4K AI"),
+        ] {
+            let active = selected == tab;
+            let response = ui.add_sized(
+                [ui.available_width().max(42.0), 42.0],
+                egui::Button::new(egui::RichText::new(label).color(if active { ACCENT } else { TEXT_DIM }))
+                    .fill(if active { Color32::from_rgb(0x2A, 0x2A, 0x32) } else { Color32::TRANSPARENT })
+                    .stroke(egui::Stroke::NONE),
+            );
+            if response.clicked() { selected = tab; }
+        }
+    });
+    ui.data_mut(|d| d.insert_temp(id, selected));
+    follow_tab_change(app, ui, id, selected);
+}
+
+fn library(app: &mut VeloceApp, ui: &mut Ui, rect: Rect) {
+    let tab = selected_library_tab(ui);
     match tab {
         LibraryTab::Media => panels::media_browser::show(app, ui),
         LibraryTab::Effects => panels::effects::show(app, ui, rect),
@@ -195,10 +218,12 @@ mod tests {
     fn blocks_stay_inside_the_body_and_do_not_overlap_horizontally() {
         let body = Rect::from_min_size(Pos2::new(0.0, 42.0), Vec2::new(1600.0, 900.0));
         let b = blocks(body);
-        for r in [b.library, b.player, b.inspector, b.timeline] {
+        for r in [b.navigation, b.library, b.player, b.inspector, b.timeline] {
             assert!(inside(body, r), "block {r:?} leaves the body");
             assert!(r.width() >= 0.0 && r.height() >= 0.0);
         }
+        assert!(inside(body, b.navigation));
+        assert!(b.navigation.right() + GAP <= b.library.left() + 1e-3);
         assert!(b.library.right() + GAP <= b.player.left() + 1e-3);
         assert!(b.player.right() + GAP <= b.inspector.left() + 1e-3);
     }
@@ -222,7 +247,7 @@ mod tests {
         assert!((b.library.width() / usable - 0.36).abs() < 1e-3);
         assert!((b.player.width() / usable - 0.39).abs() < 1e-3);
         assert!((b.inspector.width() / usable - 0.25).abs() < 1e-3);
-        assert!(inside(body, b.library) && inside(body, b.player) && inside(body, b.inspector) && inside(body, b.timeline));
+        assert!(inside(body, b.navigation) && inside(body, b.library) && inside(body, b.player) && inside(body, b.inspector) && inside(body, b.timeline));
     }
 
     #[test]
