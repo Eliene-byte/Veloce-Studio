@@ -1,6 +1,6 @@
-//! The header bar in the CapCut layout: Home, Undo and Redo at the start; the document title centred, with
-//! its save state; the preview quality, Export and full screen at the end. The Premiere mode tabs, the workspace
-//! switcher, Discord and the quick actions are gone. The progress of a job shows in the status bar.
+//! The header bar in the Veloce layout: Home, Undo and Redo at the start; the document title centred, with
+//! its save state; the preview quality, Export and full screen at the end. A compact application menu sits below
+//! the title bar and reuses the full command model, shortcuts and automation.
 
 use std::cell::RefCell;
 
@@ -51,8 +51,9 @@ pub fn show(app: &mut VeloceApp, ui: &mut egui::Ui, _cx: &mut BodyCx<'_>) {
     }
     // Keep the full command catalog visible as a compact application menu, below the title bar.
     // The same model also feeds native menus, shortcuts and automation; this only restores its desktop presentation.
-    if app.borrow().ui.show_menu_bar {
-        MenuBarUi::new(&app.borrow().menu_bar).show(ui);
+    let guard = app.borrow();
+    if guard.ui.show_menu_bar {
+        MenuBarUi::new(&guard.menu_bar).show(ui);
     }
 }
 
