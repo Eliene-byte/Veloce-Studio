@@ -33,16 +33,16 @@ use serde_json::json;
 use crate::VeloceApp;
 use recent::RecentAction;
 
-/// A source card's picture is this many glyphs (the large thumbnail step) wide: production's cards were about 260
-/// points wide, the picture the card's roomy padding in from each side.
-const SOURCE_CARD_GLYPHS: f32 = 5.0;
+/// A source card's picture is this many glyphs (the large thumbnail step) wide. A slightly tighter card width
+/// leaves the recent-project section visible sooner on ordinary laptop displays.
+const SOURCE_CARD_GLYPHS: f32 = 4.5;
 
 /// A card's picture is a 16:9 frame, the shape of the Demo project's poster, so the poster fills it; the other cards
 /// stand their glyph at the frame's top.
 const SOURCE_CARD_ASPECT: f32 = 16.0 / 9.0;
 
-/// A glyph card's glyph is this share of its picture's height, so it stands near the Demo project's poster in size.
-const SOURCE_GLYPH_SHARE: f32 = 0.62;
+/// A glyph card's glyph is this share of its picture's height, keeping New/Open visually prominent beside the Demo poster.
+const SOURCE_GLYPH_SHARE: f32 = 0.68;
 
 /// The community footer: the ArtCraft wordmark, the Discord call to action and the other links on one centred line.
 /// Where the line does not fit at its links' gap it keeps one line at the tight gap rather than wrapping. Returns the
