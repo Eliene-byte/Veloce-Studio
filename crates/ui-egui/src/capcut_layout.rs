@@ -11,10 +11,10 @@ use egui::{Color32, Pos2, Rect, Stroke, Ui, Vec2};
 
 /// The canvas behind the blocks (#0A0B0E).
 const CANVAS: Color32 = Color32::from_rgb(0x0A, 0x0B, 0x0E);
-/// The translucent glass of every block: rgba(22, 24, 30, 228).
-const GLASS: Color32 = Color32::from_rgba_unmultiplied(22, 24, 30, 228);
-/// The luminous edge of every block: rgba(255, 255, 255, 20), 1 px.
-const EDGE: Color32 = Color32::from_rgba_unmultiplied(255, 255, 255, 20);
+/// The translucent glass of every block: rgba(22, 24, 30, 228), premultiplied for a const.
+const GLASS: Color32 = Color32::from_rgba_premultiplied(20, 21, 27, 228);
+/// The luminous edge of every block: rgba(255, 255, 255, 20), 1 px, premultiplied for a const.
+const EDGE: Color32 = Color32::from_rgba_premultiplied(20, 20, 20, 20);
 /// Corner radius of every block.
 const RADIUS_BLOCK: f32 = 12.0;
 /// Space between blocks and around the layout.
@@ -133,7 +133,7 @@ where
         for (value, label) in options {
             let on = *value == selected;
             let text = egui::RichText::new(*label).color(if on { ACCENT } else { TEXT_DIM });
-            if ui.add(egui::SelectableLabel::new(on, text)).clicked() {
+            if ui.selectable_label(on, text).clicked() {
                 selected = *value;
             }
         }
