@@ -25,4 +25,4 @@ veloce-project = { workspace = true }
 veloce-render = { workspace = true }
 veloce-gpu = { workspace = true }
 pollster = "1"
-wgpu = { version = "30", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
+wgpu = { version = "31", features = ["wgsl", "metal", "vulkan", "dx12", "gles"] }
